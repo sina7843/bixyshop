@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>پنل مدیریت: داشبورد — دسکتاپ</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="display: flex; flex-wrap: wrap; align-items: stretch; min-height: 1250px; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<div style="flex: 0 0 264px; display: flex; flex-direction: column; padding: 12px 0 12px 0">
+<x-import component-from-global-scope="Bixy.PanelSidebar" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg" title="پنل مدیریت" user="مریم" role="مدیر فروشگاه" sections="{{sections}}" style="flex-grow: 1"></x-import>
+</div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 28px 48px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h1 style="font-size: 24px; line-height: 36px; font-weight: 900">داشبورد</h1>
+<p style="font-size: 13px; line-height: 22px; color: var(--fg-2)">سه‌شنبه ۲۸ مهر. همه ارقام نمونه‌اند.</p>
+</div>
+<x-import component-from-global-scope="Bixy.SegmentedControl" size="sm" options="{{ranges}}" value="today"></x-import>
+</div>
+
+<x-import component-from-global-scope="Bixy.Notice" tone="warn" title="سرویس نرخ ۱۲ دقیقه است به‌روز نشده">قیمت بسته‌های وابسته به نرخ روی آخرین مقدار ثابت مانده است. روش جایگزین: منتظر تأیید فنی.</x-import>
+
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<x-import component-from-global-scope="Bixy.StatCard" icon="dollar" label="فروش امروز (تومان)" value="۴۸٬۶۰۰٬۰۰۰" hint="۶۲ سفارش"></x-import>
+<x-import component-from-global-scope="Bixy.StatCard" icon="layers" label="ردیف در صف" value="۹" hint="۷ ردیف بدون مسئول"></x-import>
+<x-import component-from-global-scope="Bixy.StatCard" icon="shield" tone="warn" label="احراز منتظر بررسی" value="۳" hint="قدیمی‌ترین: ۴۰ دقیقه"></x-import>
+<x-import component-from-global-scope="Bixy.StatCard" icon="chat" tone="warn" label="تیکت بی‌پاسخ" value="۴" hint="قدیمی‌ترین: ۲۵ دقیقه"></x-import>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; align-items: stretch">
+<section style="display: flex; flex-direction: column; gap: 6px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<h2 style="font-size: 16px; line-height: 26px; font-weight: 800; margin-bottom: 4px">کارهای منتظر</h2>
+<sc-for list="{{tasks}}" as="t" hint-placeholder-count="4">
+<a href="{{t.href}}" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 10px; border-radius: 12px; color: var(--fg); text-decoration: none; background: var(--surface-2)">
+<span style="width: 32px; height: 32px; border-radius: 10px; background: var(--surface); color: var(--fg-2); display: grid; place-items: center; flex: none"><x-import component-from-global-scope="Bixy.Icon" name="{{t.icon}}" size="{{iconSm}}"></x-import></span>
+<span style="flex-grow: 1; font-size: 13px; line-height: 20px; font-weight: 700">{{t.label}}</span>
+<b style="font-size: 14px; font-weight: 900">{{t.count}}</b>
+<x-import component-from-global-scope="Bixy.Icon" name="chevron-left" size="{{iconSm}}"></x-import>
+</a>
+</sc-for>
+</section>
+<section style="display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px">
+<h2 style="font-size: 16px; line-height: 26px; font-weight: 800">فروش ۷ روز اخیر</h2>
+<span style="font-size: 12px; color: var(--fg-3)">میلیون تومان</span>
+</div>
+<div style="flex-grow: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; align-items: end; min-height: 170px">
+<sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end">
+<span style="font-size: 11.5px; font-weight: 800; color: var(--fg-2)">{{d.v}}</span>
+<div style="width: 100%; max-width: 36px; height: {{d.h}}; border-radius: 8px 8px 4px 4px; background: {{d.c}}"></div>
+<span style="font-size: 11.5px; color: var(--fg-3)">{{d.l}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+</div>
+
+<section style="display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<h2 style="font-size: 16px; line-height: 26px; font-weight: 800">آخرین سفارش‌ها</h2>
+<a href="OrdersDesktop.dc.html" style="font-size: 13px; font-weight: 700; color: var(--brand-fg); text-decoration: none">همه سفارش‌ها</a>
+</div>
+<div tabindex="0" role="region" aria-label="جدول، با اسکرول افقی" style="overflow-x: auto">
+<table style="width: 100%; min-width: 860px; border-collapse: separate; border-spacing: 0; font-size: 13px; line-height: 20px">
+<thead>
+<tr>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800; border-radius: 0 10px 10px 0">سفارش</th>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800">مشتری</th>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800">اقلام</th>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800">مبلغ (تومان)</th>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800">پرداخت</th>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800; border-radius: 10px 0 0 10px">انجام</th>
+</tr>
+</thead>
+<tbody>
+<sc-for list="{{recent}}" as="r" hint-placeholder-count="5">
+<tr>
+<td style="padding: 10px 12px; border-bottom: 1px solid var(--line)"><a href="OrderDesktop.dc.html" style="color: var(--brand-fg); font-weight: 800; text-decoration: none"><bdi class="bx-id">#{{r.id}}</bdi></a><div style="font-size: 11.5px; color: var(--fg-3)">{{r.ago}}</div></td>
+<td style="padding: 10px 12px; border-bottom: 1px solid var(--line)"><bdi class="bx-id">{{r.phone}}</bdi></td>
+<td style="padding: 10px 12px; border-bottom: 1px solid var(--line); color: var(--fg-2)">{{r.items}}</td>
+<td style="padding: 10px 12px; border-bottom: 1px solid var(--line); font-weight: 800">{{r.total}}</td>
+<td style="padding: 10px 12px; border-bottom: 1px solid var(--line)"><x-import component-from-global-scope="Bixy.PaymentChip" status="{{r.payment}}" size="sm"></x-import></td>
+<td style="padding: 10px 12px; border-bottom: 1px solid var(--line)"><x-import component-from-global-scope="Bixy.FulfillmentChip" status="{{r.ful}}" size="sm"></x-import></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1250}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, yes: true, no: false, iconSm: 18, iconMd: 22,
+sections: [
+{ items: [{ icon: 'home', label: 'داشبورد', active: true }] },
+{ title: 'سفارش‌ها', items: [{ icon: 'receipt', label: 'سفارش‌ها' }, { icon: 'layers', label: 'صف مشترک', badge: 9 }] },
+{ title: 'فروشگاه', items: [{ icon: 'grid', label: 'بازی‌ها و بسته‌ها' }, { icon: 'dollar', label: 'نرخ و سود' }, { icon: 'percent', label: 'تخفیف‌ها' }] },
+{ title: 'مشتریان', items: [{ icon: 'users', label: 'مشتریان' }, { icon: 'shield', label: 'بررسی احراز', badge: 3 }, { icon: 'wallet', label: 'کیف پول و تراکنش‌ها' }, { icon: 'upload', label: 'ورود پروفایل قدیمی' }] },
+{ title: 'پشتیبانی و محتوا', items: [{ icon: 'chat', label: 'تیکت‌ها', badge: 4 }, { icon: 'image', label: 'بنرها و صفحه اصلی' }, { icon: 'file', label: 'متن‌ها و پیامک‌ها' }, { icon: 'article', label: 'بلاگ' }] },
+{ title: 'تنظیمات', items: [{ icon: 'lock', label: 'سقف‌ها و سطح احراز' }, { icon: 'settings', label: 'همکاران و دسترسی' }, { icon: 'gift', label: 'ماژول‌ها' }] }
+],
+ranges: [{ value: 'today', label: 'امروز' }, { value: 'week', label: '۷ روز' }, { value: 'month', label: '۳۰ روز' }],
+tasks: [
+{ icon: 'shield', label: 'احراز منتظر بررسی', count: '۳', href: 'VerifyDesktop.dc.html' },
+{ icon: 'chat', label: 'تیکت بی‌پاسخ', count: '۴', href: 'TicketsDesktop.dc.html' },
+{ icon: 'alert', label: 'ردیف نیازمند پیگیری', count: '۱', href: 'OrdersDesktop.dc.html' },
+{ icon: 'refresh', label: 'برگشت وجه منتظر تأیید', count: '۲', href: 'OrdersDesktop.dc.html' }
+],
+days: [
+{ l: 'چ', v: '۳۱', h: '62%', c: 'var(--surface-3)' },
+{ l: 'پ', v: '۴۰', h: '80%', c: 'var(--surface-3)' },
+{ l: 'ج', v: '۴۶', h: '92%', c: 'var(--surface-3)' },
+{ l: 'ش', v: '۳۵', h: '70%', c: 'var(--surface-3)' },
+{ l: 'ی', v: '۲۸', h: '56%', c: 'var(--surface-3)' },
+{ l: 'د', v: '۳۹', h: '78%', c: 'var(--surface-3)' },
+{ l: 'امروز', v: '۴۹', h: '98%', c: 'var(--brand)' }
+],
+recent: [
+{ id: '1046', ago: '۲ دقیقه پیش', phone: '0935 ••• 4410', items: '660 یوسی × ۱ اکانت', total: '۹۸۴٬۰۰۰', payment: 'confirmed', ful: 'queue' },
+{ id: '1045', ago: '۵ دقیقه پیش', phone: '0912 ••• 6789', items: '520 الماس Free Fire', total: '۴۱۲٬۳۰۰', payment: 'pending', ful: 'queue' },
+{ id: '1044', ago: '۸ دقیقه پیش', phone: '0901 ••• 2290', items: '660 یوسی × ۲ اکانت', total: '۱٬۹۶۸٬۰۰۰', payment: 'confirmed', ful: 'partial' },
+{ id: '1043', ago: '۹ دقیقه پیش', phone: '0919 ••• 0071', items: '520 الماس Free Fire', total: '۴۱۲٬۳۰۰', payment: 'confirmed', ful: 'progress' },
+{ id: '1042', ago: '۱۴ دقیقه پیش', phone: '0912 ••• 6789', items: '325 یوسی × ۲، 520 الماس', total: '۱٬۶۵۲٬۸۸۰', payment: 'confirmed', ful: 'partial' },
+{ id: '1039', ago: '۴۰ دقیقه پیش', phone: '0938 ••• 5512', items: '880 سی‌پی × ۳ اکانت', total: '۲٬۷۰۴٬۰۰۰', payment: 'confirmed', ful: 'followup' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

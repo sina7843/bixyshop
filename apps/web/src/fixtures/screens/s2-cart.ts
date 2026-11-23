@@ -1,0 +1,39 @@
+// Sample data of pages/source/stage2/CartMobile.dc.html and CartDesktop.dc.html.
+const cover = 'Banners/game-placeholder.png'
+
+export default {
+  cartCount: 3,
+  subtitle: '۳ ردیف، یک پرداخت. هر ردیف یک بسته برای یک اکانت است.',
+  rows: [
+    { id: 1, game: 'PUBG Mobile', pkg: '325 یوسی', cover, fields: [{ label: 'آی‌دی بازی', value: '5123456789', ltr: true }], price: 639120 },
+    {
+      id: 2,
+      game: 'PUBG Mobile',
+      pkg: '325 یوسی',
+      cover,
+      fields: [{ label: 'آی‌دی بازی', value: '5198700112', ltr: true }],
+      price: 651460,
+      oldPrice: 639120,
+      priceChanged: true,
+    },
+    { id: 3, game: 'Free Fire', pkg: '520 الماس', cover, fields: [{ label: 'آی‌دی بازی', value: '884120931', ltr: true }], price: 412300 },
+  ],
+  coupon: { value: 'BIXY50', state: 'applied' as const, message: '۵۰٬۰۰۰ تومان از جمع سبد کم شد (نمونه).' },
+  verification: { status: 'l2' as const, text: 'لازم: سطح ۲ (نمونه)، سطح شما کافی است' },
+  payment: { value: 'mixed' as const, wallet: 500000 },
+  total: 1652880,
+  lines: [
+    { label: 'جمع ۳ ردیف', value: 1702880 },
+    { label: 'کد تخفیف BIXY50', value: 50000, sign: '− ', tone: 'ok' as const },
+  ],
+  split: { wallet: 500000, gateway: 1152880 },
+  mobile: {
+    barLabel: 'مبلغ کل (۳ ردیف)',
+    priceNote: 'قیمت یک ردیف ۱۲٬۳۴۰ تومان بیشتر شد',
+    disclaimer: 'قیمت‌ها زنده‌اند و تا لحظه پرداخت ممکن است تغییر کنند. همه مبلغ‌ها نمونه‌اند. درگاه: منتظر تأیید فنی.',
+  },
+  desktop: {
+    priceNote: 'قیمت ردیف دوم ۱۲٬۳۴۰ تومان بیشتر شد. مبلغ کل با قیمت جدید حساب شده است.',
+    disclaimer: 'قیمت‌ها زنده‌اند و تا لحظه پرداخت ممکن است تغییر کنند. مبلغ‌ها نمونه‌اند. درگاه: منتظر تأیید فنی.',
+  },
+}

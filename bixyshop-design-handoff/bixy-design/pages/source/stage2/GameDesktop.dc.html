@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>صفحه بازی PUBG Mobile — دسکتاپ</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="display: flex; flex-direction: column; min-height: 1700px; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<x-import component-from-global-scope="Bixy.SiteHeader" layout="desktop" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg" cart-count="{{cartCount}}" links="{{links}}" active="بازی‌ها"></x-import>
+<main style="width: 100%; max-width: 1200px; box-sizing: border-box; margin: 0 auto; padding: 24px 32px 64px; display: flex; flex-direction: column; gap: 24px">
+<x-import component-from-global-scope="Bixy.Breadcrumb" items="{{crumbs}}"></x-import>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 24px; padding: 28px; background: var(--surface); border: 1px solid var(--line); border-radius: 28px">
+<div style="display: flex; gap: 18px; align-items: center">
+<img src="../../../design-system/assets/Banners/game-placeholder.png" alt="کاور نمونه PUBG Mobile" style="width: 104px; height: 104px; border-radius: 20px; object-fit: cover; flex: none">
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
+<h1 dir="auto" style="font-size: 28px; line-height: 40px; font-weight: 900">PUBG Mobile</h1>
+<p style="font-size: 14px; line-height: 24px; color: var(--fg-2)">یوسی و رویال پس، تحویل به آی‌دی بازی شما</p>
+<div style="display: flex; gap: 6px; flex-wrap: wrap">
+<x-import component-from-global-scope="Bixy.StatusChip" tone="brand" icon="mobile" size="sm">بازی موبایل</x-import>
+<x-import component-from-global-scope="Bixy.StatusChip" tone="neutral" icon="users" size="sm">انجام توسط همکار</x-import>
+</div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px; max-width: 420px">
+<h2 style="font-size: 18px; line-height: 28px; font-weight: 800">۱. نوع خدمت</h2>
+<x-import component-from-global-scope="Bixy.SegmentedControl" options="{{services}}" value="یوسی"></x-import>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<h2 style="font-size: 18px; line-height: 28px; font-weight: 800">۲. بسته را انتخاب کنید</h2>
+<x-import component-from-global-scope="Bixy.StatusChip" tone="neutral" icon="{{noIcon}}" size="sm">قیمت‌ها نمونه</x-import>
+</div>
+<x-import component-from-global-scope="Bixy.PackagePicker" unit="یوسی" selected="b" packages="{{packages}}"></x-import>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 14px; padding: 20px; background: var(--bg); border: 1.5px solid var(--brand); border-radius: 20px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap">
+<h2 style="font-size: 18px; line-height: 28px; font-weight: 800">۳. اطلاعات اکانت برای بسته <bdi>325</bdi> یوسی</h2>
+<x-import component-from-global-scope="Bixy.StatusChip" tone="neutral" icon="clock" size="sm">نوع فیلدها: منتظر تأیید فنی</x-import>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start">
+<x-import component-from-global-scope="Bixy.TextField" label="آی‌دی بازی" value="5123456789" dir="ltr" required="{{yes}}" success="۱۰ رقم، درست است"></x-import>
+<x-import component-from-global-scope="Bixy.Notice" tone="info">هر بسته برای یک اکانت است. برای اکانت دیگر، همین بسته را با آی‌دی همان اکانت دوباره اضافه کنید.</x-import>
+</div>
+</div>
+
+<div style="margin: 0 -28px -28px; border-radius: 0 0 28px 28px; overflow: hidden">
+<x-import component-from-global-scope="Bixy.BuyBar" label="جمع این بسته" amount="{{price}}" action="افزودن به سبد" icon="plus" sticky="{{no}}"></x-import>
+</div>
+</section>
+
+<aside style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<section style="display: flex; flex-direction: column; gap: 12px; padding: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<h2 style="font-size: 18px; line-height: 28px; font-weight: 800">درباره PUBG Mobile</h2>
+<p style="font-size: 14px; line-height: 26px; color: var(--fg-2)">یوسی ارز داخل بازی PUBG Mobile است و با آن رویال پس، اسکین و جعبه می‌خرید. خرید فقط با آی‌دی عددی انجام می‌شود و رمز اکانت لازم نیست. این متن را مدیر از پنل ویرایش می‌کند.</p>
+</section>
+<section style="display: flex; flex-direction: column; gap: 12px; padding: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<h2 style="font-size: 18px; line-height: 28px; font-weight: 800">راهنمای ورود اطلاعات</h2>
+<x-import component-from-global-scope="Bixy.ProgressSteps" steps="{{guide}}"></x-import>
+</section>
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="font-size: 18px; line-height: 28px; font-weight: 800">پرسش‌های پرتکرار</h2>
+<x-import component-from-global-scope="Bixy.Accordion" items="{{faq}}" open="{{zero}}"></x-import>
+</section>
+</aside>
+</div>
+</main>
+<div style="flex-grow: 1"></div>
+<x-import component-from-global-scope="Bixy.SiteFooter" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg"></x-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1700}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+yes: true, no: false, zero: 0, noIcon: false, cartCount: 1, price: 639120,
+links: ['خانه', 'بازی‌ها', 'گیفت‌کارت', 'بلاگ', 'تماس با ما'],
+crumbs: ['خانه', 'بازی‌های موبایل', 'PUBG Mobile'],
+services: ['یوسی', 'رویال پس'],
+packages: [
+{ id: 'a', amount: '60', price: 128470 },
+{ id: 'b', amount: '325', price: 639120 },
+{ id: 'c', amount: '660', price: 1274800, old: 1342000, discount: '۵٪' },
+{ id: 'd', amount: '1800', price: 3381500, old: 3559000, discount: '۵٪', note: 'ورود به اکانت' },
+{ id: 'e', amount: '3850', price: 6984200, note: 'ورود به اکانت' },
+{ id: 'f', amount: '8100', price: 14127900, disabled: true, disabledLabel: 'ناموجود' }
+],
+guide: [
+{ title: 'بازی را باز کنید و به پروفایل بروید', state: 'done' },
+{ title: 'عدد زیر نام را کپی کنید', note: 'فقط ارقام، بدون فاصله', state: 'done' },
+{ title: 'در فرم «آی‌دی بازی» بچسبانید', state: 'current' }
+],
+faq: [
+{ q: 'بسته کی به اکانت می‌رسد؟', a: 'همکاران سفارش‌ها را به ترتیب صف انجام می‌دهند. وضعیت هر ردیف را در «سفارش‌ها» می‌بینید.' },
+{ q: 'می‌شود برای چند اکانت خرید؟', a: 'بله. هر بسته برای هر اکانت یک ردیف جدا در سبد است و همه با یک پرداخت تسویه می‌شوند.' },
+{ q: 'اگر آی‌دی را اشتباه وارد کنم چه می‌شود؟', a: 'بعد از ثبت سفارش ویرایش مستقیم ندارید. فوراً از پشتیبانی درخواست اصلاح بدهید.' },
+{ q: 'رمز اکانت لازم است؟', a: 'برای یوسی نه. فقط بسته‌هایی که برچسب «ورود به اکانت» دارند اطلاعات ورود می‌خواهند.' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

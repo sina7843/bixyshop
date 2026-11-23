@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ماژول‌ها — موبایل</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="position: relative; width: 390px; min-height: 1100px; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<header style="position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 16px; background: var(--surface); border-bottom: 1px solid var(--line)">
+<img src="../../../design-system/assets/Logos/bixy-symbol-orange.svg" alt="بیکسی‌شاپ" style="width: 30px; height: 30px; flex: none">
+<div style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0">
+<b style="font-size: 14px; line-height: 22px; font-weight: 900">پنل مدیریت</b>
+<span style="font-size: 11.5px; line-height: 18px; color: var(--fg-3)">مریم، مدیر فروشگاه</span>
+</div>
+<x-import component-from-global-scope="Bixy.IconButton" icon="search" label="جست‌وجو" variant="ghost"></x-import>
+<x-import component-from-global-scope="Bixy.IconButton" icon="bell" label="اعلان‌ها" badge="{{three}}"></x-import>
+</header>
+<main style="display: flex; flex-direction: column; gap: 14px; padding: 14px 16px 28px">
+<div style="display: flex; flex-direction: column">
+<h1 style="font-size: 20px; line-height: 32px; font-weight: 900">ماژول‌ها</h1>
+<span style="font-size: 12px; line-height: 18px; color: var(--fg-3)">ماژولی که قواعدش تعریف نشده، خاموش می‌ماند.</span>
+</div>
+<sc-for list="{{future}}" as="f" hint-placeholder-count="2">
+<section style="display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px">
+<div style="display: flex; align-items: flex-start; gap: 10px">
+<span style="display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--surface-2); color: var(--fg-2); flex: none"><x-import component-from-global-scope="Bixy.Icon" name="{{f.icon}}" size="{{iconSm}}"></x-import></span>
+<div style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0">
+<b style="font-size: 15px; line-height: 24px; font-weight: 800">{{f.name}}</b>
+<span style="font-size: 12px; line-height: 19px; color: var(--fg-2)">{{f.desc}}</span>
+</div>
+<x-import component-from-global-scope="Bixy.Switch" label="" aria-label="روشن بودن {{f.name}}" checked="{{no}}"></x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<x-import component-from-global-scope="Bixy.StatusChip" tone="neutral" size="sm" icon="x-circle">خاموش</x-import>
+<x-import component-from-global-scope="Bixy.StatusChip" tone="warn" size="sm" icon="clock">قواعد تعریف نشده</x-import>
+</div>
+<span style="font-size: 11.5px; line-height: 18px; color: var(--fg-3)">{{f.note}}</span>
+</section>
+</sc-for>
+<section style="display: flex; flex-direction: column; gap: 2px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px">
+<h2 style="font-size: 15px; line-height: 24px; font-weight: 800; margin-bottom: 4px">ماژول‌های فعال</h2>
+<sc-for list="{{active}}" as="a" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line)">
+<span style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0"><b style="font-size: 13.5px; font-weight: 800">{{a.name}}</b><small style="font-size: 11.5px; color: var(--fg-3)">{{a.desc}}</small></span>
+<x-import component-from-global-scope="Bixy.Switch" label="" aria-label="روشن بودن {{a.name}}" checked="{{yes}}"></x-import>
+</div>
+</sc-for>
+</section>
+<x-import component-from-global-scope="Bixy.Notice" tone="info" title="وفاداری با احراز یکی نیست">سطح احراز برای سقف خرید است و سطح وفاداری برای پاداش.</x-import>
+<x-import component-from-global-scope="Bixy.Button" variant="primary" size="lg" block="{{yes}}" icon="check">ذخیره تغییرات</x-import>
+</main>
+<div style="flex-grow: 1"></div>
+<div style="position: sticky; bottom: 0">
+<x-import component-from-global-scope="Bixy.TabBar" items="{{tabs}}" active="{{tabActive}}"></x-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":390,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, yes: true, no: false, iconSm: 18, iconMd: 22,
+tabs: [
+{ icon: 'home', label: 'داشبورد' },
+{ icon: 'receipt', label: 'سفارش‌ها' },
+{ icon: 'layers', label: 'صف', badge: 9 },
+{ icon: 'chat', label: 'تیکت‌ها', badge: 4 },
+{ icon: 'menu', label: 'بیشتر' }
+],
+tabActive: 4,
+future: [
+{ icon: 'users', name: 'رفرال (معرفی دوستان)', desc: 'مشتری با کد معرف، دوستانش را دعوت می‌کند.', rules: [{ label: 'پاداش معرف', value: 'تعریف نشده' }, { label: 'شرط پاداش', value: 'تعریف نشده' }, { label: 'سقف دعوت', value: 'تعریف نشده' }], note: 'تا مدیریت پاداش و شرط‌ها را تعریف نکند، خاموش بماند. در این حالت هیچ مسیری به مشتری نشان داده نمی‌شود.' },
+{ icon: 'gift', name: 'سطح وفاداری', desc: 'سطح مشتری با خریدهای بیشتر بالا می‌رود.', rules: [{ label: 'امتیاز هر خرید', value: 'تعریف نشده' }, { label: 'شرط ارتقا', value: 'تعریف نشده' }, { label: 'پاداش هر سطح', value: 'تعریف نشده' }], note: 'تا مدیریت امتیاز و سطح‌ها را تعریف نکند، خاموش بماند.' }
+],
+active: [
+{ icon: 'chat', name: 'چت آنلاین', desc: 'برای مهمان و عضو' },
+{ icon: 'ticket', name: 'تیکت پشتیبانی', desc: 'بدون پیوست' },
+{ icon: 'sms', name: 'پیامک وضعیت سفارش', desc: 'رویدادها در «متن‌ها و پیامک‌ها» تنظیم می‌شوند' },
+{ icon: 'percent', name: 'کد تخفیف', desc: 'در سبد خرید' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

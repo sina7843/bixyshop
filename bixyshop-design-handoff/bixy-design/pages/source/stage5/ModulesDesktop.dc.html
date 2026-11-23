@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ماژول‌ها — دسکتاپ</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="display: flex; flex-wrap: wrap; align-items: stretch; min-height: 1150px; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<div style="flex: 0 0 264px; display: flex; flex-direction: column; padding: 12px 0 12px 0">
+<x-import component-from-global-scope="Bixy.PanelSidebar" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg" title="پنل مدیریت" user="مریم" role="مدیر فروشگاه" sections="{{sections}}" style="flex-grow: 1"></x-import>
+</div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 28px 48px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h1 style="font-size: 24px; line-height: 36px; font-weight: 900">ماژول‌ها</h1>
+<p style="font-size: 13px; line-height: 22px; color: var(--fg-2)">هر ماژول را روشن یا خاموش کنید. ماژولی که قواعدش هنوز تعریف نشده، خاموش می‌ماند و به مشتری چیزی نشان نمی‌دهد.</p>
+</div>
+<x-import component-from-global-scope="Bixy.Button" variant="primary" size="sm" icon="check">ذخیره تغییرات</x-import>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start">
+<sc-for list="{{future}}" as="f" hint-placeholder-count="2">
+<section style="display: flex; flex-direction: column; gap: 12px; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<div style="display: flex; align-items: flex-start; gap: 12px">
+<span style="display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--surface-2); color: var(--fg-2); flex: none"><x-import component-from-global-scope="Bixy.Icon" name="{{f.icon}}" size="{{iconMd}}"></x-import></span>
+<div style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0">
+<b style="font-size: 16px; line-height: 26px; font-weight: 800">{{f.name}}</b>
+<span style="font-size: 12.5px; line-height: 20px; color: var(--fg-2)">{{f.desc}}</span>
+</div>
+<x-import component-from-global-scope="Bixy.Switch" label="" aria-label="روشن بودن {{f.name}}" checked="{{no}}"></x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<x-import component-from-global-scope="Bixy.StatusChip" tone="neutral" size="sm" icon="x-circle">خاموش</x-import>
+<x-import component-from-global-scope="Bixy.StatusChip" tone="warn" size="sm" icon="clock">قواعد تعریف نشده</x-import>
+</div>
+<x-import component-from-global-scope="Bixy.KeyValueList" items="{{f.rules}}"></x-import>
+<span style="font-size: 11.5px; line-height: 18px; color: var(--fg-3)">{{f.note}}</span>
+</section>
+</sc-for>
+</div>
+
+<section style="display: flex; flex-direction: column; gap: 4px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<h2 style="font-size: 16px; line-height: 26px; font-weight: 800; margin-bottom: 4px">ماژول‌های فعال</h2>
+<sc-for list="{{active}}" as="a" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line)">
+<span style="display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: var(--brand-soft); color: var(--brand-fg); flex: none"><x-import component-from-global-scope="Bixy.Icon" name="{{a.icon}}" size="{{iconSm}}"></x-import></span>
+<span style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0"><b style="font-size: 14px; font-weight: 800">{{a.name}}</b><small style="font-size: 12px; color: var(--fg-3)">{{a.desc}}</small></span>
+<x-import component-from-global-scope="Bixy.Switch" label="" aria-label="روشن بودن {{a.name}}" checked="{{yes}}"></x-import>
+</div>
+</sc-for>
+</section>
+<x-import component-from-global-scope="Bixy.Notice" tone="info" title="سطح وفاداری با سطح احراز یکی نیست">سطح احراز برای سقف خرید است و سطح وفاداری برای پاداش. کیف پول هم جداست و هیچ‌کدام آن را تغییر نمی‌دهند.</x-import>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1150}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, yes: true, no: false, iconSm: 18, iconMd: 22,
+sections: [
+{ items: [{ icon: 'home', label: 'داشبورد' }] },
+{ title: 'سفارش‌ها', items: [{ icon: 'receipt', label: 'سفارش‌ها' }, { icon: 'layers', label: 'صف مشترک', badge: 9 }] },
+{ title: 'فروشگاه', items: [{ icon: 'grid', label: 'بازی‌ها و بسته‌ها' }, { icon: 'dollar', label: 'نرخ و سود' }, { icon: 'percent', label: 'تخفیف‌ها' }] },
+{ title: 'مشتریان', items: [{ icon: 'users', label: 'مشتریان' }, { icon: 'shield', label: 'بررسی احراز', badge: 3 }, { icon: 'wallet', label: 'کیف پول و تراکنش‌ها' }, { icon: 'upload', label: 'ورود پروفایل قدیمی' }] },
+{ title: 'پشتیبانی و محتوا', items: [{ icon: 'chat', label: 'تیکت‌ها', badge: 4 }, { icon: 'image', label: 'بنرها و صفحه اصلی' }, { icon: 'file', label: 'متن‌ها و پیامک‌ها' }, { icon: 'article', label: 'بلاگ' }] },
+{ title: 'تنظیمات', items: [{ icon: 'lock', label: 'سقف‌ها و سطح احراز' }, { icon: 'settings', label: 'همکاران و دسترسی' }, { icon: 'gift', label: 'ماژول‌ها', active: true }] }
+],
+future: [
+{ icon: 'users', name: 'رفرال (معرفی دوستان)', desc: 'مشتری با کد معرف، دوستانش را دعوت می‌کند.', rules: [{ label: 'پاداش معرف', value: 'تعریف نشده' }, { label: 'شرط پاداش', value: 'تعریف نشده' }, { label: 'سقف دعوت', value: 'تعریف نشده' }], note: 'تا مدیریت پاداش و شرط‌ها را تعریف نکند، خاموش بماند. در این حالت هیچ مسیری به مشتری نشان داده نمی‌شود.' },
+{ icon: 'gift', name: 'سطح وفاداری', desc: 'سطح مشتری با خریدهای بیشتر بالا می‌رود.', rules: [{ label: 'امتیاز هر خرید', value: 'تعریف نشده' }, { label: 'شرط ارتقا', value: 'تعریف نشده' }, { label: 'پاداش هر سطح', value: 'تعریف نشده' }], note: 'تا مدیریت امتیاز و سطح‌ها را تعریف نکند، خاموش بماند.' }
+],
+active: [
+{ icon: 'chat', name: 'چت آنلاین', desc: 'برای مهمان و عضو' },
+{ icon: 'ticket', name: 'تیکت پشتیبانی', desc: 'بدون پیوست' },
+{ icon: 'sms', name: 'پیامک وضعیت سفارش', desc: 'رویدادها در «متن‌ها و پیامک‌ها» تنظیم می‌شوند' },
+{ icon: 'percent', name: 'کد تخفیف', desc: 'در سبد خرید' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

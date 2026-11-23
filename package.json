@@ -1,0 +1,15 @@
+{
+  "name": "bixyshop",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @bixyshop/web",
+    "build": "npm run build -w @bixyshop/web",
+    "typecheck": "npm run typecheck -w @bixyshop/web",
+    "qa:design": "node scripts/design-qa.mjs"
+  }
+}

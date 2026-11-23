@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>پنل مدیریت: تخفیف‌ها — موبایل</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="position: relative; width: 390px; min-height: 1300px; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<header style="position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 16px; background: var(--surface); border-bottom: 1px solid var(--line)">
+<img src="../../../design-system/assets/Logos/bixy-symbol-orange.svg" alt="بیکسی‌شاپ" style="width: 30px; height: 30px; flex: none">
+<div style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0">
+<b style="font-size: 14px; line-height: 22px; font-weight: 900">پنل مدیریت</b>
+<span style="font-size: 11.5px; line-height: 18px; color: var(--fg-3)">مریم، مدیر فروشگاه</span>
+</div>
+<x-import component-from-global-scope="Bixy.IconButton" icon="search" label="جست‌وجو" variant="ghost"></x-import>
+<x-import component-from-global-scope="Bixy.IconButton" icon="bell" label="اعلان‌ها" badge="{{three}}"></x-import>
+</header>
+<main style="display: flex; flex-direction: column; gap: 14px; padding: 14px 16px 28px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px">
+<h1 style="font-size: 20px; line-height: 32px; font-weight: 900">تخفیف‌ها</h1>
+<x-import component-from-global-scope="Bixy.Button" variant="primary" size="md" icon="plus">کد جدید</x-import>
+</div>
+<x-import component-from-global-scope="Bixy.Tabs" items="{{tabsTop}}" active="{{zero}}"></x-import>
+<x-import component-from-global-scope="Bixy.FilterBar" search="جست‌وجوی کد" chips="{{chips}}"></x-import>
+<sc-for list="{{codes}}" as="c" hint-placeholder-count="5">
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px">
+<div style="display: flex; align-items: center; gap: 8px">
+<bdi class="bx-id" style="font-size: 14px; font-weight: 800; flex-grow: 1; text-align: right">{{c.code}}</bdi>
+<x-import component-from-global-scope="Bixy.StatusChip" tone="{{c.tone}}" size="sm" icon="{{no}}">{{c.state}}</x-import>
+</div>
+<b style="font-size: 13px; font-weight: 800">{{c.value}}</b>
+<span style="font-size: 12px; line-height: 20px; color: var(--fg-2)">{{c.rule}}، {{c.range}}</span>
+<span style="font-size: 11.5px; color: var(--fg-3)">استفاده: {{c.used}}</span>
+</div>
+</sc-for>
+<span style="font-size: 11.5px; line-height: 18px; color: var(--fg-3); text-align: center">سقف‌های احراز با مبلغ بعد از تخفیف سنجیده می‌شوند. منتظر تأیید فنی.</span>
+</main>
+<div style="flex-grow: 1"></div>
+<div style="position: sticky; bottom: 0">
+<x-import component-from-global-scope="Bixy.TabBar" items="{{tabs}}" active="{{tabActive}}"></x-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":390,"height":1300}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, yes: true, no: false, iconSm: 18, iconMd: 22,
+tabs: [
+{ icon: 'home', label: 'داشبورد' },
+{ icon: 'receipt', label: 'سفارش‌ها' },
+{ icon: 'layers', label: 'صف', badge: 9 },
+{ icon: 'chat', label: 'تیکت‌ها', badge: 4 },
+{ icon: 'menu', label: 'بیشتر' }
+],
+tabActive: 4,
+tabsTop: [{ label: 'کدهای تخفیف', count: 5 }, { label: 'تخفیف بسته‌ها', count: 2 }],
+chips: [{ label: 'فعال', count: 2, on: true }, { label: 'زمان‌بندی‌شده', count: 1 }, { label: 'تمام‌شده', count: 2 }],
+kinds: [{ value: 'percent', label: 'درصد' }, { value: 'fixed', label: 'مبلغ ثابت' }],
+scopes: [{ value: 'all', label: 'همه بازی‌ها' }, { value: 'pubg', label: 'PUBG Mobile' }, { value: 'ff', label: 'Free Fire' }, { value: 'gift', label: 'گیفت‌کارت‌ها' }],
+codes: [
+{ code: 'PAEEZ10', range: '۱ تا ۳۰ آبان', value: '۱۰٪ تا ۱۰۰ هزار', rule: 'سبد بالای ۳۰۰ هزار، یک بار', used: '۸۴ از ۵۰۰', state: 'فعال', tone: 'ok', bg: 'var(--brand-soft)' },
+{ code: 'FIRST50', range: 'بدون پایان', value: '۵۰ هزار تومان', rule: 'فقط اولین خرید', used: '۴۱۲', state: 'فعال', tone: 'ok', bg: 'transparent' },
+{ code: 'YALDA', range: '۲۵ تا ۳۰ آذر', value: '۱۵٪ تا ۲۰۰ هزار', rule: 'همه بازی‌ها', used: '۰ از ۱۰۰۰', state: 'زمان‌بندی‌شده', tone: 'info', bg: 'transparent' },
+{ code: 'FF20', range: '۱ تا ۱۰ مهر', value: '۲۰٪ تا ۵۰ هزار', rule: 'فقط Free Fire', used: '۳۰۰ از ۳۰۰', state: 'تمام‌شده', tone: 'neutral', bg: 'transparent' },
+{ code: 'MEHR5', range: '۱ تا ۳۰ مهر', value: '۵٪', rule: 'همه بازی‌ها', used: '۱٬۲۰۴', state: 'تمام‌شده', tone: 'neutral', bg: 'transparent' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

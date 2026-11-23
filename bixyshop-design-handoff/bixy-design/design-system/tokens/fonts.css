@@ -1,0 +1,14 @@
+/* BixyShop fonts. Ravi = text, Bixy Num = RaviNum2 (Ravi with slightly opened Persian digits), first in the stack. */
+@font-face{font-family:'Ravi';src:url('../fonts/Ravi-Regular.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Ravi';src:url('../fonts/Ravi-Medium.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:'Ravi';src:url('../fonts/Ravi-SemiBold.woff2') format('woff2');font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:'Ravi';src:url('../fonts/Ravi-Bold.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:'Ravi';src:url('../fonts/Ravi-Black.woff2') format('woff2');font-weight:800;font-style:normal;font-display:swap}
+@font-face{font-family:'Ravi';src:url('../fonts/Ravi-ExtraBlack.woff2') format('woff2');font-weight:900;font-style:normal;font-display:swap}
+@font-face{font-family:'Bixy Num';src:url('../fonts/RaviNum2-Regular.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Bixy Num';src:url('../fonts/RaviNum2-Medium.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:'Bixy Num';src:url('../fonts/RaviNum2-SemiBold.woff2') format('woff2');font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:'Bixy Num';src:url('../fonts/RaviNum2-Bold.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:'Bixy Num';src:url('../fonts/RaviNum2-Black.woff2') format('woff2');font-weight:800;font-style:normal;font-display:swap}
+@font-face{font-family:'Bixy Num';src:url('../fonts/RaviNum2-ExtraBlack.woff2') format('woff2');font-weight:900;font-style:normal;font-display:swap}
+body{font-family:"Bixy Num","Ravi",Tahoma,"Segoe UI",sans-serif}

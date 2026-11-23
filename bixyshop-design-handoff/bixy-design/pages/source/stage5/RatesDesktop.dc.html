@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>پنل مدیریت: نرخ و سود — دسکتاپ</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="display: flex; flex-wrap: wrap; align-items: stretch; min-height: 1250px; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<div style="flex: 0 0 264px; display: flex; flex-direction: column; padding: 12px 0 12px 0">
+<x-import component-from-global-scope="Bixy.PanelSidebar" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg" title="پنل مدیریت" user="مریم" role="مدیر فروشگاه" sections="{{sections}}" style="flex-grow: 1"></x-import>
+</div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 28px 48px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h1 style="font-size: 24px; line-height: 36px; font-weight: 900">نرخ و سود</h1>
+<p style="font-size: 13px; line-height: 22px; color: var(--fg-2)">قیمت فروش بسته = مقدار × نرخ گروه + سود گروه، بدون گرد کردن. ترتیب سود ترکیبی: منتظر تأیید فنی. ارقام نمونه‌اند.</p>
+</div>
+<x-import component-from-global-scope="Bixy.Button" variant="primary" size="sm" icon="check">ذخیره تغییرات</x-import>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{sources}}" as="s" hint-placeholder-count="3">
+<section style="display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<b style="font-size: 15px; line-height: 24px; font-weight: 800">{{s.name}}</b>
+<x-import component-from-global-scope="Bixy.StatusChip" tone="{{s.tone}}" size="sm" icon="{{s.icon}}">{{s.state}}</x-import>
+</div>
+<b style="font-size: 22px; line-height: 34px; font-weight: 900">{{s.value}} <span style="font-size: 12px; font-weight: 500; color: var(--fg-3)">{{s.unit}}</span></b>
+<x-import component-from-global-scope="Bixy.Switch" label="نرخ دستی" description="{{s.manualNote}}" checked="{{s.manual}}"></x-import>
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" size="sm" icon="refresh">به‌روزرسانی از سرویس</x-import>
+</section>
+</sc-for>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start">
+<section style="display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<h2 style="font-size: 16px; line-height: 26px; font-weight: 800">گروه‌های سود</h2>
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" size="sm" icon="plus">گروه جدید</x-import>
+</div>
+<div tabindex="0" role="region" aria-label="جدول، با اسکرول افقی" style="overflow-x: auto">
+<table style="width: 100%; min-width: 560px; border-collapse: separate; border-spacing: 0; font-size: 13px; line-height: 20px">
+<thead>
+<tr>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800; border-radius: 0 10px 10px 0">گروه</th>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800">نوع سود</th>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800">مقدار</th>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800">بسته‌ها</th>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800; border-radius: 10px 0 0 10px">فعال</th>
+</tr>
+</thead>
+<tbody>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+<tr>
+<td style="padding: 10px 12px; border-bottom: 1px solid var(--line)"><b style="font-weight: 800">{{g.name}}</b><div style="font-size: 11.5px; color: var(--fg-3)">{{g.note}}</div></td>
+<td style="padding: 10px 12px; border-bottom: 1px solid var(--line); color: var(--fg-2)">{{g.kind}}</td>
+<td style="padding: 10px 12px; border-bottom: 1px solid var(--line); font-weight: 800">{{g.value}}</td>
+<td style="padding: 10px 12px; border-bottom: 1px solid var(--line); color: var(--fg-2)">{{g.count}}</td>
+<td style="padding: 10px 12px; border-bottom: 1px solid var(--line)"><x-import component-from-global-scope="Bixy.Switch" label="" aria-label="فعال بودن گروه {{g.name}}" checked="{{g.on}}"></x-import></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--surface-2); font-size: 12.5px; line-height: 20px; color: var(--fg-2)"><x-import component-from-global-scope="Bixy.Icon" name="info" size="{{iconSm}}"></x-import><span>قیمت گرد نمی‌شود؛ قیمت فروش همان عدد محاسبه‌شده است.</span></div>
+<x-import component-from-global-scope="Bixy.Select" label="ترتیب سود ترکیبی" options="{{order}}" value="group" help="منتظر تأیید فنی"></x-import>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<h2 style="font-size: 16px; line-height: 26px; font-weight: 800">پیش‌نمایش قیمت</h2>
+<x-import component-from-global-scope="Bixy.Select" label="بسته" options="{{packs}}" value="325"></x-import>
+<x-import component-from-global-scope="Bixy.KeyValueList" items="{{calc}}"></x-import>
+<div style="display: flex; align-items: baseline; justify-content: space-between; padding: 12px; border-radius: 14px; background: var(--brand-soft)">
+<span style="font-size: 13px; font-weight: 700; color: var(--brand-fg)">قیمت فروش</span>
+<b style="font-size: 20px; font-weight: 900">۴۱۲٬۴۲۵ <span style="font-size: 12px; font-weight: 500; color: var(--fg-3)">تومان</span></b>
+</div>
+<span style="font-size: 11.5px; line-height: 18px; color: var(--fg-3)">اگر قیمت بسته‌ای که در سبد مشتری است عوض شود، پیش از پرداخت «قیمت به‌روز شد» به او نشان داده می‌شود.</span>
+</section>
+</div>
+
+<section style="display: flex; flex-direction: column; gap: 8px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<h2 style="font-size: 16px; line-height: 26px; font-weight: 800">آخرین تغییرها</h2>
+<sc-for list="{{log}}" as="l" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px">
+<x-import component-from-global-scope="Bixy.Icon" name="{{l.icon}}" size="{{iconSm}}"></x-import>
+<span style="flex-grow: 1">{{l.text}}</span>
+<span style="font-size: 12px; color: var(--fg-3)">{{l.meta}}</span>
+</div>
+</sc-for>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1250}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, yes: true, no: false, iconSm: 18, iconMd: 22,
+sections: [
+{ items: [{ icon: 'home', label: 'داشبورد' }] },
+{ title: 'سفارش‌ها', items: [{ icon: 'receipt', label: 'سفارش‌ها' }, { icon: 'layers', label: 'صف مشترک', badge: 9 }] },
+{ title: 'فروشگاه', items: [{ icon: 'grid', label: 'بازی‌ها و بسته‌ها' }, { icon: 'dollar', label: 'نرخ و سود', active: true }, { icon: 'percent', label: 'تخفیف‌ها' }] },
+{ title: 'مشتریان', items: [{ icon: 'users', label: 'مشتریان' }, { icon: 'shield', label: 'بررسی احراز', badge: 3 }, { icon: 'wallet', label: 'کیف پول و تراکنش‌ها' }, { icon: 'upload', label: 'ورود پروفایل قدیمی' }] },
+{ title: 'پشتیبانی و محتوا', items: [{ icon: 'chat', label: 'تیکت‌ها', badge: 4 }, { icon: 'image', label: 'بنرها و صفحه اصلی' }, { icon: 'file', label: 'متن‌ها و پیامک‌ها' }, { icon: 'article', label: 'بلاگ' }] },
+{ title: 'تنظیمات', items: [{ icon: 'lock', label: 'سقف‌ها و سطح احراز' }, { icon: 'settings', label: 'همکاران و دسترسی' }, { icon: 'gift', label: 'ماژول‌ها' }] }
+],
+sources: [
+{ name: 'نرخ دلار', value: '۸۸٬۴۰۰', unit: 'تومان', state: '۱۲ دقیقه پیش', tone: 'warn', icon: 'clock', manual: false, manualNote: 'خاموش: از سرویس نرخ' },
+{ name: 'یوسی (هر واحد)', value: '۱٬۱۷۵', unit: 'تومان', state: 'به‌روز', tone: 'ok', icon: 'check-circle', manual: false, manualNote: 'خاموش: از نرخ دلار' },
+{ name: 'الماس Free Fire', value: '۷۲۰', unit: 'تومان', state: 'دستی', tone: 'info', icon: 'edit', manual: true, manualNote: 'روشن: مریم، دیروز' }
+],
+groups: [
+{ name: 'پایه', note: 'بیشتر بسته‌ها', kind: 'درصد', value: '۸٪', count: '۱۴ بسته', on: true },
+{ name: 'عمده', note: 'بسته‌های بزرگ', kind: 'درصد', value: '۵٪', count: '۶ بسته', on: true },
+{ name: 'گیفت‌کارت', note: '', kind: 'مبلغ ثابت', value: '۹۰٬۰۰۰ تومان', count: '۷ بسته', on: true }
+],
+order: [{ value: 'group', label: 'اول سود گروه، بعد تخفیف' }, { value: 'discount', label: 'اول تخفیف، بعد سود گروه' }],
+packs: [{ value: '325', label: '325 یوسی، PUBG Mobile' }, { value: '660', label: '660 یوسی، PUBG Mobile' }],
+calc: [
+{ label: 'مقدار × نرخ گروه', value: '۳۲۵ × ۱٬۱۷۵ = ۳۸۱٬۸۷۵' },
+{ label: 'سود گروه پایه (۸٪)', value: '۳۰٬۵۵۰' }
+],
+log: [
+{ icon: 'edit', text: 'نرخ الماس Free Fire دستی شد: ۷۲۰ تومان', meta: 'مریم، دیروز ۱۴:۲۰' },
+{ icon: 'percent', text: 'سود گروه عمده از ۶٪ به ۵٪', meta: 'مریم، ۳ روز پیش' },
+{ icon: 'alert', text: 'سرویس نرخ ۲۰ دقیقه پاسخ نداد؛ قیمت‌ها ثابت ماندند', meta: 'سیستم، ۴ روز پیش' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

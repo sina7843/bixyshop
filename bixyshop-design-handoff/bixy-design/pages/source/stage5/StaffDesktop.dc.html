@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>پنل مدیریت: همکاران و دسترسی — دسکتاپ</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="display: flex; flex-wrap: wrap; align-items: stretch; min-height: 1250px; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<div style="flex: 0 0 264px; display: flex; flex-direction: column; padding: 12px 0 12px 0">
+<x-import component-from-global-scope="Bixy.PanelSidebar" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg" title="پنل مدیریت" user="مریم" role="مدیر فروشگاه" sections="{{sections}}" style="flex-grow: 1"></x-import>
+</div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 28px 48px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h1 style="font-size: 24px; line-height: 36px; font-weight: 900">همکاران و دسترسی</h1>
+<p style="font-size: 13px; line-height: 22px; color: var(--fg-2)">همکاران هم با موبایل و کد یک‌بارمصرف وارد می‌شوند. هر اقدام با نام همکار در تاریخچه ثبت می‌شود.</p>
+</div>
+<x-import component-from-global-scope="Bixy.Button" variant="primary" size="sm" icon="plus">دعوت همکار</x-import>
+</div>
+
+<section style="display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<h2 style="font-size: 16px; line-height: 26px; font-weight: 800">همکاران (۵)</h2>
+<div tabindex="0" role="region" aria-label="جدول همکاران، با اسکرول افقی" style="overflow-x: auto">
+<table style="width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 0; font-size: 13px; line-height: 20px">
+<thead>
+<tr>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800; border-radius: 0 10px 10px 0">همکار</th>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800">نقش</th>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800">وضعیت</th>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800">امروز</th>
+<th style="padding: 8px 12px; background: var(--surface-2); border-radius: 10px 0 0 10px"><span class="bx-sr">اقدام</span></th>
+</tr>
+</thead>
+<tbody>
+<sc-for list="{{staff}}" as="s" hint-placeholder-count="5">
+<tr>
+<td style="padding: 10px 12px; border-bottom: 1px solid var(--line)"><div style="display: flex; align-items: center; gap: 10px"><span style="width: 34px; height: 34px; border-radius: 50%; background: var(--brand-soft); color: var(--brand-fg); display: grid; place-items: center; font-weight: 900; flex: none">{{s.initial}}</span><span><b style="font-weight: 800">{{s.name}}</b><div><bdi class="bx-id" style="font-size: 12px; color: var(--fg-3)">{{s.phone}}</bdi></div></span></div></td>
+<td style="padding: 10px 12px; border-bottom: 1px solid var(--line); min-width: 190px"><x-import component-from-global-scope="Bixy.Select" size="sm" options="{{roleOptions}}" value="{{s.role}}"></x-import></td>
+<td style="padding: 10px 12px; border-bottom: 1px solid var(--line)"><x-import component-from-global-scope="Bixy.StatusChip" tone="{{s.tone}}" size="sm" icon="{{no}}">{{s.state}}</x-import></td>
+<td style="padding: 10px 12px; border-bottom: 1px solid var(--line); color: var(--fg-2)">{{s.today}}</td>
+<td style="padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left"><x-import component-from-global-scope="Bixy.IconButton" icon="dots" label="اقدام‌های همکار" variant="ghost" size="sm"></x-import></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<h2 style="font-size: 16px; line-height: 26px; font-weight: 800">دسترسی هر نقش</h2>
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" size="sm" icon="plus">نقش جدید</x-import>
+</div>
+<div tabindex="0" role="region" aria-label="جدول دسترسی نقش‌ها، با اسکرول افقی" style="overflow-x: auto">
+<table style="width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 0; font-size: 13px; line-height: 20px">
+<thead>
+<tr>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800; border-radius: 0 10px 10px 0">دسترسی</th>
+<sc-for list="{{roles}}" as="r" hint-placeholder-count="4">
+<th style="text-align: center; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800">{{r}}</th>
+</sc-for>
+</tr>
+</thead>
+<tbody>
+<sc-for list="{{perms}}" as="p" hint-placeholder-count="9">
+<tr>
+<td style="padding: 8px 12px; border-bottom: 1px solid var(--line); font-weight: 700">{{p.label}}</td>
+<sc-for list="{{p.cells}}" as="c" hint-placeholder-count="4">
+<td style="padding: 8px 12px; border-bottom: 1px solid var(--line)"><div style="display: flex; justify-content: center"><x-import component-from-global-scope="Bixy.Checkbox" label="" aria-label="{{c.aria}}" checked="{{c.on}}" disabled="{{c.locked}}"></x-import></div></td>
+</sc-for>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<span style="font-size: 11.5px; color: var(--fg-3)">دسترسی‌های نقش «مدیر» قفل است. بخش‌های بدون دسترسی در منوی همکار با قفل دیده می‌شوند.</span>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1250}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, yes: true, no: false, iconSm: 18, iconMd: 22,
+sections: [
+{ items: [{ icon: 'home', label: 'داشبورد' }] },
+{ title: 'سفارش‌ها', items: [{ icon: 'receipt', label: 'سفارش‌ها' }, { icon: 'layers', label: 'صف مشترک', badge: 9 }] },
+{ title: 'فروشگاه', items: [{ icon: 'grid', label: 'بازی‌ها و بسته‌ها' }, { icon: 'dollar', label: 'نرخ و سود' }, { icon: 'percent', label: 'تخفیف‌ها' }] },
+{ title: 'مشتریان', items: [{ icon: 'users', label: 'مشتریان' }, { icon: 'shield', label: 'بررسی احراز', badge: 3 }, { icon: 'wallet', label: 'کیف پول و تراکنش‌ها' }, { icon: 'upload', label: 'ورود پروفایل قدیمی' }] },
+{ title: 'پشتیبانی و محتوا', items: [{ icon: 'chat', label: 'تیکت‌ها', badge: 4 }, { icon: 'image', label: 'بنرها و صفحه اصلی' }, { icon: 'file', label: 'متن‌ها و پیامک‌ها' }, { icon: 'article', label: 'بلاگ' }] },
+{ title: 'تنظیمات', items: [{ icon: 'lock', label: 'سقف‌ها و سطح احراز' }, { icon: 'settings', label: 'همکاران و دسترسی', active: true }, { icon: 'gift', label: 'ماژول‌ها' }] }
+],
+roles: ["مدیر", "انجام سفارش", "پشتیبانی", "محتوا"],
+perms: [{"label": "دیدن سفارش‌ها", "cells": [{"on": true, "locked": true, "aria": "دیدن سفارش‌ها، نقش مدیر"}, {"on": true, "locked": false, "aria": "دیدن سفارش‌ها، نقش انجام سفارش"}, {"on": true, "locked": false, "aria": "دیدن سفارش‌ها، نقش پشتیبانی"}, {"on": false, "locked": false, "aria": "دیدن سفارش‌ها، نقش محتوا"}]}, {"label": "برداشتن ردیف از صف و ثبت انجام", "cells": [{"on": true, "locked": true, "aria": "برداشتن ردیف از صف و ثبت انجام، نقش مدیر"}, {"on": true, "locked": false, "aria": "برداشتن ردیف از صف و ثبت انجام، نقش انجام سفارش"}, {"on": false, "locked": false, "aria": "برداشتن ردیف از صف و ثبت انجام، نقش پشتیبانی"}, {"on": false, "locked": false, "aria": "برداشتن ردیف از صف و ثبت انجام، نقش محتوا"}]}, {"label": "برگشت وجه", "cells": [{"on": true, "locked": true, "aria": "برگشت وجه، نقش مدیر"}, {"on": false, "locked": false, "aria": "برگشت وجه، نقش انجام سفارش"}, {"on": false, "locked": false, "aria": "برگشت وجه، نقش پشتیبانی"}, {"on": false, "locked": false, "aria": "برگشت وجه، نقش محتوا"}]}, {"label": "تغییر قیمت، نرخ و سود", "cells": [{"on": true, "locked": true, "aria": "تغییر قیمت، نرخ و سود، نقش مدیر"}, {"on": false, "locked": false, "aria": "تغییر قیمت، نرخ و سود، نقش انجام سفارش"}, {"on": false, "locked": false, "aria": "تغییر قیمت، نرخ و سود، نقش پشتیبانی"}, {"on": false, "locked": false, "aria": "تغییر قیمت، نرخ و سود، نقش محتوا"}]}, {"label": "بررسی احراز", "cells": [{"on": true, "locked": true, "aria": "بررسی احراز، نقش مدیر"}, {"on": false, "locked": false, "aria": "بررسی احراز، نقش انجام سفارش"}, {"on": true, "locked": false, "aria": "بررسی احراز، نقش پشتیبانی"}, {"on": false, "locked": false, "aria": "بررسی احراز، نقش محتوا"}]}, {"label": "پاسخ تیکت", "cells": [{"on": true, "locked": true, "aria": "پاسخ تیکت، نقش مدیر"}, {"on": true, "locked": false, "aria": "پاسخ تیکت، نقش انجام سفارش"}, {"on": true, "locked": false, "aria": "پاسخ تیکت، نقش پشتیبانی"}, {"on": false, "locked": false, "aria": "پاسخ تیکت، نقش محتوا"}]}, {"label": "بنرها، بلاگ و متن‌ها", "cells": [{"on": true, "locked": true, "aria": "بنرها، بلاگ و متن‌ها، نقش مدیر"}, {"on": false, "locked": false, "aria": "بنرها، بلاگ و متن‌ها، نقش انجام سفارش"}, {"on": false, "locked": false, "aria": "بنرها، بلاگ و متن‌ها، نقش پشتیبانی"}, {"on": true, "locked": false, "aria": "بنرها، بلاگ و متن‌ها، نقش محتوا"}]}, {"label": "سقف‌ها و سطح احراز", "cells": [{"on": true, "locked": true, "aria": "سقف‌ها و سطح احراز، نقش مدیر"}, {"on": false, "locked": false, "aria": "سقف‌ها و سطح احراز، نقش انجام سفارش"}, {"on": false, "locked": false, "aria": "سقف‌ها و سطح احراز، نقش پشتیبانی"}, {"on": false, "locked": false, "aria": "سقف‌ها و سطح احراز، نقش محتوا"}]}, {"label": "همکاران و دسترسی", "cells": [{"on": true, "locked": true, "aria": "همکاران و دسترسی، نقش مدیر"}, {"on": false, "locked": false, "aria": "همکاران و دسترسی، نقش انجام سفارش"}, {"on": false, "locked": false, "aria": "همکاران و دسترسی، نقش پشتیبانی"}, {"on": false, "locked": false, "aria": "همکاران و دسترسی، نقش محتوا"}]}],
+staff: [{"initial": "م", "name": "مریم", "phone": "0912 ••• 1100", "role": "admin", "state": "فعال", "tone": "ok", "today": "۱۲ اقدام"}, {"initial": "س", "name": "سارا", "phone": "0935 ••• 2201", "role": "ful", "state": "فعال", "tone": "ok", "today": "۱۸ ردیف انجام"}, {"initial": "ر", "name": "رضا", "phone": "0901 ••• 3302", "role": "ful", "state": "فعال", "tone": "ok", "today": "۱۴ ردیف انجام"}, {"initial": "ن", "name": "نیلوفر", "phone": "0919 ••• 4403", "role": "support", "state": "فعال", "tone": "ok", "today": "۹ تیکت"}, {"initial": "ک", "name": "کیان", "phone": "0938 ••• 5504", "role": "content", "state": "دعوت‌شده", "tone": "neutral", "today": "—"}],
+roleOptions: [{ value: 'admin', label: 'مدیر' }, { value: 'ful', label: 'انجام سفارش' }, { value: 'support', label: 'پشتیبانی' }, { value: 'content', label: 'محتوا' }]
+};
+}
+}
+</script>
+</body>
+</html>

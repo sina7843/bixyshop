@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>پنل مدیریت: متن‌ها و پیامک‌ها — دسکتاپ</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="display: flex; flex-wrap: wrap; align-items: stretch; min-height: 1150px; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<div style="flex: 0 0 264px; display: flex; flex-direction: column; padding: 12px 0 12px 0">
+<x-import component-from-global-scope="Bixy.PanelSidebar" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg" title="پنل مدیریت" user="مریم" role="مدیر فروشگاه" sections="{{sections}}" style="flex-grow: 1"></x-import>
+</div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 28px 48px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h1 style="font-size: 24px; line-height: 36px; font-weight: 900">متن‌ها و پیامک‌ها</h1>
+<p style="font-size: 13px; line-height: 22px; color: var(--fg-2)">فقط متن‌های تأییدشده به مشتری نشان داده یا فرستاده می‌شوند.</p>
+</div>
+<x-import component-from-global-scope="Bixy.Tabs" items="{{tabsTop}}" active="{{zero}}"></x-import>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; align-items: start">
+<section style="display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<h2 style="font-size: 16px; line-height: 26px; font-weight: 800">رویدادهایی که پیامک می‌فرستند</h2>
+<div tabindex="0" role="region" aria-label="جدول، با اسکرول افقی" style="overflow-x: auto">
+<table style="width: 100%; min-width: 520px; border-collapse: separate; border-spacing: 0; font-size: 13px; line-height: 20px">
+<thead>
+<tr>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800; border-radius: 0 10px 10px 0">رویداد</th>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800">ارسال</th>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800; border-radius: 10px 0 0 10px">مشتری می‌تواند خاموش کند</th>
+</tr>
+</thead>
+<tbody>
+<sc-for list="{{events}}" as="e" hint-placeholder-count="8">
+<tr style="background: {{e.bg}}">
+<td style="padding: 8px 12px; border-bottom: 1px solid var(--line)"><b style="font-weight: 800">{{e.name}}</b><div style="font-size: 11.5px; color: var(--fg-3)">{{e.note}}</div></td>
+<td style="padding: 8px 12px; border-bottom: 1px solid var(--line)"><x-import component-from-global-scope="Bixy.Switch" label="{{e.sendLabel}}" checked="{{e.send}}" disabled="{{e.locked}}"></x-import></td>
+<td style="padding: 8px 12px; border-bottom: 1px solid var(--line)"><x-import component-from-global-scope="Bixy.Switch" label="{{e.optLabel}}" checked="{{e.opt}}" disabled="{{e.locked}}"></x-import></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<span style="font-size: 11.5px; line-height: 18px; color: var(--fg-3)">کد ورود همیشه فرستاده می‌شود. هر رویدادی که «خاموش‌کردن» آن بسته باشد، در صفحه حساب مشتری قفل نمایش داده می‌شود. سرویس پیامک: منتظر تأیید فنی.</span>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<h2 style="font-size: 16px; line-height: 26px; font-weight: 800">قالب: انجام هر ردیف</h2>
+<x-import component-from-global-scope="Bixy.StatusChip" tone="ok" size="sm" icon="check-circle">تأییدشده</x-import>
+</div>
+<x-import component-from-global-scope="Bixy.TextField" label="متن پیامک" value="{{tpl}}" multiline="{{yes}}" rows="{{four}}" help="۶۸ نویسه، ۱ پیامک"></x-import>
+<div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+<span style="font-size: 12px; color: var(--fg-3)">افزودن متغیر:</span>
+<sc-for list="{{vars}}" as="v" hint-placeholder-count="4">
+<button type="button" style="height: 30px; padding: 0 10px; border-radius: 999px; border: 1px dashed var(--line-strong); background: var(--surface-2); color: var(--brand-fg); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer">{{v}}</button>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; background: var(--surface-2)">
+<span style="font-size: 11.5px; font-weight: 700; color: var(--fg-3)">پیش‌نمایش</span>
+<p style="font-size: 13px; line-height: 22px">بیکسی‌شاپ: ردیف ۲ سفارش 1042 (325 یوسی) انجام شد. جزئیات در حساب شما.</p>
+</div>
+<div style="display: flex; gap: 8px; justify-content: flex-end">
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" size="sm" icon="send">ارسال آزمایشی به من</x-import>
+<x-import component-from-global-scope="Bixy.Button" variant="primary" size="sm" icon="check">ذخیره و تأیید</x-import>
+</div>
+</section>
+</div>
+
+<section style="display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<div style="display: flex; flex-direction: column">
+<h2 style="font-size: 16px; line-height: 26px; font-weight: 800">متن‌های آماده پشتیبانی</h2>
+<span style="font-size: 12px; color: var(--fg-3)">همکاران در تیکت با یک کلیک از این‌ها استفاده می‌کنند. متن‌ها نمونه‌اند.</span>
+</div>
+<x-import component-from-global-scope="Bixy.Button" variant="secondary" size="sm" icon="plus">متن جدید</x-import>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{canned}}" as="c" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; background: var(--surface-2)">
+<div style="display: flex; align-items: center; gap: 6px">
+<b style="font-size: 13px; font-weight: 800; flex-grow: 1">{{c.title}}</b>
+<x-import component-from-global-scope="Bixy.StatusChip" tone="{{c.tone}}" size="sm" icon="{{no}}">{{c.state}}</x-import>
+</div>
+<p style="font-size: 12.5px; line-height: 21px; color: var(--fg-2)">{{c.body}}</p>
+<span style="font-size: 11px; color: var(--fg-3)">{{c.meta}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1150}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, yes: true, no: false, iconSm: 18, iconMd: 22,
+sections: [
+{ items: [{ icon: 'home', label: 'داشبورد' }] },
+{ title: 'سفارش‌ها', items: [{ icon: 'receipt', label: 'سفارش‌ها' }, { icon: 'layers', label: 'صف مشترک', badge: 9 }] },
+{ title: 'فروشگاه', items: [{ icon: 'grid', label: 'بازی‌ها و بسته‌ها' }, { icon: 'dollar', label: 'نرخ و سود' }, { icon: 'percent', label: 'تخفیف‌ها' }] },
+{ title: 'مشتریان', items: [{ icon: 'users', label: 'مشتریان' }, { icon: 'shield', label: 'بررسی احراز', badge: 3 }, { icon: 'wallet', label: 'کیف پول و تراکنش‌ها' }, { icon: 'upload', label: 'ورود پروفایل قدیمی' }] },
+{ title: 'پشتیبانی و محتوا', items: [{ icon: 'chat', label: 'تیکت‌ها', badge: 4 }, { icon: 'image', label: 'بنرها و صفحه اصلی' }, { icon: 'file', label: 'متن‌ها و پیامک‌ها', active: true }, { icon: 'article', label: 'بلاگ' }] },
+{ title: 'تنظیمات', items: [{ icon: 'lock', label: 'سقف‌ها و سطح احراز' }, { icon: 'settings', label: 'همکاران و دسترسی' }, { icon: 'gift', label: 'ماژول‌ها' }] }
+],
+tabsTop: ['پیامک‌ها', 'متن‌های آماده', 'پرسش‌های رایج', 'متن صفحه‌ها'],
+events: [
+{ name: 'کد ورود', note: 'همیشه فرستاده می‌شود', send: true, opt: false, locked: true, sendLabel: 'روشن', optLabel: 'خیر', bg: 'transparent' },
+{ name: 'ثبت و پرداخت سفارش', note: 'بعد از تأیید پرداخت', send: true, opt: false, locked: false, sendLabel: 'روشن', optLabel: 'خیر', bg: 'transparent' },
+{ name: 'انجام هر ردیف', note: 'برای هر اکانت جدا', send: true, opt: false, locked: false, sendLabel: 'روشن', optLabel: 'خیر', bg: 'var(--brand-soft)' },
+{ name: 'نیازمند پیگیری یا تأخیر', note: '', send: true, opt: false, locked: false, sendLabel: 'روشن', optLabel: 'خیر', bg: 'transparent' },
+{ name: 'برگشت وجه به کیف پول', note: '', send: true, opt: false, locked: false, sendLabel: 'روشن', optLabel: 'خیر', bg: 'transparent' },
+{ name: 'نتیجه احراز', note: 'تأیید، اصلاح یا رد', send: true, opt: false, locked: false, sendLabel: 'روشن', optLabel: 'خیر', bg: 'transparent' },
+{ name: 'پاسخ تیکت', note: '', send: true, opt: true, locked: false, sendLabel: 'روشن', optLabel: 'بله', bg: 'transparent' },
+{ name: 'پیشنهادها و تخفیف‌ها', note: 'تبلیغاتی', send: false, opt: true, locked: false, sendLabel: 'خاموش', optLabel: 'بله', bg: 'transparent' }
+],
+tpl: 'بیکسی‌شاپ: ردیف {ردیف} سفارش {شماره سفارش} ({بسته}) انجام شد. جزئیات در حساب شما.',
+vars: ['{شماره سفارش}', '{ردیف}', '{بسته}', '{مبلغ}'],
+canned: [
+{ title: 'ردیف در صف است', state: 'تأییدشده', tone: 'ok', body: 'ردیف شما در صف انجام است؛ وضعیتش را در جزئیات سفارش هم می‌بینید.', meta: 'مریم، ۲ هفته پیش' },
+{ title: 'برگشت وجه انجام شد', state: 'تأییدشده', tone: 'ok', body: 'مبلغ این ردیف به کیف پول شما برگشت و در خرید بعدی قابل استفاده است.', meta: 'مریم، ۲ هفته پیش' },
+{ title: 'آی‌دی را بررسی کنید', state: 'منتظر تأیید', tone: 'warn', body: 'آی‌دی واردشده در بازی پیدا نشد. آی‌دی درست را در همین تیکت بفرستید.', meta: 'سارا، دیروز' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

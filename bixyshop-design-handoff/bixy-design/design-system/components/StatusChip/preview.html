@@ -1,0 +1,31 @@
+<!-- @dsCard group="Status" height=100 subtitle="رنگ همیشه با متن و آیکن" -->
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head><meta charset="utf-8"><title>StatusChip</title><style>
+body{margin:0;background:var(--bg)}
+.pv{padding:16px;display:flex;flex-direction:column;gap:12px}
+.pv.np{padding:0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.wrap{flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;align-items:start}
+.cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:420px}
+.games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:380px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.chat{display:flex;flex-direction:column;gap:8px;max-width:440px}
+.phone-end{max-width:380px;border:1px solid var(--line);border-top:0;border-radius:0 0 28px 28px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
+.phone-end__content{display:flex;flex-direction:column;gap:8px;padding:16px;min-height:96px}
+.phone-end__content small{color:var(--fg-3);font-size:11px}
+.specs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.spec{display:flex;flex-direction:column;gap:6px;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;min-width:0}
+.spec small{font-size:11px;color:var(--fg-3);font-weight:700}
+.ic{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:var(--surface);border:1px solid var(--line);color:var(--fg)}
+</style></head>
+<body>
+<div id="root" class="bx-root pv" dir="rtl"></div>
+<script>
+var B = window.Bixy, h = React.createElement;
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{className:'row wrap'}, h(B.StatusChip,{tone:'ok'},'پرداخت تأیید شده'), h(B.StatusChip,{tone:'warn'},'در حال انجام'), h(B.StatusChip,{tone:'err'},'نیازمند اصلاح'), h(B.StatusChip,{tone:'info'},'احراز سطح ۱'), h(B.StatusChip,{tone:'brand'},'پیشنهاد ویژه'), h(B.StatusChip,{tone:'neutral',icon:false},'لغو شده'), h(B.StatusChip,{tone:'ok',size:'sm'},'کوچک')));
+</script>
+</body>
+</html>

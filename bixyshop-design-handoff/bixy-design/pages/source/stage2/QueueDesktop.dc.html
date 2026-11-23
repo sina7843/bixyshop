@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>صف مشترک همکاران — دسکتاپ</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="display: flex; flex-wrap: wrap; align-items: stretch; min-height: 1150px; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<div style="flex: 0 0 264px; display: flex; flex-direction: column">
+<x-import component-from-global-scope="Bixy.PanelSidebar" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg" title="پنل همکاران" user="سارا" role="همکار انجام سفارش" sections="{{sections}}" style="flex-grow: 1"></x-import>
+</div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="font-size: 24px; line-height: 36px; font-weight: 900">صف مشترک</h1>
+<p style="font-size: 14px; line-height: 24px; color: var(--fg-2)">ردیف‌هایی که پرداختشان تأیید شده و منتظر انجام‌اند. هر ردیف یک بسته برای یک اکانت است.</p>
+</div>
+<x-import component-from-global-scope="Bixy.Button" variant="secondary" icon="refresh">به‌روزرسانی صف</x-import>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<x-import component-from-global-scope="Bixy.StatCard" icon="layers" label="در صف" value="۹" hint="۷ ردیف بدون مسئول"></x-import>
+<x-import component-from-global-scope="Bixy.StatCard" icon="user" tone="brand" label="مال من" value="۲"></x-import>
+<x-import component-from-global-scope="Bixy.StatCard" icon="alert" tone="warn" label="نیازمند پیگیری" value="۱"></x-import>
+<x-import component-from-global-scope="Bixy.StatCard" icon="check-circle" tone="ok" label="واریز شد امروز" value="۲۳"></x-import>
+</div>
+
+<x-import component-from-global-scope="Bixy.Notice" tone="warn" title="این ردیف را همکار دیگری برداشت">ردیف ‎#1040-1 را رضا چند ثانیه زودتر برداشت. ردیف بعدی صف را بردارید.</x-import>
+
+<section style="display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap">
+<x-import component-from-global-scope="Bixy.Tabs" items="{{tabsTop}}" active="{{zero}}"></x-import>
+<x-import component-from-global-scope="Bixy.FilterBar" search="جست‌وجوی سفارش، آی‌دی یا بازی" chips="{{chips}}"></x-import>
+</div>
+<div tabindex="0" role="region" aria-label="جدول، با اسکرول افقی" style="overflow-x: auto">
+<table style="width: 100%; min-width: 900px; border-collapse: separate; border-spacing: 0; font-size: 13px; line-height: 22px">
+<thead>
+<tr>
+<th style="text-align: start; padding: 10px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800; border-radius: 0 12px 12px 0">سفارش و ردیف</th>
+<th style="text-align: start; padding: 10px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800">بازی و بسته</th>
+<th style="text-align: start; padding: 10px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800">اکانت مقصد</th>
+<th style="text-align: start; padding: 10px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800">پرداخت</th>
+<th style="text-align: start; padding: 10px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800">احراز</th>
+<th style="text-align: start; padding: 10px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800">انجام</th>
+<th style="text-align: start; padding: 10px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800">مسئول</th>
+<th style="text-align: start; padding: 10px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800; border-radius: 12px 0 0 12px">اقدام</th>
+</tr>
+</thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+<tr>
+<td style="padding: 14px 12px; border-bottom: 1px solid var(--line); vertical-align: middle">
+<div style="display: flex; flex-direction: column">
+<bdi class="bx-id" style="font-weight: 800">#{{r.id}}</bdi>
+<span style="font-size: 11.5px; line-height: 18px; color: var(--fg-3)">ردیف {{r.rowFa}}، {{r.ago}}</span>
+</div>
+</td>
+<td style="padding: 14px 12px; border-bottom: 1px solid var(--line); vertical-align: middle">
+<div style="display: flex; flex-direction: column">
+<b style="font-weight: 800">{{r.pkg}}</b>
+<span dir="auto" style="font-size: 12px; line-height: 18px; color: var(--fg-2)">{{r.game}}</span>
+</div>
+</td>
+<td style="padding: 14px 12px; border-bottom: 1px solid var(--line); vertical-align: middle"><bdi class="bx-id" style="font-weight: 700">{{r.account}}</bdi></td>
+<td style="padding: 14px 12px; border-bottom: 1px solid var(--line); vertical-align: middle"><x-import component-from-global-scope="Bixy.PaymentChip" status="{{r.payment}}" size="sm"></x-import></td>
+<td style="padding: 14px 12px; border-bottom: 1px solid var(--line); vertical-align: middle"><x-import component-from-global-scope="Bixy.VerificationChip" status="{{r.verification}}" size="sm"></x-import></td>
+<td style="padding: 14px 12px; border-bottom: 1px solid var(--line); vertical-align: middle"><x-import component-from-global-scope="Bixy.FulfillmentChip" status="{{r.fulfillment}}" size="sm"></x-import></td>
+<td style="padding: 14px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; color: var(--fg-2)">{{r.owner}}</td>
+<td style="padding: 14px 12px; border-bottom: 1px solid var(--line); vertical-align: middle">
+<sc-if value="{{r.free}}" hint-placeholder-val="{{true}}">
+<x-import component-from-global-scope="Bixy.Button" variant="secondary" size="sm" icon="hand">برداشتن</x-import>
+</sc-if>
+<sc-if value="{{r.mine}}" hint-placeholder-val="{{false}}">
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" size="sm" icon-end="chevron-left">جزئیات و ثبت</x-import>
+</sc-if>
+<sc-if value="{{r.taken}}" hint-placeholder-val="{{false}}">
+<span style="font-size: 12px; color: var(--fg-3)">برداشته شده</span>
+</sc-if>
+</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<div style="display: flex; justify-content: center">
+<x-import component-from-global-scope="Bixy.Pagination" page="{{one}}" pages="{{two}}"></x-import>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1150}}'>
+class Component extends DCLogic {
+renderVals() {
+const row = (o) => ({ free: o.state === 'free', mine: o.state === 'mine', taken: o.state === 'taken', ...o });
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, two: 2,
+tabsTop: [{ label: 'در صف', count: 9 }, { label: 'مال من', count: 2 }, { label: 'نیازمند پیگیری', count: 1 }, { label: 'واریز شده' }],
+chips: [{ label: 'بدون مسئول', count: 7, on: true }, { label: 'PUBG Mobile', count: 5 }, { label: 'Free Fire', count: 3 }],
+sections: [
+{ title: 'سفارش‌ها', items: [{ icon: 'layers', label: 'صف مشترک', active: true, badge: 9 }, { icon: 'receipt', label: 'سفارش‌ها' }] },
+{ title: 'فروشگاه', items: [{ icon: 'grid', label: 'بازی‌ها و خدمات' }, { icon: 'dollar', label: 'گروه‌های نرخ', locked: true }, { icon: 'percent', label: 'تخفیف‌ها', locked: true }] },
+{ title: 'مشتریان', items: [{ icon: 'users', label: 'مشتریان' }, { icon: 'shield', label: 'بررسی احراز', badge: 3 }] },
+{ title: 'پشتیبانی', items: [{ icon: 'chat', label: 'چت و تیکت', badge: 4 }] }
+],
+rows: [
+row({ id: '1042-2', rowFa: '۲ از ۲', ago: '۴ دقیقه پیش', pkg: '325 یوسی', game: 'PUBG Mobile', account: '5198700112', payment: 'confirmed', verification: 'l1', fulfillment: 'queue', owner: '—', state: 'free' }),
+row({ id: '1043-1', rowFa: '۱ از ۱', ago: '۶ دقیقه پیش', pkg: '520 الماس', game: 'Free Fire', account: '884120931', payment: 'confirmed', verification: 'none', fulfillment: 'queue', owner: '—', state: 'free' }),
+row({ id: '1044-1', rowFa: '۱ از ۲', ago: '۸ دقیقه پیش', pkg: '660 یوسی', game: 'PUBG Mobile', account: '5100022231', payment: 'confirmed', verification: 'l1', fulfillment: 'queue', owner: '—', state: 'free' }),
+row({ id: '1042-1', rowFa: '۱ از ۲', ago: '۱۲ دقیقه پیش', pkg: '325 یوسی', game: 'PUBG Mobile', account: '5123456789', payment: 'confirmed', verification: 'l1', fulfillment: 'progress', owner: 'شما', state: 'mine' }),
+row({ id: '1039-1', rowFa: '۱ از ۳', ago: '۳۴ دقیقه پیش', pkg: '880 سی‌پی', game: 'Call of Duty Mobile', account: '6620001934', payment: 'confirmed', verification: 'l2', fulfillment: 'followup', owner: 'شما', state: 'mine' }),
+row({ id: '1040-1', rowFa: '۱ از ۱', ago: 'همین الان', pkg: '520 الماس', game: 'Free Fire', account: '772300118', payment: 'confirmed', verification: 'none', fulfillment: 'progress', owner: 'رضا', state: 'taken' })
+]
+};
+}
+}
+</script>
+</body>
+</html>

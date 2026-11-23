@@ -1,0 +1,36 @@
+// Sample data of pages/source/stage5/TicketsMobile.dc.html and TicketsDesktop.dc.html.
+export default {
+  title: 'تیکت‌ها',
+  tabsTop: [{ label: 'بی‌پاسخ', count: 4 }, { label: 'مال من', count: 2 }, { label: 'منتظر مشتری', count: 3 }, { label: 'بسته' }],
+  tabActive: 0,
+  searchPlaceholder: 'موضوع، موبایل یا سفارش',
+  tickets: [
+    { subject: 'یوسی اکانت دوم هنوز نرسیده', orderRef: '1042', status: 'open', updated: '۲۵ دقیقه، بی‌پاسخ', unread: true },
+    { subject: 'کد گیفت‌کارت کار نمی‌کند', orderRef: '1041', status: 'open', updated: '۱۲ دقیقه، بی‌پاسخ', unread: true },
+    { subject: 'سؤال درباره سقف خرید', orderRef: undefined, status: 'waiting', updated: 'دیروز، منتظر مشتری', unread: false },
+    { subject: 'تغییر شماره موبایل', orderRef: undefined, status: 'answered', updated: 'دیروز', unread: false },
+  ] as { subject: string; orderRef?: string; status: 'open' | 'answered' | 'waiting' | 'closed'; updated: string; unread: boolean }[],
+  ticket: {
+    subject: 'یوسی اکانت دوم هنوز نرسیده',
+    customer: 'سارا محمدی',
+    orderRef: '1042',
+    status: { tone: 'info' as const, label: 'باز، بی‌پاسخ ۲۵ دقیقه' },
+    assignee: 'me',
+    created: 'تیکت ساخته شد، ۲۸ مهر ۱۸:۵۵',
+    message: { name: 'سارا محمدی، مشتری', time: '۱۸:۵۵', text: 'سلام. یوسی اکانت اول رسید ولی اکانت دوم هنوز نه.' },
+    note: { text: 'ردیف ۲ را برداشتم. بعد از انجام خبر می‌دهم.' },
+    reply: 'سلام سارا جان. ردیف دوم در صف انجام است؛ وضعیتش را در جزئیات سفارش هم می‌بینید.',
+  },
+  mobile: { noteAuthor: 'یادداشت داخلی، سارا: ' },
+  desktop: { noteAuthor: 'یادداشت داخلی، سارا (همکار): ' },
+  assignees: [{ value: 'me', label: 'مسئول: من' }, { value: 'sara', label: 'مسئول: سارا' }, { value: 'reza', label: 'مسئول: رضا' }],
+  modes: [{ value: 'reply', label: 'پاسخ' }, { value: 'note', label: 'یادداشت داخلی' }],
+  mode: 'reply',
+  canned: ['ردیف در صف است', 'برگشت وجه انجام شد', 'آی‌دی را بررسی کنید'],
+  cust: [
+    { label: 'موبایل', value: '0912 345 6789', ltr: true },
+    { label: 'سطح احراز', value: 'سطح ۱' },
+    { label: 'تیکت‌ها', value: '۲ تیکت' },
+  ],
+  order: { ref: '1042', rows: '۳ ردیف', status: 'partial' as const, line: 'ردیف ۲: در حال انجام، سارا' },
+}

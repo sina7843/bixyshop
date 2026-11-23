@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>سبد و ادامه خرید — دسکتاپ</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="display: flex; flex-direction: column; min-height: 1600px; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<x-import component-from-global-scope="Bixy.SiteHeader" layout="desktop" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg" cart-count="{{three}}" links="{{links}}"></x-import>
+<main style="width: 100%; max-width: 1200px; box-sizing: border-box; margin: 0 auto; padding: 32px 32px 64px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="font-size: 28px; line-height: 40px; font-weight: 900">سبد خرید</h1>
+<p style="font-size: 14px; line-height: 24px; color: var(--fg-2)">۳ ردیف، یک پرداخت. هر ردیف یک بسته برای یک اکانت است.</p>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="Bixy.CartRow" game="PUBG Mobile" pkg="325 یوسی" cover="../../../design-system/assets/Banners/game-placeholder.png" fields="{{f1}}" price="{{p1}}"></x-import>
+<x-import component-from-global-scope="Bixy.CartRow" game="PUBG Mobile" pkg="325 یوسی" cover="../../../design-system/assets/Banners/game-placeholder.png" fields="{{f2}}" price="{{p2}}" old-price="{{p1}}" price-changed="{{yes}}"></x-import>
+<x-import component-from-global-scope="Bixy.CartRow" game="Free Fire" pkg="520 الماس" cover="../../../design-system/assets/Banners/game-placeholder.png" fields="{{f3}}" price="{{p3}}"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; padding: 4px 4px 0; font-size: 13px; line-height: 22px; color: var(--fg-2)">
+<x-import component-from-global-scope="Bixy.Icon" name="plus" size="{{iconSm}}"></x-import>
+<a href="Main.dc.html" style="color: var(--brand-fg); font-weight: 700; text-decoration: none">افزودن بسته برای اکانت دیگر</a>
+</div>
+</section>
+
+<aside style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 28px; box-shadow: var(--shadow-card)">
+<x-import component-from-global-scope="Bixy.CouponField" value="BIXY50" state="applied" message="۵۰٬۰۰۰ تومان از جمع سبد کم شد (نمونه)."></x-import>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; background: var(--surface-2); border-radius: 14px">
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+<b style="font-size: 13px; line-height: 22px; font-weight: 800">احراز برای این سبد</b>
+<span style="font-size: 12px; line-height: 20px; color: var(--fg-2)">لازم: سطح ۲ (نمونه)، سطح شما کافی است</span>
+</div>
+<x-import component-from-global-scope="Bixy.VerificationChip" status="l2"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="font-size: 16px; line-height: 26px; font-weight: 800">روش پرداخت</h2>
+<x-import component-from-global-scope="Bixy.PaymentMethod" value="mixed" wallet-balance="{{wallet}}" total="{{total}}"></x-import>
+</div>
+<x-import component-from-global-scope="Bixy.OrderSummary" lines="{{lines}}" total="{{total}}" split="{{split}}"></x-import>
+<x-import component-from-global-scope="Bixy.Notice" tone="warn">قیمت ردیف دوم ۱۲٬۳۴۰ تومان بیشتر شد. مبلغ کل با قیمت جدید حساب شده است.</x-import>
+<x-import component-from-global-scope="Bixy.Button" variant="primary" size="lg" icon="lock" block="{{yes}}">ادامه و پرداخت</x-import>
+<p style="font-size: 12px; line-height: 20px; color: var(--fg-3); text-align: center">قیمت‌ها زنده‌اند و تا لحظه پرداخت ممکن است تغییر کنند. مبلغ‌ها نمونه‌اند. درگاه: منتظر تأیید فنی.</p>
+</aside>
+</div>
+</main>
+<div style="flex-grow: 1"></div>
+<x-import component-from-global-scope="Bixy.SiteFooter" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg"></x-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1600}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+yes: true, three: 3, iconSm: 18,
+links: ['خانه', 'بازی‌ها', 'گیفت‌کارت', 'بلاگ', 'تماس با ما'],
+p1: 639120, p2: 651460, p3: 412300,
+f1: [{ label: 'آی‌دی بازی', value: '5123456789', ltr: true }],
+f2: [{ label: 'آی‌دی بازی', value: '5198700112', ltr: true }],
+f3: [{ label: 'آی‌دی بازی', value: '884120931', ltr: true }],
+wallet: 500000,
+total: 1652880,
+lines: [
+{ label: 'جمع ۳ ردیف', value: 1702880 },
+{ label: 'کد تخفیف BIXY50', value: 50000, sign: '− ', tone: 'ok' }
+],
+split: { wallet: 500000, gateway: 1152880 }
+};
+}
+}
+</script>
+</body>
+</html>

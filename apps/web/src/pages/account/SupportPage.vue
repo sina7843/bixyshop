@@ -1,0 +1,135 @@
+<script setup lang="ts">
+// s4-account-support (C05): ticket list with open/closed filter, FAQ; desktop shows the open ticket beside the list.
+import { computed, nextTick, ref } from 'vue'
+import ScreenPending from '@/components/ScreenPending.vue'
+import { Accordion, Button, ChatBubble, ChatComposer, Icon, StatusChip, Tabs, TicketItem } from '@/ds'
+import { useScreenData } from '@/fixtures'
+import { useShell } from '@/lib/shell'
+import { isDesktop } from '@/lib/viewport'
+
+const fx = useScreenData<typeof import('@/fixtures/screens/s4-account-support').default>('s4-account-support')
+
+useShell(() => ({ tab: 4, user: fx.value?.user ?? null, cartCount: fx.value?.cartCount ?? null }))
+
+// API: GET /account/tickets?state=open|closed — the filter is server-side. Until the customer switches it,
+// the loaded list is shown as it came (the board lists all three under «باز»); after that it is narrowed locally.
+const filter = ref(0)
+const filtered = ref(false)
+const tickets = computed(() =>
+  (fx.value?.tickets ?? []).filter((t) => !filtered.value || (t.status === 'closed') === (filter.value === 1)),
+)
+
+const faqOpen = ref(0)
+
+const draft = ref('')
+function send(text: string) {
+  // API: POST /account/tickets/:ticketId/messages — nothing is sent yet, so the text stays in the field.
+  nextTick(() => (draft.value = text))
+}
+
+function newTicket() {
+  // API: POST /account/tickets — the new-ticket form is not designed yet (specs/open-items.md).
+}
+</script>
+
+<template>
+  <main v-if="fx" class="acct-page">
+    <div v-if="isDesktop" class="sup-head">
+      <h1 class="sup-title">پشتیبانی</h1>
+      <Button variant="primary" size="md" icon="plus" @click="newTicket">تیکت جدید</Button>
+    </div>
+
+    <div class="sup-grid">
+      <div class="sup-col">
+        <section class="sup-list" aria-labelledby="sup-tickets">
+          <div v-if="!isDesktop" class="sup-head">
+            <h2 id="sup-tickets" class="sup-title">تیکت‌ها</h2>
+            <Button variant="primary" size="md" icon="plus" @click="newTicket">تیکت جدید</Button>
+          </div>
+          <h2 v-else id="sup-tickets" class="bx-sr">تیکت‌ها</h2>
+          <Tabs v-model:active="filter" :items="fx.filters" @change="filtered = true" />
+          <div class="sup-tickets">
+            <TicketItem
+              v-for="t in tickets"
+              :key="t.id"
+              :subject="t.subject"
+              :order-ref="t.orderRef"
+              :status="t.status"
+              :updated="t.updated"
+              :unread="t.unread"
+              :to="{ name: 'account-support-chat', params: { ticketId: t.id } }"
+            />
+          </div>
+        </section>
+
+        <section class="sup-faq" aria-labelledby="sup-faq">
+          <h2 id="sup-faq" class="sup-faq__title">پرسش‌های رایج</h2>
+          <Accordion v-model:open="faqOpen" :items="fx.faq" />
+        </section>
+
+        <section v-if="!isDesktop" class="sup-hours">
+          <span class="sup-hours__icon"><Icon name="clock" :size="18" /></span>
+          <div class="sup-hours__text">
+            <b>{{ fx.hours.title }}</b>
+            <span>{{ fx.hours.text }}</span>
+          </div>
+        </section>
+      </div>
+
+      <section v-if="isDesktop" class="sup-thread" aria-labelledby="sup-thread">
+        <header class="sup-thread__head">
+          <div class="sup-thread__meta">
+            <h2 id="sup-thread" class="sup-thread__subject">{{ fx.thread.subject }}</h2>
+            <span class="sup-thread__sub">سفارش <bdi class="bx-id">#{{ fx.thread.orderRef }}</bdi>، ساخته‌شده {{ fx.thread.created }}</span>
+          </div>
+          <StatusChip :tone="fx.thread.statusTone" size="sm" :icon="false">{{ fx.thread.statusLabel }}</StatusChip>
+          <Button variant="ghost" size="sm" icon="receipt" :to="{ name: 'account-order', params: { orderId: fx.thread.orderRef } }">جزئیات سفارش</Button>
+        </header>
+        <div class="sup-thread__body">
+          <ChatBubble v-for="(m, i) in fx.thread.messages" :key="i" :sender="m.sender" :name="m.name" :time="m.time">{{ m.text }}</ChatBubble>
+        </div>
+        <div class="sup-thread__foot">
+          <ChatComposer v-model:value="draft" :note="fx.thread.note" @send="send" />
+        </div>
+      </section>
+    </div>
+  </main>
+  <ScreenPending v-else />
+</template>
+
+<style scoped>
+.sup-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.sup-title { font-size: 18px; line-height: 28px; font-weight: 800; }
+
+.sup-grid, .sup-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.sup-list { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.sup-tickets { display: flex; flex-direction: column; gap: 10px; }
+
+.sup-faq { display: flex; flex-direction: column; gap: var(--space-3); }
+.sup-faq__title { font-size: 18px; line-height: 28px; font-weight: 800; }
+
+.sup-hours { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4); background: var(--surface); border: 1px solid var(--line); border-radius: 20px; }
+.sup-hours__icon { width: 40px; height: 40px; border-radius: 12px; background: var(--brand-soft); color: var(--brand-fg); display: grid; place-items: center; flex: none; }
+.sup-hours__text { display: flex; flex-direction: column; gap: 2px; }
+.sup-hours__text b { font-size: 14px; line-height: 22px; font-weight: 800; }
+.sup-hours__text span { font-size: 12px; line-height: 20px; color: var(--fg-2); }
+
+@media (min-width: 1200px) {
+  .sup-head { gap: var(--space-3); }
+  .sup-title { font-size: 24px; line-height: 36px; font-weight: 900; }
+
+  .sup-grid { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr); gap: var(--space-4); align-items: stretch; }
+  .sup-col { gap: var(--space-3); }
+  .sup-tickets { gap: var(--space-3); }
+  .sup-faq { gap: 10px; margin-top: var(--space-2); }
+  .sup-faq__title { font-size: 16px; line-height: 26px; }
+
+  .sup-thread { display: flex; flex-direction: column; min-height: 640px; background: var(--surface); border: 1px solid var(--line); border-radius: 24px; overflow: hidden; }
+  .sup-thread__head { display: flex; align-items: center; gap: var(--space-3); padding: 14px 20px; border-bottom: 1px solid var(--line); }
+  .sup-thread__meta { display: flex; flex-direction: column; flex-grow: 1; min-width: 0; }
+  .sup-thread__subject { font-size: 16px; line-height: 26px; font-weight: 800; }
+  .sup-thread__sub { font-size: 12px; line-height: 18px; color: var(--fg-3); }
+  .sup-thread__body { flex-grow: 1; display: flex; flex-direction: column; gap: var(--space-3); padding: 20px; background: var(--bg); }
+  .sup-thread__foot { padding: 14px 20px; border-top: 1px solid var(--line); }
+}
+</style>

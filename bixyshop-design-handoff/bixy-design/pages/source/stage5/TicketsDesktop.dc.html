@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>پنل مدیریت: تیکت‌ها — دسکتاپ</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="display: flex; flex-wrap: wrap; align-items: stretch; min-height: 1150px; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<div style="flex: 0 0 264px; display: flex; flex-direction: column; padding: 12px 0 12px 0">
+<x-import component-from-global-scope="Bixy.PanelSidebar" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg" title="پنل مدیریت" user="مریم" role="مدیر فروشگاه" sections="{{sections}}" style="flex-grow: 1"></x-import>
+</div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 28px 48px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+<h1 style="font-size: 24px; line-height: 36px; font-weight: 900">تیکت‌ها</h1>
+<x-import component-from-global-scope="Bixy.Tabs" items="{{tabsTop}}" active="{{zero}}"></x-import>
+</div>
+
+<div style="display: grid; grid-template-columns: 300px minmax(0, 1fr) 260px; gap: 14px; align-items: stretch">
+<section style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="Bixy.FilterBar" search="موضوع، موبایل یا سفارش" chips="{{noChips}}"></x-import>
+<x-import component-from-global-scope="Bixy.TicketItem" subject="یوسی اکانت دوم هنوز نرسیده" order-ref="1042" status="open" updated="۲۵ دقیقه، بی‌پاسخ" unread="{{yes}}"></x-import>
+<x-import component-from-global-scope="Bixy.TicketItem" subject="کد گیفت‌کارت کار نمی‌کند" order-ref="1041" status="open" updated="۱۲ دقیقه، بی‌پاسخ" unread="{{yes}}"></x-import>
+<x-import component-from-global-scope="Bixy.TicketItem" subject="سؤال درباره سقف خرید" status="waiting" updated="دیروز، منتظر مشتری"></x-import>
+<x-import component-from-global-scope="Bixy.TicketItem" subject="تغییر شماره موبایل" status="answered" updated="دیروز"></x-import>
+</section>
+
+<section style="display: flex; flex-direction: column; min-height: 720px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; overflow: hidden">
+<header style="display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line)">
+<div style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0">
+<b style="font-size: 15px; line-height: 24px; font-weight: 800">یوسی اکانت دوم هنوز نرسیده</b>
+<span style="font-size: 12px; color: var(--fg-3)">سارا محمدی، سفارش <bdi class="bx-id">#1042</bdi></span>
+</div>
+<x-import component-from-global-scope="Bixy.Select" size="sm" options="{{assignees}}" value="me"></x-import>
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" size="sm" icon="check-circle">بستن تیکت</x-import>
+</header>
+<div style="flex-grow: 1; display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--bg)">
+<x-import component-from-global-scope="Bixy.ChatBubble" sender="system">تیکت ساخته شد، ۲۸ مهر ۱۸:۵۵</x-import>
+<x-import component-from-global-scope="Bixy.ChatBubble" sender="agent" name="سارا محمدی، مشتری" time="۱۸:۵۵">سلام. یوسی اکانت اول رسید ولی اکانت دوم هنوز نه.</x-import>
+<div style="align-self: stretch; padding: 10px 12px; border-radius: 12px; background: var(--warn-soft); font-size: 12.5px; line-height: 20px; color: var(--fg-2)"><b style="color: var(--fg)">یادداشت داخلی، سارا (همکار): </b>ردیف ۲ را برداشتم. بعد از انجام خبر می‌دهم.</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--line)">
+<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+<x-import component-from-global-scope="Bixy.SegmentedControl" size="sm" options="{{modes}}" value="reply"></x-import>
+<span style="font-size: 11.5px; color: var(--fg-3)">متن‌های آماده:</span>
+<sc-for list="{{canned}}" as="c" hint-placeholder-count="3">
+<button type="button" style="height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--fg-2); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer">{{c}}</button>
+</sc-for>
+</div>
+<x-import component-from-global-scope="Bixy.TextField" label="پاسخ به مشتری" value="سلام سارا جان. ردیف دوم در صف انجام است؛ وضعیتش را در جزئیات سفارش هم می‌بینید." multiline="{{yes}}" rows="{{three}}"></x-import>
+<div style="display: flex; align-items: center; gap: 8px">
+<span style="flex-grow: 1; font-size: 11.5px; color: var(--fg-3)">تیکت پیوست ندارد. پاسخ با پیامک هم به مشتری خبر داده می‌شود.</span>
+<x-import component-from-global-scope="Bixy.Button" variant="primary" size="sm" icon="send">ارسال پاسخ</x-import>
+</div>
+</div>
+</section>
+
+<aside aria-label="اطلاعات تیکت" style="display: flex; flex-direction: column; gap: 12px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; align-self: start">
+<b style="font-size: 14px; font-weight: 800">مشتری</b>
+<x-import component-from-global-scope="Bixy.KeyValueList" items="{{cust}}"></x-import>
+<b style="font-size: 14px; font-weight: 800; margin-top: 4px">سفارش مرتبط</b>
+<a href="OrderDesktop.dc.html" style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line-strong); color: var(--fg); text-decoration: none">
+<b style="font-size: 13px; font-weight: 800"><bdi class="bx-id">#1042</bdi>، ۳ ردیف</b>
+<x-import component-from-global-scope="Bixy.FulfillmentChip" status="partial" size="sm"></x-import>
+<span style="font-size: 11.5px; color: var(--fg-3)">ردیف ۲: در حال انجام، سارا</span>
+</a>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1150}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, yes: true, no: false, iconSm: 18, iconMd: 22,
+sections: [
+{ items: [{ icon: 'home', label: 'داشبورد' }] },
+{ title: 'سفارش‌ها', items: [{ icon: 'receipt', label: 'سفارش‌ها' }, { icon: 'layers', label: 'صف مشترک', badge: 9 }] },
+{ title: 'فروشگاه', items: [{ icon: 'grid', label: 'بازی‌ها و بسته‌ها' }, { icon: 'dollar', label: 'نرخ و سود' }, { icon: 'percent', label: 'تخفیف‌ها' }] },
+{ title: 'مشتریان', items: [{ icon: 'users', label: 'مشتریان' }, { icon: 'shield', label: 'بررسی احراز', badge: 3 }, { icon: 'wallet', label: 'کیف پول و تراکنش‌ها' }, { icon: 'upload', label: 'ورود پروفایل قدیمی' }] },
+{ title: 'پشتیبانی و محتوا', items: [{ icon: 'chat', label: 'تیکت‌ها', active: true, badge: 4 }, { icon: 'image', label: 'بنرها و صفحه اصلی' }, { icon: 'file', label: 'متن‌ها و پیامک‌ها' }, { icon: 'article', label: 'بلاگ' }] },
+{ title: 'تنظیمات', items: [{ icon: 'lock', label: 'سقف‌ها و سطح احراز' }, { icon: 'settings', label: 'همکاران و دسترسی' }, { icon: 'gift', label: 'ماژول‌ها' }] }
+],
+noChips: [],
+tabsTop: [{ label: 'بی‌پاسخ', count: 4 }, { label: 'مال من', count: 2 }, { label: 'منتظر مشتری', count: 3 }, { label: 'بسته' }],
+assignees: [{ value: 'me', label: 'مسئول: من' }, { value: 'sara', label: 'مسئول: سارا' }, { value: 'reza', label: 'مسئول: رضا' }],
+modes: [{ value: 'reply', label: 'پاسخ' }, { value: 'note', label: 'یادداشت داخلی' }],
+canned: ['ردیف در صف است', 'برگشت وجه انجام شد', 'آی‌دی را بررسی کنید'],
+cust: [
+{ label: 'موبایل', value: '0912 345 6789', ltr: true },
+{ label: 'سطح احراز', value: 'سطح ۱' },
+{ label: 'تیکت‌ها', value: '۲ تیکت' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

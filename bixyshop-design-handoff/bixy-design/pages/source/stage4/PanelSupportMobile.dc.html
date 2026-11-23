@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>پنل مشتری: پشتیبانی — موبایل</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="width: 390px; min-height: 1400px; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<x-import component-from-global-scope="Bixy.SiteHeader" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg" cart-count="{{zero}}"></x-import>
+<main style="display: flex; flex-direction: column; gap: 18px; padding: 16px 16px 32px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h1 style="font-size: 20px; line-height: 32px; font-weight: 900">حساب من</h1>
+<bdi class="bx-id" style="font-size: 13px; color: var(--fg-3); text-align: right">0912 345 6789</bdi>
+</div>
+<x-import component-from-global-scope="Bixy.Tabs" variant="pill" items="{{nav}}" active="{{three}}"></x-import>
+
+<section style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<h2 style="font-size: 18px; line-height: 28px; font-weight: 800">تیکت‌ها</h2>
+<x-import component-from-global-scope="Bixy.Button" variant="primary" size="md" icon="plus">تیکت جدید</x-import>
+</div>
+<x-import component-from-global-scope="Bixy.Tabs" items="{{filters}}" active="{{zero}}"></x-import>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="Bixy.TicketItem" subject="یوسی اکانت دوم هنوز نرسیده" order-ref="1042" status="answered" updated="۱۰ دقیقه پیش" unread="{{yes}}"></x-import>
+<x-import component-from-global-scope="Bixy.TicketItem" subject="سؤال درباره سقف خرید" status="waiting" updated="دیروز"></x-import>
+<x-import component-from-global-scope="Bixy.TicketItem" subject="برگشت وجه سفارش 1024" order-ref="1024" status="closed" updated="۱۱ مهر"></x-import>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="font-size: 18px; line-height: 28px; font-weight: 800">پرسش‌های رایج</h2>
+<x-import component-from-global-scope="Bixy.Accordion" items="{{faq}}" open="{{zero}}"></x-import>
+</section>
+
+<section style="display: flex; align-items: center; gap: 12px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<span style="width: 40px; height: 40px; border-radius: 12px; background: var(--brand-soft); color: var(--brand-fg); display: grid; place-items: center; flex: none"><x-import component-from-global-scope="Bixy.Icon" name="clock" size="{{iconSm}}"></x-import></span>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<b style="font-size: 14px; line-height: 22px; font-weight: 800">ساعت پاسخ‌گویی</b>
+<span style="font-size: 12px; line-height: 20px; color: var(--fg-2)">هر روز ۹ تا ۲۴ (نمونه). پاسخ تیکت را با پیامک هم خبر می‌دهیم.</span>
+</div>
+</section>
+</main>
+<div style="flex-grow: 1"></div>
+<div style="position: sticky; bottom: 0">
+<x-import component-from-global-scope="Bixy.TabBar" items="{{tabs}}" active="{{four}}"></x-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":390,"height":1400}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, three: 3, four: 4, yes: true, iconSm: 18,
+nav: ['سفارش‌ها', 'احراز', 'کیف پول', 'پشتیبانی', 'حساب'],
+filters: [{ label: 'باز', count: 2 }, { label: 'بسته', count: 1 }],
+faq: [
+{ q: 'سفارشم چقدر طول می‌کشد؟', a: 'زمان انجام به بازی و بسته بستگی دارد. وضعیت هر ردیف را در جزئیات سفارش می‌بینید.' },
+{ q: 'اگر سفارش انجام نشود چه می‌شود؟', a: 'مبلغ آن ردیف به کیف پول شما برمی‌گردد و در خرید بعدی قابل استفاده است.' },
+{ q: 'چرا برای این خرید احراز خواسته شد؟', a: 'وقتی مبلغ یک خرید یا مجموع خریدهای حساب از سقف تعیین‌شده بگذرد، احراز لازم می‌شود.' }
+],
+tabs: [
+{ icon: 'home', label: 'خانه' },
+{ icon: 'grid', label: 'بازی‌ها' },
+{ icon: 'cart', label: 'سبد' },
+{ icon: 'receipt', label: 'سفارش‌ها' },
+{ icon: 'user', label: 'حساب' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

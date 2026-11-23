@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>پنل مشتری: پشتیبانی — دسکتاپ</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="display: flex; flex-direction: column; min-height: 1100px; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<x-import component-from-global-scope="Bixy.SiteHeader" layout="desktop" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg" cart-count="{{zero}}" links="{{links}}" user="حساب من"></x-import>
+<main style="width: 100%; max-width: 1200px; box-sizing: border-box; margin: 0 auto; padding: 32px 32px 64px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<aside style="flex: 0 0 264px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 24px">
+<div style="display: flex; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--line)">
+<span style="width: 44px; height: 44px; border-radius: 50%; background: var(--brand-soft); color: var(--brand-fg); display: grid; place-items: center; flex: none"><x-import component-from-global-scope="Bixy.Icon" name="user" size="{{iconMd}}"></x-import></span>
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+<bdi class="bx-id" style="font-size: 14px; font-weight: 800; text-align: right">0912 345 6789</bdi>
+<x-import component-from-global-scope="Bixy.VerificationChip" status="l1" size="sm"></x-import>
+</div>
+</div>
+<nav style="display: flex; flex-direction: column; gap: 4px">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+<sc-if value="{{n.active}}" hint-placeholder-val="{{false}}">
+<a href="{{n.href}}" style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px; border-radius: 14px; background: var(--brand-soft); color: var(--brand-fg); font-size: 14px; font-weight: 800; text-decoration: none"><x-import component-from-global-scope="Bixy.Icon" name="{{n.icon}}" size="{{iconSm}}"></x-import>{{n.label}}</a>
+</sc-if>
+<sc-if value="{{n.idle}}" hint-placeholder-val="{{true}}">
+<a href="{{n.href}}" style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px; border-radius: 14px; color: var(--fg-2); font-size: 14px; font-weight: 700; text-decoration: none"><x-import component-from-global-scope="Bixy.Icon" name="{{n.icon}}" size="{{iconSm}}"></x-import>{{n.label}}</a>
+</sc-if>
+</sc-for>
+</nav>
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" size="sm" icon="logout">خروج</x-import>
+</aside>
+
+<section style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<h1 style="font-size: 24px; line-height: 36px; font-weight: 900">پشتیبانی</h1>
+<x-import component-from-global-scope="Bixy.Button" variant="primary" size="md" icon="plus">تیکت جدید</x-import>
+</div>
+<div style="display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr); gap: 16px; align-items: stretch">
+<section style="display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="Bixy.Tabs" items="{{filters}}" active="{{zero}}"></x-import>
+<x-import component-from-global-scope="Bixy.TicketItem" subject="یوسی اکانت دوم هنوز نرسیده" order-ref="1042" status="answered" updated="۱۰ دقیقه پیش" unread="{{yes}}"></x-import>
+<x-import component-from-global-scope="Bixy.TicketItem" subject="سؤال درباره سقف خرید" status="waiting" updated="دیروز"></x-import>
+<x-import component-from-global-scope="Bixy.TicketItem" subject="برگشت وجه سفارش 1024" order-ref="1024" status="closed" updated="۱۱ مهر"></x-import>
+<div style="display: flex; flex-direction: column; gap: 10px; margin-top: 8px">
+<h2 style="font-size: 16px; line-height: 26px; font-weight: 800">پرسش‌های رایج</h2>
+<x-import component-from-global-scope="Bixy.Accordion" items="{{faq}}"></x-import>
+</div>
+</section>
+<section style="display: flex; flex-direction: column; min-height: 640px; background: var(--surface); border: 1px solid var(--line); border-radius: 24px; overflow: hidden">
+<header style="display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--line)">
+<div style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0">
+<b style="font-size: 16px; line-height: 26px; font-weight: 800">یوسی اکانت دوم هنوز نرسیده</b>
+<span style="font-size: 12px; line-height: 18px; color: var(--fg-3)">سفارش <bdi class="bx-id">#1042</bdi>، ساخته‌شده ۲۸ مهر</span>
+</div>
+<x-import component-from-global-scope="Bixy.StatusChip" tone="ok" size="sm" icon="{{no}}">پاسخ داده شد</x-import>
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" size="sm" icon="receipt">جزئیات سفارش</x-import>
+</header>
+<div style="flex-grow: 1; display: flex; flex-direction: column; gap: 12px; padding: 20px; background: var(--bg)">
+<x-import component-from-global-scope="Bixy.ChatBubble" sender="system">تیکت ساخته شد، ۲۸ مهر ۱۸:۵۵</x-import>
+<x-import component-from-global-scope="Bixy.ChatBubble" sender="me" time="۱۸:۵۵">سلام. یوسی اکانت اول رسید ولی اکانت دوم هنوز نه.</x-import>
+<x-import component-from-global-scope="Bixy.ChatBubble" sender="agent" name="نیلوفر، پشتیبانی" time="۱۹:۰۲">سلام سارا جان. ردیف دوم در صف انجام است؛ وضعیتش را در جزئیات سفارش هم می‌بینید.</x-import>
+<x-import component-from-global-scope="Bixy.ChatBubble" sender="agent" name="نیلوفر، پشتیبانی" time="۱۹:۰۳">اگر انجام نشد، مبلغ همان ردیف به کیف پولتان برمی‌گردد.</x-import>
+<x-import component-from-global-scope="Bixy.ChatBubble" sender="me" time="۱۹:۰۴">ممنون، منتظر می‌مانم.</x-import>
+</div>
+<div style="padding: 14px 20px; border-top: 1px solid var(--line)">
+<x-import component-from-global-scope="Bixy.ChatComposer" note="تیکت پیوست ندارد. ساعت پاسخ‌گویی: هر روز ۹ تا ۲۴ (نمونه)."></x-import>
+</div>
+</section>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() {
+const active = 3;
+const items = [
+{ icon: 'receipt', label: 'سفارش‌ها', href: 'PanelOrdersDesktop.dc.html' },
+{ icon: 'shield', label: 'احراز هویت', href: 'PanelVerifyDesktop.dc.html' },
+{ icon: 'wallet', label: 'کیف پول', href: 'PanelWalletDesktop.dc.html' },
+{ icon: 'chat', label: 'پشتیبانی', href: 'PanelSupportDesktop.dc.html' },
+{ icon: 'user', label: 'اطلاعات حساب', href: 'PanelAccountDesktop.dc.html' }
+];
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, two: 2, three: 3, yes: true, iconSm: 18, iconMd: 22,
+links: ['خانه', 'بازی‌ها', 'گیفت‌کارت', 'بلاگ', 'تماس با ما'],
+nav: items.map((x, i) => ({ ...x, active: i === active, idle: i !== active })),
+no: false,
+filters: [{ label: 'باز', count: 2 }, { label: 'بسته', count: 1 }],
+faq: [
+{ q: 'سفارشم چقدر طول می‌کشد؟', a: 'زمان انجام به بازی و بسته بستگی دارد. وضعیت هر ردیف را در جزئیات سفارش می‌بینید.' },
+{ q: 'اگر سفارش انجام نشود چه می‌شود؟', a: 'مبلغ آن ردیف به کیف پول شما برمی‌گردد و در خرید بعدی قابل استفاده است.' },
+{ q: 'چرا برای این خرید احراز خواسته شد؟', a: 'وقتی مبلغ یک خرید یا مجموع خریدهای حساب از سقف تعیین‌شده بگذرد، احراز لازم می‌شود.' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

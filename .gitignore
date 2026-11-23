@@ -38,3 +38,8 @@ pnpm-debug.log*
 
 # local recovery artifacts
 .bixy-backups/
+
+# design port: scratch material for agents and design QA output
+.design-work/
+bixyshop-design-handoff/bixy-design/qa/report/
+bixyshop-design-handoff/bixy-design/qa/.qa-session.json

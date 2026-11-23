@@ -1,0 +1,384 @@
+<!-- s5-admin-verification (A08): review of verification requests. Mobile = one request + «بعدی در صف»; desktop = queue + detail. -->
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import ScreenPending from '@/components/ScreenPending.vue'
+import { Button, Icon, IconButton, KeyValueList, Notice, Select, StatusChip, Tabs, TextField, VerificationChip } from '@/ds'
+import { useScreenData } from '@/fixtures'
+import { isDesktop } from '@/lib/viewport'
+
+const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-verification').default>('s5-admin-verification')
+const v = computed(() => (fx.value ? (isDesktop.value ? fx.value.desktop : fx.value.mobile) : null))
+
+const tab = ref(0)
+const reason = ref('')
+const message = ref('')
+const reasonError = ref('')
+const busy = ref<'approve' | 'revise' | 'reject' | null>(null)
+
+function approve() {
+  // API: POST /admin/verifications/:id/approve (raises the level, releases the held payment, sends the SMS)
+  busy.value = 'approve'
+}
+function revise() {
+  reasonError.value = reason.value ? '' : 'دلیل درخواست اصلاح را انتخاب کنید.'
+  if (reasonError.value) return
+  // API: POST /admin/verifications/:id/request-changes { reason, message }
+  busy.value = 'revise'
+}
+function reject() {
+  // API: POST /admin/verifications/:id/reject { message }
+  busy.value = 'reject'
+}
+</script>
+
+<template>
+  <main v-if="fx && v" class="adm-page">
+    <!-- Page head -->
+    <div v-if="isDesktop" class="vf-head">
+      <div class="vf-head__text">
+        <h1 class="vf-h1">بررسی احراز</h1>
+        <p class="vf-sub">{{ fx.subtitle }}</p>
+      </div>
+      <Tabs v-model:active="tab" :items="fx.tabsTop" />
+    </div>
+    <div v-else class="vf-mhead">
+      <IconButton icon="chevron-right" label="بازگشت" variant="ghost" to="/admin" />
+      <div class="vf-mhead__text">
+        <h1 class="vf-h1">{{ v.title }}</h1>
+        <span class="vf-mhead__meta">{{ v.meta }}</span>
+      </div>
+      <VerificationChip :status="fx.status" size="sm" />
+    </div>
+
+    <div class="vf-grid">
+      <!-- Desktop queue -->
+      <section v-if="isDesktop" class="vf-queue" aria-label="صف بررسی احراز">
+        <!-- API: the link loads that request (GET /admin/verifications/:id) -->
+        <RouterLink
+          v-for="q in fx.queue"
+          :key="q.id"
+          :to="{ query: { request: q.id } }"
+          class="vf-q"
+          :class="{ 'is-on': q.id === fx.selected }"
+          :aria-current="q.id === fx.selected ? 'true' : undefined"
+        >
+          <div class="vf-q__top">
+            <b class="vf-q__name">{{ q.name }}</b>
+            <span class="vf-q__wait">{{ q.wait }}</span>
+          </div>
+          <bdi class="bx-id vf-q__phone">{{ q.phone }}</bdi>
+          <div class="vf-q__chips">
+            <StatusChip tone="info" size="sm" :icon="false">{{ q.level }}</StatusChip>
+            <StatusChip tone="neutral" size="sm" :icon="false">{{ q.reason }}</StatusChip>
+          </div>
+        </RouterLink>
+      </section>
+
+      <component :is="isDesktop ? 'section' : 'div'" class="vf-detail">
+        <div v-if="isDesktop" class="vf-dhead">
+          <div class="vf-dhead__text">
+            <b class="vf-dhead__title">{{ v.title }}</b>
+            <span class="vf-dhead__meta">{{ v.meta }}</span>
+          </div>
+          <VerificationChip :status="fx.status" />
+        </div>
+
+        <Notice tone="info" title="چرا احراز لازم شد">{{ v.notice }}</Notice>
+
+        <div class="vf-cols">
+          <section class="vf-card">
+            <b class="vf-card__title">اطلاعات ارسالی</b>
+            <KeyValueList :items="fx.fieldsKv" />
+          </section>
+          <section class="vf-card">
+            <b class="vf-card__title">مدارک</b>
+            <div class="vf-docs">
+              <div v-for="d in v.docs" :key="d" class="vf-doc"><Icon name="image" :size="22" />{{ d }}</div>
+            </div>
+            <span v-if="isDesktop" class="vf-hint">برای بزرگ‌نمایی روی تصویر بزنید. مدارک هر سطح را در «سقف‌ها و سطح احراز» تعیین می‌کنید.</span>
+          </section>
+        </div>
+
+        <section class="vf-card vf-decide">
+          <b class="vf-card__title">تصمیم</b>
+          <div class="vf-fields">
+            <Select
+              v-model:value="reason"
+              label="دلیل درخواست اصلاح"
+              :options="fx.reasons"
+              placeholder="فقط برای درخواست اصلاح"
+              :error="reasonError || undefined"
+              @change="reasonError = ''"
+            />
+            <TextField v-model:value="message" label="پیام به مشتری (اختیاری)" :placeholder="fx.messagePlaceholder" :multiline="!isDesktop" :rows="3" />
+          </div>
+          <div class="vf-actions">
+            <Button variant="primary" :size="isDesktop ? 'md' : 'lg'" :block="!isDesktop" icon="check" :loading="busy === 'approve'" :disabled="!!busy" @click="approve">
+              {{ fx.approveLabel }}
+            </Button>
+            <div class="vf-actions__rest">
+              <Button variant="secondary" icon="edit" :loading="busy === 'revise'" :disabled="!!busy" @click="revise">درخواست اصلاح</Button>
+              <Button variant="ghost" icon="x-circle" :loading="busy === 'reject'" :disabled="!!busy" @click="reject">رد درخواست</Button>
+            </div>
+          </div>
+          <span class="vf-hint">
+            نتیجه با پیامک به مشتری خبر داده می‌شود.<template v-if="isDesktop"> متن پیامک از «متن‌ها و پیامک‌ها» می‌آید.</template>
+          </span>
+        </section>
+      </component>
+    </div>
+
+    <!-- Mobile: next in queue -->
+    <section v-if="!isDesktop" class="vf-next">
+      <b class="vf-card__title">بعدی در صف</b>
+      <RouterLink v-for="q in fx.mobile.next" :key="q.id" :to="{ query: { request: q.id } }" class="vf-n">
+        <span class="vf-n__text">
+          <b class="vf-n__name">{{ q.name }}</b>
+          <small class="vf-n__meta">{{ q.level }}، {{ q.reason }}</small>
+        </span>
+        <span class="vf-n__wait">{{ q.wait }}</span>
+      </RouterLink>
+    </section>
+  </main>
+  <ScreenPending v-else />
+</template>
+
+<style scoped>
+.vf-h1 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 32px;
+  font-weight: 900;
+}
+.vf-mhead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.vf-mhead__text {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  min-width: 0;
+}
+.vf-mhead__meta {
+  font-size: 12px;
+  color: var(--fg-3);
+}
+.vf-grid,
+.vf-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.vf-cols {
+  display: contents;
+}
+.vf-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.vf-card__title {
+  font-size: 14px;
+  font-weight: 800;
+}
+.vf-docs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.vf-doc {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  aspect-ratio: 4 / 3;
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: var(--fg-3);
+  font-size: 12px;
+  text-align: center;
+}
+.vf-fields,
+.vf-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.vf-actions__rest {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.vf-hint {
+  font-size: 11.5px;
+  color: var(--fg-3);
+}
+.vf-next {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.vf-n {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--fg);
+  text-decoration: none;
+}
+.vf-n__text {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+.vf-n__name {
+  font-size: 13.5px;
+  font-weight: 800;
+}
+.vf-n__meta,
+.vf-n__wait {
+  font-size: 11.5px;
+  color: var(--fg-3);
+}
+
+@media (min-width: 1200px) {
+  .vf-h1 {
+    font-size: 24px;
+    line-height: 36px;
+  }
+  .vf-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .vf-head__text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .vf-sub {
+    margin: 0;
+    font-size: 13px;
+    line-height: 22px;
+    color: var(--fg-2);
+  }
+  .vf-grid {
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+  .vf-queue {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .vf-q {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 14px;
+    background: var(--surface);
+    border: 1.5px solid var(--line);
+    border-radius: 16px;
+    color: var(--fg);
+    text-decoration: none;
+  }
+  .vf-q.is-on {
+    border-color: var(--brand);
+  }
+  .vf-q__top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .vf-q__name {
+    flex-grow: 1;
+    font-size: 14px;
+    line-height: 22px;
+    font-weight: 800;
+  }
+  .vf-q__wait {
+    font-size: 11.5px;
+    color: var(--fg-3);
+  }
+  .vf-q__phone {
+    font-size: 12px;
+    color: var(--fg-3);
+    text-align: right;
+  }
+  .vf-q__chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .vf-detail {
+    padding: 18px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+  }
+  .vf-dhead {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .vf-dhead__text {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+  }
+  .vf-dhead__title {
+    font-size: 18px;
+    line-height: 28px;
+    font-weight: 900;
+  }
+  .vf-dhead__meta {
+    font-size: 12.5px;
+    color: var(--fg-3);
+  }
+  .vf-cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .vf-card {
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+  }
+  .vf-decide {
+    padding: 14px;
+    background: var(--surface-2);
+    border-radius: 16px;
+  }
+  .vf-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vf-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .vf-actions__rest {
+    display: contents;
+  }
+}
+</style>

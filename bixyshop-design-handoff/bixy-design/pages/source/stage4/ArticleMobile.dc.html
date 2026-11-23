@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>مقاله — موبایل</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="width: 390px; min-height: 2300px; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<x-import component-from-global-scope="Bixy.SiteHeader" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg" cart-count="{{zero}}"></x-import>
+<main style="display: flex; flex-direction: column; gap: 18px; padding: 16px 16px 32px">
+<x-import component-from-global-scope="Bixy.Breadcrumb" items="{{crumbs}}"></x-import>
+<article style="display: flex; flex-direction: column; gap: 16px">
+<x-import component-from-global-scope="Bixy.StatusChip" tone="brand" icon="{{noIcon}}" size="sm">راهنمای خرید</x-import>
+<h1 style="font-size: 24px; line-height: 38px; font-weight: 900">آی‌دی پابجی را از کجا پیدا کنیم؟</h1>
+<p style="font-size: 12px; line-height: 20px; color: var(--fg-3)">۲۰ مهر، ۳ دقیقه مطالعه</p>
+<img src="../../../design-system/assets/Articles/article-offer-wide.png" alt="" style="width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 20px">
+<p style="font-size: 15px; line-height: 28px">برای خرید یوسی فقط به آی‌دی عددی اکانت نیاز داریم، نه رمز و نه نام کاربری. در این راهنما می‌بینید آی‌دی کجاست و چطور درست واردش کنید.</p>
+<h2 style="font-size: 18px; line-height: 30px; font-weight: 800">۱. پروفایل را باز کنید</h2>
+<p style="font-size: 15px; line-height: 28px">بازی را باز کنید و روی تصویر پروفایل در بالای صفحه اصلی بزنید.</p>
+<h2 style="font-size: 18px; line-height: 30px; font-weight: 800">۲. عدد زیر نام را کپی کنید</h2>
+<p style="font-size: 15px; line-height: 28px">زیر نام شما یک عدد چندرقمی هست. کنارش دکمه کپی را بزنید و همان را در فرم آی‌دی بچسبانید.</p>
+<x-import component-from-global-scope="Bixy.Notice" tone="warn" title="نام کاربری آی‌دی نیست">بسته فقط با آی‌دی عددی انجام می‌شود. اگر نام کاربری بدهید، سفارش در صف پیگیری می‌ماند.</x-import>
+<h2 style="font-size: 18px; line-height: 30px; font-weight: 800">اگر آی‌دی را اشتباه وارد کنم؟</h2>
+<p style="font-size: 15px; line-height: 28px">بعد از ثبت سفارش ویرایش مستقیم ندارید. فوراً از «پشتیبانی» درخواست اصلاح بدهید تا پیش از انجام، ردیف اصلاح شود.</p>
+</article>
+<section style="display: flex; align-items: center; gap: 12px; padding: 16px; background: var(--surface); border: 1.5px solid var(--brand); border-radius: 20px">
+<img src="../../../design-system/assets/Icons/icon-coins.png" alt="" style="width: 56px; height: 56px; object-fit: contain; flex: none">
+<div style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1; min-width: 0">
+<b style="font-size: 15px; line-height: 24px; font-weight: 800">یوسی PUBG Mobile</b>
+<span style="font-size: 12px; line-height: 18px; color: var(--fg-3)">از ۱۲۸٬۴۷۰ تومان (نمونه)</span>
+</div>
+<x-import component-from-global-scope="Bixy.Button" variant="primary" size="md">خرید یوسی</x-import>
+</section>
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="font-size: 18px; line-height: 28px; font-weight: 800">مقاله‌های مرتبط</h2>
+<x-import component-from-global-scope="Bixy.ArticleCard" layout="row" image="../../../design-system/assets/Articles/article-topup-square.png" title="فرق رویال پس و یوسی" excerpt="کدام برای خرید ماهانه به‌صرفه‌تر است؟" date="۱۸ مهر"></x-import>
+<x-import component-from-global-scope="Bixy.ArticleCard" layout="row" image="../../../design-system/assets/Articles/article-giftcards-square.png" title="گیفت‌کارت مناسب منطقه اکانت" excerpt="منطقه کارت باید با منطقه اکانت یکی باشد." date="۱۲ مهر"></x-import>
+</section>
+</main>
+<x-import component-from-global-scope="Bixy.SiteFooter" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg"></x-import>
+<div style="flex-grow: 1"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":390,"height":2300}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, noIcon: false,
+crumbs: ['خانه', 'بلاگ', 'آی‌دی پابجی']
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>پنل مدیریت: همکاران و دسترسی — موبایل</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="position: relative; width: 390px; min-height: 1500px; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<header style="position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 16px; background: var(--surface); border-bottom: 1px solid var(--line)">
+<img src="../../../design-system/assets/Logos/bixy-symbol-orange.svg" alt="بیکسی‌شاپ" style="width: 30px; height: 30px; flex: none">
+<div style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0">
+<b style="font-size: 14px; line-height: 22px; font-weight: 900">پنل مدیریت</b>
+<span style="font-size: 11.5px; line-height: 18px; color: var(--fg-3)">مریم، مدیر فروشگاه</span>
+</div>
+<x-import component-from-global-scope="Bixy.IconButton" icon="search" label="جست‌وجو" variant="ghost"></x-import>
+<x-import component-from-global-scope="Bixy.IconButton" icon="bell" label="اعلان‌ها" badge="{{three}}"></x-import>
+</header>
+<main style="display: flex; flex-direction: column; gap: 14px; padding: 14px 16px 28px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px">
+<h1 style="font-size: 20px; line-height: 32px; font-weight: 900">همکاران و دسترسی</h1>
+<x-import component-from-global-scope="Bixy.Button" variant="primary" size="md" icon="plus">دعوت</x-import>
+</div>
+<span style="font-size: 12px; line-height: 20px; color: var(--fg-3)">ورود همکاران هم با کد یک‌بارمصرف است. هر اقدام با نام همکار ثبت می‌شود.</span>
+
+<sc-for list="{{staff}}" as="s" hint-placeholder-count="5">
+<div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px">
+<span style="width: 38px; height: 38px; border-radius: 50%; background: var(--brand-soft); color: var(--brand-fg); display: grid; place-items: center; font-weight: 900; flex: none">{{s.initial}}</span>
+<span style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0"><b style="font-size: 14px; font-weight: 800">{{s.name}}</b><small style="font-size: 11.5px; color: var(--fg-3)">{{s.roleLabel}}، {{s.today}}</small></span>
+<x-import component-from-global-scope="Bixy.StatusChip" tone="{{s.tone}}" size="sm" icon="{{no}}">{{s.state}}</x-import>
+<x-import component-from-global-scope="Bixy.IconButton" icon="dots" label="اقدام‌های همکار" variant="ghost"></x-import>
+</div>
+</sc-for>
+
+<section style="display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px">
+<h2 style="font-size: 15px; line-height: 24px; font-weight: 800">دسترسی هر نقش</h2>
+<x-import component-from-global-scope="Bixy.Select" label="نقش" options="{{roleOptions}}" value="ful"></x-import>
+<sc-for list="{{fulPerms}}" as="p" hint-placeholder-count="9">
+<x-import component-from-global-scope="Bixy.Checkbox" label="{{p.label}}" checked="{{p.on}}"></x-import>
+</sc-for>
+<x-import component-from-global-scope="Bixy.Button" variant="secondary" block="{{yes}}" icon="check">ذخیره دسترسی‌ها</x-import>
+</section>
+</main>
+<div style="flex-grow: 1"></div>
+<div style="position: sticky; bottom: 0">
+<x-import component-from-global-scope="Bixy.TabBar" items="{{tabs}}" active="{{tabActive}}"></x-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":390,"height":1500}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, yes: true, no: false, iconSm: 18, iconMd: 22,
+tabs: [
+{ icon: 'home', label: 'داشبورد' },
+{ icon: 'receipt', label: 'سفارش‌ها' },
+{ icon: 'layers', label: 'صف', badge: 9 },
+{ icon: 'chat', label: 'تیکت‌ها', badge: 4 },
+{ icon: 'menu', label: 'بیشتر' }
+],
+tabActive: 4,
+staff: [{"initial": "م", "name": "مریم", "phone": "0912 ••• 1100", "role": "admin", "state": "فعال", "tone": "ok", "today": "۱۲ اقدام", "roleLabel": "مدیر"}, {"initial": "س", "name": "سارا", "phone": "0935 ••• 2201", "role": "ful", "state": "فعال", "tone": "ok", "today": "۱۸ ردیف انجام", "roleLabel": "انجام سفارش"}, {"initial": "ر", "name": "رضا", "phone": "0901 ••• 3302", "role": "ful", "state": "فعال", "tone": "ok", "today": "۱۴ ردیف انجام", "roleLabel": "انجام سفارش"}, {"initial": "ن", "name": "نیلوفر", "phone": "0919 ••• 4403", "role": "support", "state": "فعال", "tone": "ok", "today": "۹ تیکت", "roleLabel": "پشتیبانی"}, {"initial": "ک", "name": "کیان", "phone": "0938 ••• 5504", "role": "content", "state": "دعوت‌شده", "tone": "neutral", "today": "—", "roleLabel": "محتوا"}],
+fulPerms: [{"label": "دیدن سفارش‌ها", "on": true}, {"label": "برداشتن ردیف از صف و ثبت انجام", "on": true}, {"label": "برگشت وجه", "on": false}, {"label": "تغییر قیمت، نرخ و سود", "on": false}, {"label": "بررسی احراز", "on": false}, {"label": "پاسخ تیکت", "on": true}, {"label": "بنرها، بلاگ و متن‌ها", "on": false}, {"label": "سقف‌ها و سطح احراز", "on": false}, {"label": "همکاران و دسترسی", "on": false}],
+roleOptions: [{ value: 'admin', label: 'مدیر' }, { value: 'ful', label: 'انجام سفارش' }, { value: 'support', label: 'پشتیبانی' }, { value: 'content', label: 'محتوا' }]
+};
+}
+}
+</script>
+</body>
+</html>

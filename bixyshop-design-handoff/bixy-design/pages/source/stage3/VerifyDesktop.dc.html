@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>احراز پیش از پرداخت — دسکتاپ</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="display: flex; flex-direction: column; min-height: 1300px; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<x-import component-from-global-scope="Bixy.SiteHeader" layout="desktop" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg" cart-count="{{three}}" links="{{links}}" user="سارا"></x-import>
+<main style="width: 100%; max-width: 1200px; box-sizing: border-box; margin: 0 auto; padding: 32px 32px 64px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="font-size: 28px; line-height: 42px; font-weight: 900">پیش از پرداخت، احراز هویت لازم است</h1>
+<p style="font-size: 14px; line-height: 24px; color: var(--fg-2)">ورود شما فقط با کد یک‌بارمصرف بود و برای این خرید کافی نیست. پرداخت تا تأیید احراز شروع نمی‌شود؛ سبد و قیمت‌ها حفظ می‌شوند.</p>
+</div>
+<div style="width: 420px; max-width: 100%">
+<x-import component-from-global-scope="Bixy.ProgressSteps" compact="{{yes}}" steps="{{flow}}"></x-import>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<x-import component-from-global-scope="Bixy.LevelCard" current="احرازنشده" required="سطح ۱" reason="{{reasonText}}" steps="{{levelSteps}}"></x-import>
+<sc-if value="{{isTotal}}" hint-placeholder-val="{{false}}">
+<section style="display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap">
+<h2 style="font-size: 16px; line-height: 26px; font-weight: 800">مجموع خرید حساب</h2>
+<span style="font-size: 12px; line-height: 20px; color: var(--fg-3)">سقف حساب: ۲۰٬۰۰۰٬۰۰۰ تومان (نمونه)</span>
+</div>
+<div style="display: flex; height: 12px; border-radius: 999px; background: var(--surface-2); overflow: hidden">
+<div style="width: 92%; background: var(--brand)"></div>
+<div style="width: 8%; background: var(--warn)"></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 22px">
+<div style="display: flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 50%; background: var(--brand); flex: none"></span><span style="color: var(--fg-2); flex-grow: 1">خریدهای قبلی (از ۶ ماه پیش)</span><b>۱۸٬۷۰۰٬۰۰۰ تومان</b></div>
+<div style="display: flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 50%; background: var(--warn); flex: none"></span><span style="color: var(--fg-2); flex-grow: 1">این سبد</span><b>۱٬۶۵۲٬۸۸۰ تومان</b></div>
+</div>
+<p style="font-size: 12px; line-height: 20px; color: var(--fg-3)">خریدهای قبلی شما مشکلی نداشتند. با این سبد مجموع به ۲۰٬۳۵۲٬۸۸۰ تومان می‌رسد و از سقف حساب می‌گذرد.</p>
+</section>
+</sc-if>
+<section style="display: flex; flex-direction: column; gap: 18px; padding: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap">
+<h2 style="font-size: 18px; line-height: 28px; font-weight: 800">اطلاعات هویتی</h2>
+<x-import component-from-global-scope="Bixy.StatusChip" tone="neutral" icon="clock" size="sm">فیلدها نمونه‌اند: منتظر تأیید فنی</x-import>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start">
+<x-import component-from-global-scope="Bixy.TextField" label="نام و نام خانوادگی" placeholder="مثلاً: سارا محمدی" required="{{yes}}"></x-import>
+<x-import component-from-global-scope="Bixy.TextField" label="کد ملی" placeholder="۱۰ رقم" dir="ltr" required="{{yes}}" help="فقط ارقام، بدون خط تیره."></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; line-height: 20px; font-weight: 700">تصویر کارت ملی</span>
+<button type="button" style="display: flex; align-items: center; justify-content: center; gap: 10px; padding: 18px; border: 1.5px dashed var(--line-strong); border-radius: 14px; background: var(--surface-2); color: var(--fg-2); font: inherit; font-size: 13px; cursor: pointer">
+<x-import component-from-global-scope="Bixy.Icon" name="upload" size="{{iconMd}}"></x-import>
+<span style="font-weight: 700; color: var(--brand-fg)">انتخاب تصویر</span>
+<span style="font-size: 12px; color: var(--fg-3)">JPG یا PNG، تا ۵ مگابایت (نمونه)</span>
+</button>
+</div>
+<x-import component-from-global-scope="Bixy.Notice" tone="info">اطلاعاتی که قبلاً تأیید شده، دوباره پرسیده نمی‌شود. اگر سرویس احراز موقتاً پاسخ ندهد، این به معنی رد هویت شما نیست.</x-import>
+<div style="display: flex; gap: 10px; flex-wrap: wrap">
+<x-import component-from-global-scope="Bixy.Button" variant="primary" size="lg" icon="shield">ارسال برای بررسی</x-import>
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" size="lg" icon="chevron-right">بازگشت به سبد</x-import>
+</div>
+</section>
+</div>
+
+<aside style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 28px">
+<x-import component-from-global-scope="Bixy.OrderSummary" lines="{{lines}}" total="{{total}}"></x-import>
+<x-import component-from-global-scope="Bixy.Button" variant="secondary" size="lg" block="{{yes}}" icon="lock" disabled="{{yes}}" disabled-reason="بعد از تأیید احراز فعال می‌شود">پرداخت</x-import>
+<p style="font-size: 12px; line-height: 20px; color: var(--fg-3); text-align: center">بعد از تأیید، قیمت زنده و نیاز به احراز یک بار دیگر بررسی می‌شود و بعد به پرداخت می‌روید.</p>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"mode":{"editor":"enum","options":["single","total"],"default":"single"},"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+isTotal: (this.props.mode ?? 'single') === 'total',
+reasonText: (this.props.mode ?? 'single') === 'total' ? 'با این سبد، مجموع خریدهای حسابتان به سقف تعیین‌شده می‌رسد (سقف نمونه). خریدهای بعدی تا احراز متوقف می‌شوند.' : 'جمع این سبد ۱٬۶۵۲٬۸۸۰ تومان است و از سقف یک خرید بدون احراز (۱٬۰۰۰٬۰۰۰ تومان، نمونه) بیشتر است.',
+yes: true, three: 3, iconMd: 22,
+links: ['خانه', 'بازی‌ها', 'گیفت‌کارت', 'بلاگ', 'تماس با ما'],
+flow: [{ title: 'سبد', state: 'done' }, { title: 'ورود', state: 'done' }, { title: 'احراز (این خرید)', state: 'current' }, { title: 'پرداخت', state: 'todo' }],
+levelSteps: [
+{ title: 'اطلاعات هویتی', state: 'current', note: 'فیلدها را مدیر برای هر سطح تعیین می‌کند' },
+{ title: 'بررسی', state: 'todo', note: 'روش بررسی: منتظر تأیید فنی' },
+{ title: 'نتیجه و ادامه پرداخت', state: 'todo' }
+],
+lines: [
+{ label: 'جمع ۳ ردیف', value: 1702880 },
+{ label: 'کد تخفیف BIXY50', value: 50000, sign: '− ', tone: 'ok' }
+],
+total: 1652880
+};
+}
+}
+</script>
+</body>
+</html>

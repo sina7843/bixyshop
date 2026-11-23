@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>صف مشترک همکاران — موبایل</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="width: 390px; min-height: 1900px; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<header style="display: flex; align-items: center; gap: 10px; height: 64px; padding: 0 16px; background: var(--surface); border-bottom: 1px solid var(--line)">
+<img src="../../../design-system/assets/Logos/bixy-symbol-orange.svg" alt="بیکسی‌شاپ" style="width: 32px; height: 32px; flex: none">
+<div style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0">
+<b style="font-size: 15px; line-height: 22px; font-weight: 900">پنل همکاران</b>
+<span style="font-size: 11.5px; line-height: 18px; color: var(--fg-3)">سارا، انجام سفارش</span>
+</div>
+<x-import component-from-global-scope="Bixy.IconButton" icon="bell" label="اعلان‌ها" badge="{{three}}"></x-import>
+</header>
+<main style="display: flex; flex-direction: column; gap: 16px; padding: 16px 16px 32px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="font-size: 20px; line-height: 32px; font-weight: 900">صف مشترک</h1>
+<p style="font-size: 13px; line-height: 22px; color: var(--fg-2)">ردیف‌هایی که پرداختشان تأیید شده و منتظر انجام‌اند. هر ردیف یک بسته برای یک اکانت است.</p>
+</div>
+<x-import component-from-global-scope="Bixy.Tabs" items="{{tabsTop}}" active="{{zero}}"></x-import>
+<x-import component-from-global-scope="Bixy.FilterBar" chips="{{chips}}"></x-import>
+<x-import component-from-global-scope="Bixy.Notice" tone="warn" title="این ردیف را همکار دیگری برداشت">ردیف ‎#1040-1 را رضا چند ثانیه زودتر برداشت. ردیف بعدی صف را بردارید.</x-import>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="Bixy.QueueCard" order-id="1042" row="{{two}}" of="{{two}}" game="PUBG Mobile" service="یوسی" pkg="325 یوسی" account="5198700112" payment="confirmed" verification="l1" fulfillment="queue" ago="۴ دقیقه پیش" state="free"></x-import>
+<x-import component-from-global-scope="Bixy.QueueCard" order-id="1043" row="{{one}}" of="{{one}}" game="Free Fire" pkg="520 الماس" account="884120931" payment="confirmed" verification="none" fulfillment="queue" ago="۶ دقیقه پیش" state="free"></x-import>
+<x-import component-from-global-scope="Bixy.QueueCard" order-id="1042" row="{{one}}" of="{{two}}" game="PUBG Mobile" service="یوسی" pkg="325 یوسی" account="5123456789" payment="confirmed" verification="l1" fulfillment="progress" owner="شما" ago="۱۲ دقیقه پیش" state="mine"></x-import>
+<x-import component-from-global-scope="Bixy.QueueCard" order-id="1040" row="{{one}}" of="{{one}}" game="Free Fire" pkg="520 الماس" account="772300118" payment="confirmed" verification="none" fulfillment="progress" owner="رضا" ago="همین الان" state="taken"></x-import>
+</div>
+</main>
+<div style="flex-grow: 1"></div>
+<div style="position: sticky; bottom: 0">
+<x-import component-from-global-scope="Bixy.TabBar" items="{{tabs}}" active="{{zero}}"></x-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":390,"height":1900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, two: 2, three: 3,
+tabsTop: [{ label: 'در صف', count: 9 }, { label: 'مال من', count: 2 }, { label: 'پیگیری', count: 1 }],
+chips: [{ label: 'بدون مسئول', count: 7, on: true }, { label: 'PUBG Mobile', count: 5 }, { label: 'Free Fire', count: 3 }],
+tabs: [
+{ icon: 'layers', label: 'صف', badge: 9 },
+{ icon: 'receipt', label: 'سفارش‌ها' },
+{ icon: 'shield', label: 'احراز', badge: 3 },
+{ icon: 'chat', label: 'پشتیبانی', badge: 4 },
+{ icon: 'menu', label: 'بیشتر' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

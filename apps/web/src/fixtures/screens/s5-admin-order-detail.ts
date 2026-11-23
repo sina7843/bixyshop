@@ -1,0 +1,37 @@
+// Sample data of pages/source/stage5/OrderMobile.dc.html and OrderDesktop.dc.html (same data on both boards).
+import type { DeliveryRowItem } from '@/pages/admin/OrderDetailPage.vue'
+import type { KeyValueItem } from '@/ds/KeyValueList.vue'
+import type { ProgressStep } from '@/ds/ProgressSteps.vue'
+
+export default {
+  number: '#1042',
+  payment: 'confirmed' as const,
+  fulfillment: 'partial' as const,
+  placedAt: '۲۸ مهر، ۱۸:۴۰',
+  customer: [
+    { label: 'موبایل', value: '0912 345 6789', ltr: true, copy: true },
+    { label: 'سطح احراز', value: 'سطح ۱' },
+    { label: 'مجموع خرید حساب', value: '۱۸٬۹۴۰٬۰۰۰ تومان' },
+    { label: 'سفارش‌ها', value: '۷ سفارش' },
+    { label: 'کیف پول', value: '۵۰۰٬۰۰۰ تومان' },
+  ] as KeyValueItem[],
+  rows: [
+    { index: 1, pkg: '325 یوسی', game: 'PUBG Mobile', account: [{ label: 'آی‌دی بازی', value: '5123456789', ltr: true }], payment: 'confirmed', fulfillment: 'done', updated: 'واریز شد، ۱۹:۰۲، سارا' },
+    { index: 2, pkg: '325 یوسی', game: 'PUBG Mobile', account: [{ label: 'آی‌دی بازی', value: '5198700112', ltr: true }], payment: 'confirmed', fulfillment: 'progress', updated: 'برداشته شد، ۴ دقیقه پیش، سارا' },
+    { index: 3, pkg: '520 الماس', game: 'Free Fire', account: [{ label: 'آی‌دی بازی', value: '884120931', ltr: true }], payment: 'confirmed', fulfillment: 'queue', updated: 'در صف، بدون مسئول' },
+  ] as DeliveryRowItem[],
+  lines: [
+    { label: '325 یوسی × ۲ اکانت', value: 1240580 },
+    { label: '520 الماس Free Fire', value: 412300 },
+  ],
+  total: 1652880,
+  split: { wallet: 500000, gateway: 1152880 },
+  note: { text: 'مشتری برای ردیف ۲ تیکت زده. بعد از انجام، در تیکت خبر بدهید.', by: 'سارا، ۱۹:۰۵' },
+  history: [
+    { title: 'ثبت و پرداخت', note: '۱۸:۴۰، کیف پول و درگاه', state: 'done' },
+    { title: 'ردیف ۱ انجام شد', note: '۱۹:۰۲، سارا', state: 'done' },
+    { title: 'تیکت مشتری درباره ردیف ۲', note: '۱۸:۵۵', state: 'done' },
+    { title: 'ردیف ۲ در حال انجام', note: 'سارا، ۴ دقیقه پیش', state: 'current' },
+    { title: 'ردیف ۳ در صف', state: 'todo' },
+  ] as ProgressStep[],
+}

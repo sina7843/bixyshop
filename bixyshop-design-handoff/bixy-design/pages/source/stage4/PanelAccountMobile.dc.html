@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>پنل مشتری: اطلاعات حساب — موبایل</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="width: 390px; min-height: 1650px; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<x-import component-from-global-scope="Bixy.SiteHeader" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg" cart-count="{{zero}}"></x-import>
+<main style="display: flex; flex-direction: column; gap: 18px; padding: 16px 16px 32px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h1 style="font-size: 20px; line-height: 32px; font-weight: 900">حساب من</h1>
+<bdi class="bx-id" style="font-size: 13px; color: var(--fg-3); text-align: right">0912 345 6789</bdi>
+</div>
+<x-import component-from-global-scope="Bixy.Tabs" variant="pill" items="{{nav}}" active="{{four}}"></x-import>
+
+<section style="display: flex; flex-direction: column; gap: 14px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<h2 style="font-size: 18px; line-height: 28px; font-weight: 800">اطلاعات شخصی</h2>
+<x-import component-from-global-scope="Bixy.TextField" label="نام و نام خانوادگی" value="سارا محمدی" read-only="{{yes}}" locked-reason="با احراز سطح ۱ تأیید شده و فقط با پشتیبانی تغییر می‌کند"></x-import>
+<x-import component-from-global-scope="Bixy.TextField" label="شماره موبایل" value="0912 345 6789" dir="ltr" read-only="{{yes}}" help="ورود با همین شماره و کد یک‌بارمصرف است."></x-import>
+<x-import component-from-global-scope="Bixy.TextField" label="ایمیل (اختیاری)" placeholder="name@example.com" dir="ltr" help="برای دریافت رسید خرید."></x-import>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<h2 style="font-size: 18px; line-height: 28px; font-weight: 800">شناسه‌های بازی ذخیره‌شده</h2>
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" size="md" icon="plus">افزودن</x-import>
+</div>
+<p style="font-size: 12px; line-height: 20px; color: var(--fg-3)">در صفحه بازی، با یک لمس انتخاب می‌شوند و لازم نیست دوباره تایپ کنید. شناسه‌ها نمونه‌اند.</p>
+<sc-for list="{{ids}}" as="g" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--surface-2); border-radius: 14px">
+<span style="width: 36px; height: 36px; border-radius: 12px; background: var(--brand-soft); color: var(--brand-fg); display: grid; place-items: center; flex: none"><x-import component-from-global-scope="Bixy.Icon" name="{{g.icon}}" size="{{iconSm}}"></x-import></span>
+<div style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0">
+<b style="font-size: 14px; line-height: 22px; font-weight: 700">{{g.game}}</b>
+<span style="font-size: 12px; line-height: 18px; color: var(--fg-3)">{{g.label}}، <bdi class="bx-id">{{g.id}}</bdi></span>
+</div>
+<x-import component-from-global-scope="Bixy.IconButton" icon="edit" label="ویرایش" variant="ghost"></x-import>
+<x-import component-from-global-scope="Bixy.IconButton" icon="trash" label="حذف" variant="ghost"></x-import>
+</div>
+</sc-for>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 14px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<h2 style="font-size: 18px; line-height: 28px; font-weight: 800">اعلان‌ها و نمایش</h2>
+<x-import component-from-global-scope="Bixy.Switch" label="پیامک وضعیت سفارش" description="انجام، تأخیر یا برگشت وجه هر ردیف. مدیریت تنظیمش می‌کند و از اینجا تغییر نمی‌کند." checked="{{yes}}" disabled="{{yes}}"></x-import>
+<x-import component-from-global-scope="Bixy.Switch" label="پیامک پاسخ تیکت" checked="{{yes}}"></x-import>
+<x-import component-from-global-scope="Bixy.Switch" label="پیشنهادها و تخفیف‌ها" description="حداکثر هفته‌ای یک پیام (نمونه)"></x-import>
+<x-import component-from-global-scope="Bixy.SegmentedControl" label="پوسته" options="{{themes}}" value="system"></x-import>
+</section>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="Bixy.Button" variant="primary" size="lg" block="{{yes}}" icon="check">ذخیره تغییرات</x-import>
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" block="{{yes}}" icon="logout">خروج از حساب</x-import>
+</div>
+</main>
+<div style="flex-grow: 1"></div>
+<div style="position: sticky; bottom: 0">
+<x-import component-from-global-scope="Bixy.TabBar" items="{{tabs}}" active="{{four}}"></x-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":390,"height":1650}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, four: 4, yes: true, iconSm: 18, iconMd: 22,
+nav: ['سفارش‌ها', 'احراز', 'کیف پول', 'پشتیبانی', 'حساب'],
+ids: [
+{ icon: 'tag', game: 'PUBG Mobile', label: 'آیدی بازیکن', id: '5123456789' },
+{ icon: 'tag', game: 'Free Fire', label: 'آیدی بازیکن', id: '1234567890' },
+{ icon: 'tag', game: 'Call of Duty Mobile', label: 'UID', id: '6741234567890123' }
+],
+themes: [{ value: 'light', label: 'روشن' }, { value: 'dark', label: 'تیره' }, { value: 'system', label: 'مثل دستگاه' }],
+tabs: [
+{ icon: 'home', label: 'خانه' },
+{ icon: 'grid', label: 'بازی‌ها' },
+{ icon: 'cart', label: 'سبد' },
+{ icon: 'receipt', label: 'سفارش‌ها' },
+{ icon: 'user', label: 'حساب' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

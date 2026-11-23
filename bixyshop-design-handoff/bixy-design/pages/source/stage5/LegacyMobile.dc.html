@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ورود پروفایل‌های قدیمی — موبایل</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="position: relative; width: 390px; min-height: 1700px; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<header style="position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 16px; background: var(--surface); border-bottom: 1px solid var(--line)">
+<img src="../../../design-system/assets/Logos/bixy-symbol-orange.svg" alt="بیکسی‌شاپ" style="width: 30px; height: 30px; flex: none">
+<div style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0">
+<b style="font-size: 14px; line-height: 22px; font-weight: 900">پنل مدیریت</b>
+<span style="font-size: 11.5px; line-height: 18px; color: var(--fg-3)">مریم، مدیر فروشگاه</span>
+</div>
+<x-import component-from-global-scope="Bixy.IconButton" icon="search" label="جست‌وجو" variant="ghost"></x-import>
+<x-import component-from-global-scope="Bixy.IconButton" icon="bell" label="اعلان‌ها" badge="{{three}}"></x-import>
+</header>
+<main style="display: flex; flex-direction: column; gap: 14px; padding: 14px 16px 28px">
+<div style="display: flex; flex-direction: column">
+<h1 style="font-size: 20px; line-height: 32px; font-weight: 900">ورود پروفایل‌های قدیمی</h1>
+<span style="font-size: 12px; line-height: 18px; color: var(--fg-3)">فقط پروفایل و سطح احراز منتقل می‌شود. ارقام نمونه‌اند.</span>
+</div>
+<section style="padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px">
+<x-import component-from-global-scope="Bixy.ProgressSteps" compact="{{yes}}" steps="{{steps}}"></x-import>
+</section>
+<section style="display: flex; flex-direction: column; gap: 12px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px">
+<div style="display: flex; align-items: center; gap: 10px">
+<span style="display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--brand-soft); color: var(--brand-fg); flex: none"><x-import component-from-global-scope="Bixy.Icon" name="file" size="{{iconMd}}"></x-import></span>
+<div style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0"><bdi class="bx-id" style="font-weight: 800; font-size: 13px">customers-wordpress.xlsx</bdi><span style="font-size: 11.5px; color: var(--fg-3)">۱٬۲۴۸ ردیف</span></div>
+<x-import component-from-global-scope="Bixy.StatusChip" tone="ok" size="sm" icon="check-circle">خوانده شد</x-import>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{counts}}" as="c" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 14px; background: var(--surface-2)">
+<b style="font-size: 18px; line-height: 28px; font-weight: 900">{{c.n}}</b>
+<x-import component-from-global-scope="Bixy.StatusChip" tone="{{c.tone}}" size="sm" icon="{{c.icon}}">{{c.label}}</x-import>
+</div>
+</sc-for>
+</div>
+</section>
+<section style="display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px">
+<h2 style="font-size: 15px; line-height: 24px; font-weight: 800">ردیف‌های مشکل‌دار</h2>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--line)">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<span style="display: flex; flex-direction: column; min-width: 0"><bdi class="bx-id" style="font-weight: 800">{{r.phone}}</bdi><span style="font-size: 11.5px; color: var(--fg-3)">ردیف <bdi class="bx-id">{{r.row}}</bdi>، {{r.name}}</span></span>
+<x-import component-from-global-scope="Bixy.StatusChip" tone="{{r.tone}}" size="sm" icon="{{r.icon}}">{{r.state}}</x-import>
+</div>
+<span style="font-size: 12px; color: var(--fg-2)">{{r.note}}</span>
+</div>
+</sc-for>
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" block="{{yes}}" icon="file">گزارش ۴۸ ردیف مشکل‌دار</x-import>
+</section>
+<section style="display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px">
+<h2 style="font-size: 15px; line-height: 24px; font-weight: 800">نگاشت سطح احراز</h2>
+<sc-for list="{{levels}}" as="l" hint-placeholder-count="3">
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px">
+<bdi class="bx-id" style="padding: 10px; border-radius: 14px; background: var(--surface-2); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{l.old}}</bdi>
+<x-import component-from-global-scope="Bixy.Icon" name="chevron-left" size="{{iconSm}}"></x-import>
+<x-import component-from-global-scope="Bixy.Select" options="{{levelOpts}}" value="{{l.val}}" size="sm"></x-import>
+</div>
+</sc-for>
+</section>
+<x-import component-from-global-scope="Bixy.Notice" tone="warn" title="پیش از ثبت بدانید">سطح احراز فقط با تأیید شما ثبت می‌شود. شماره حساب‌های موجود تغییر نمی‌کند و سفارش و کیف پول منتقل نمی‌شود.</x-import>
+<x-import component-from-global-scope="Bixy.Checkbox" label="سطح‌های احراز قبلی را تأیید می‌کنم" checked="{{yes}}"></x-import>
+<x-import component-from-global-scope="Bixy.Button" variant="primary" size="lg" block="{{yes}}" icon="upload">ورود ۱٬۱۹۴ پروفایل</x-import>
+<x-import component-from-global-scope="Bixy.Button" variant="secondary" block="{{yes}}" icon="plus">ثبت دستی یک پروفایل</x-import>
+</main>
+<div style="flex-grow: 1"></div>
+<div style="position: sticky; bottom: 0">
+<x-import component-from-global-scope="Bixy.TabBar" items="{{tabs}}" active="{{tabActive}}"></x-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":390,"height":1700}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, yes: true, no: false, iconSm: 18, iconMd: 22,
+tabs: [
+{ icon: 'home', label: 'داشبورد' },
+{ icon: 'receipt', label: 'سفارش‌ها' },
+{ icon: 'layers', label: 'صف', badge: 9 },
+{ icon: 'chat', label: 'تیکت‌ها', badge: 4 },
+{ icon: 'menu', label: 'بیشتر' }
+],
+tabActive: 4,
+steps: [{ title: 'بارگذاری فایل', state: 'done' }, { title: 'نگاشت ستون‌ها', state: 'done' }, { title: 'پیش‌نمایش و بررسی', state: 'current' }, { title: 'ثبت', state: 'todo' }],
+counts: [
+{ n: '۱٬۱۹۴', label: 'آماده ورود', tone: 'ok', icon: 'check-circle' },
+{ n: '۳۱', label: 'شماره تکراری', tone: 'warn', icon: 'alert' },
+{ n: '۱۷', label: 'ردیف نامعتبر', tone: 'err', icon: 'x-circle' },
+{ n: '۶', label: 'حساب موجود', tone: 'info', icon: 'info' }
+],
+rows: [
+{ row: '5', phone: '0938 410 5512', name: 'نگار احمدی', state: 'تکراری', tone: 'warn', icon: 'alert', note: 'همان شماره در ردیف 4 هم هست. یکی وارد می‌شود.' },
+{ row: '6', phone: '912 778', name: 'امیر', state: 'نامعتبر', tone: 'err', icon: 'x-circle', note: 'شماره کامل نیست. در فایل اصلاح کنید.' },
+{ row: '2', phone: '0912 345 6789', name: 'سارا محمدی', state: 'حساب موجود', tone: 'info', icon: 'info', note: 'حساب از قبل هست و سطح فعلی‌اش حفظ می‌شود.' }
+],
+levelOpts: [{ value: 'none', label: 'احرازنشده' }, { value: 'l1', label: 'سطح ۱' }, { value: 'l2', label: 'سطح ۲' }],
+levels: [{ old: 'verified_full', val: 'l2' }, { old: 'verified_basic', val: 'l1' }, { old: 'pending', val: 'none' }]
+};
+}
+}
+</script>
+</body>
+</html>

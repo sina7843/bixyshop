@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>صفحه اصلی — موبایل</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="width: 390px; min-height: 2700px; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<x-import component-from-global-scope="Bixy.SiteHeader" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg" cart-count="{{zero}}"></x-import>
+<main style="display: flex; flex-direction: column; gap: 28px; padding: 16px 16px 32px">
+<h1 class="bx-sr">بیکسی‌شاپ، خرید ارز و گیفت‌کارت بازی</h1>
+<x-import component-from-global-scope="Bixy.HeroBanner" image="../../../design-system/assets/Banners/hero-topup-mobile-2x1.png" image-dark="../../../design-system/assets/Banners/hero-topup-mobile-2x1-dark.png" eyebrow="شارژ سریع بازی" title="یوسی و الماس، با قیمت لحظه‌ای" cta="خرید یوسی" dots="{{three}}" active="{{zero}}"></x-import>
+
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="font-size: 18px; line-height: 28px; font-weight: 800">دسته‌ها</h2>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+<x-import component-from-global-scope="Bixy.CategoryTile" image="../../../design-system/assets/Icons/icon-mobile-games.png" title="بازی موبایل" meta="۲۴ بازی"></x-import>
+<x-import component-from-global-scope="Bixy.CategoryTile" image="../../../design-system/assets/Icons/icon-pc-games.png" title="بازی کامپیوتر" meta="۱۱ بازی"></x-import>
+<x-import component-from-global-scope="Bixy.CategoryTile" image="../../../design-system/assets/Icons/icon-gift-card.png" title="گیفت‌کارت" meta="۹ برند"></x-import>
+<x-import component-from-global-scope="Bixy.CategoryTile" image="../../../design-system/assets/Icons/icon-coins.png" title="ارز بازی" meta="۱۸ بازی"></x-import>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<h2 style="font-size: 18px; line-height: 28px; font-weight: 800">پرفروش‌ها</h2>
+<a href="#" style="font-size: 13px; font-weight: 700; color: var(--brand-fg); text-decoration: none">همه</a>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+<x-import component-from-global-scope="Bixy.GameCard" name="PUBG Mobile" meta="یوسی"></x-import>
+<x-import component-from-global-scope="Bixy.GameCard" name="Free Fire" meta="الماس"></x-import>
+<x-import component-from-global-scope="Bixy.GameCard" name="Call of Duty Mobile" meta="سی‌پی"></x-import>
+<x-import component-from-global-scope="Bixy.GameCard" name="Clash Royale" meta="جواهر"></x-import>
+<x-import component-from-global-scope="Bixy.GameCard" name="Brawl Stars" meta="جواهر"></x-import>
+<x-import component-from-global-scope="Bixy.GameCard" name="Steam" meta="گیفت‌کارت"></x-import>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="font-size: 18px; line-height: 28px; font-weight: 800">پیشنهاد ویژه</h2>
+<div style="display: flex; gap: 12px; align-items: center; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<img src="../../../design-system/assets/Articles/article-offer-square.png" alt="" style="width: 88px; height: 88px; border-radius: 16px; object-fit: cover; flex: none">
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; flex-grow: 1">
+<x-import component-from-global-scope="Bixy.StatusChip" tone="brand" icon="{{noIcon}}" size="sm">۵٪ تخفیف (نمونه)</x-import>
+<b style="font-size: 15px; line-height: 24px; font-weight: 800">بسته 1800 یوسی PUBG Mobile</b>
+<span style="font-size: 12px; line-height: 18px; color: var(--fg-3)">پیشنهادها را مدیر دستی انتخاب می‌کند.</span>
+</div>
+<x-import component-from-global-scope="Bixy.IconButton" icon="chevron-left" label="دیدن پیشنهاد"></x-import>
+</div>
+<div style="display: flex; gap: 12px; align-items: center; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<img src="../../../design-system/assets/Articles/article-giftcards-square.png" alt="" style="width: 88px; height: 88px; border-radius: 16px; object-fit: cover; flex: none">
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; flex-grow: 1">
+<x-import component-from-global-scope="Bixy.StatusChip" tone="brand" icon="{{noIcon}}" size="sm">پیشنهاد هفته</x-import>
+<b style="font-size: 15px; line-height: 24px; font-weight: 800">گیفت‌کارت‌های Steam</b>
+<span style="font-size: 12px; line-height: 18px; color: var(--fg-3)">منطقه کارت را با منطقه اکانت یکی کنید.</span>
+</div>
+<x-import component-from-global-scope="Bixy.IconButton" icon="chevron-left" label="دیدن پیشنهاد"></x-import>
+</div>
+</section>
+
+<section style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; text-align: center">
+<img src="../../../design-system/assets/Icons/icon-support.png" alt="" style="width: 44px; height: 44px; object-fit: contain">
+<b style="font-size: 12.5px; line-height: 20px; font-weight: 800">پشتیبانی واقعی</b>
+</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; text-align: center">
+<img src="../../../design-system/assets/Icons/icon-wallet.png" alt="" style="width: 44px; height: 44px; object-fit: contain">
+<b style="font-size: 12.5px; line-height: 20px; font-weight: 800">کیف پول و درگاه</b>
+</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; text-align: center">
+<img src="../../../design-system/assets/Icons/icon-verification.png" alt="" style="width: 44px; height: 44px; object-fit: contain">
+<b style="font-size: 12.5px; line-height: 20px; font-weight: 800">پیگیری هر ردیف</b>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<h2 style="font-size: 18px; line-height: 28px; font-weight: 800">از بلاگ</h2>
+<a href="#" style="font-size: 13px; font-weight: 700; color: var(--brand-fg); text-decoration: none">همه مقاله‌ها</a>
+</div>
+<x-import component-from-global-scope="Bixy.ArticleCard" layout="row" image="../../../design-system/assets/Articles/article-topup-square.png" title="فرق رویال پس و یوسی" excerpt="کدام برای خرید ماهانه به‌صرفه‌تر است؟" date="۱۸ مهر"></x-import>
+<x-import component-from-global-scope="Bixy.ArticleCard" layout="row" image="../../../design-system/assets/Articles/article-giftcards-square.png" title="گیفت‌کارت مناسب منطقه اکانت" excerpt="منطقه کارت باید با منطقه اکانت یکی باشد." date="۱۲ مهر"></x-import>
+</section>
+</main>
+<x-import component-from-global-scope="Bixy.SiteFooter" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg"></x-import>
+<div style="flex-grow: 1"></div>
+<div style="position: sticky; bottom: 0">
+<x-import component-from-global-scope="Bixy.TabBar" items="{{tabs}}" active="{{zero}}"></x-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":390,"height":2700}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, three: 3, noIcon: false,
+tabs: [
+{ icon: 'home', label: 'خانه' },
+{ icon: 'grid', label: 'بازی‌ها' },
+{ icon: 'cart', label: 'سبد' },
+{ icon: 'receipt', label: 'سفارش‌ها' },
+{ icon: 'user', label: 'حساب' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,3866 @@
+{
+ "note": "Every designed screen. Variant ids are used by the QA kit (qa/routes.json, qa/report). Viewport height = board height; the page may be shorter and must never be taller.",
+ "breakpoints": {
+  "mobile": 390,
+  "desktop": 1440
+ },
+ "screens": [
+  {
+   "id": "s2-game",
+   "title": "صفحه بازی",
+   "stage": 2,
+   "requirements": [
+    "P02"
+   ],
+   "routeSuggestion": "/games/:gameSlug",
+   "context": "store",
+   "group": null,
+   "variants": [
+    {
+     "id": "s2-game--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 2400
+     },
+     "boardTitle": "صفحه بازی — موبایل، روشن",
+     "reference": "pages/reference/s2-game--mobile-light.png",
+     "designSource": "pages/source/stage2/Main.dc.html",
+     "renders": null,
+     "components": [
+      "Accordion",
+      "Breadcrumb",
+      "BuyBar",
+      "Notice",
+      "PackagePicker",
+      "SegmentedControl",
+      "SiteHeader",
+      "StatusChip",
+      "TabBar",
+      "Tabs",
+      "TextField"
+     ]
+    },
+    {
+     "id": "s2-game--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 2400
+     },
+     "boardTitle": "صفحه بازی — موبایل، تیره",
+     "reference": "pages/reference/s2-game--mobile-dark.png",
+     "designSource": "pages/source/stage2/GameMobileDark.dc.html",
+     "renders": "pages/source/stage2/Main.dc.html",
+     "components": [
+      "Accordion",
+      "Breadcrumb",
+      "BuyBar",
+      "Notice",
+      "PackagePicker",
+      "SegmentedControl",
+      "SiteHeader",
+      "StatusChip",
+      "TabBar",
+      "Tabs",
+      "TextField"
+     ]
+    },
+    {
+     "id": "s2-game--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 1700
+     },
+     "boardTitle": "صفحه بازی — دسکتاپ، روشن",
+     "reference": "pages/reference/s2-game--desktop-light.png",
+     "designSource": "pages/source/stage2/GameDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Accordion",
+      "Breadcrumb",
+      "BuyBar",
+      "Notice",
+      "PackagePicker",
+      "ProgressSteps",
+      "SegmentedControl",
+      "SiteFooter",
+      "SiteHeader",
+      "StatusChip",
+      "TextField"
+     ]
+    },
+    {
+     "id": "s2-game--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 1700
+     },
+     "boardTitle": "صفحه بازی — دسکتاپ، تیره",
+     "reference": "pages/reference/s2-game--desktop-dark.png",
+     "designSource": "pages/source/stage2/GameDesktopDark.dc.html",
+     "renders": "pages/source/stage2/GameDesktop.dc.html",
+     "components": [
+      "Accordion",
+      "Breadcrumb",
+      "BuyBar",
+      "Notice",
+      "PackagePicker",
+      "ProgressSteps",
+      "SegmentedControl",
+      "SiteFooter",
+      "SiteHeader",
+      "StatusChip",
+      "TextField"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2-cart",
+   "title": "سبد و ادامه خرید",
+   "stage": 2,
+   "requirements": [
+    "P03"
+   ],
+   "routeSuggestion": "/cart",
+   "context": "store",
+   "group": null,
+   "variants": [
+    {
+     "id": "s2-cart--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 2000
+     },
+     "boardTitle": "سبد و ادامه خرید — موبایل، روشن",
+     "reference": "pages/reference/s2-cart--mobile-light.png",
+     "designSource": "pages/source/stage2/CartMobile.dc.html",
+     "renders": null,
+     "components": [
+      "BuyBar",
+      "CartRow",
+      "CouponField",
+      "OrderSummary",
+      "PaymentMethod",
+      "SiteHeader",
+      "TabBar",
+      "VerificationChip"
+     ]
+    },
+    {
+     "id": "s2-cart--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 2000
+     },
+     "boardTitle": "سبد و ادامه خرید — موبایل، تیره",
+     "reference": "pages/reference/s2-cart--mobile-dark.png",
+     "designSource": "pages/source/stage2/CartMobileDark.dc.html",
+     "renders": "pages/source/stage2/CartMobile.dc.html",
+     "components": [
+      "BuyBar",
+      "CartRow",
+      "CouponField",
+      "OrderSummary",
+      "PaymentMethod",
+      "SiteHeader",
+      "TabBar",
+      "VerificationChip"
+     ]
+    },
+    {
+     "id": "s2-cart--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 1600
+     },
+     "boardTitle": "سبد و ادامه خرید — دسکتاپ، روشن",
+     "reference": "pages/reference/s2-cart--desktop-light.png",
+     "designSource": "pages/source/stage2/CartDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "CartRow",
+      "CouponField",
+      "Icon",
+      "Notice",
+      "OrderSummary",
+      "PaymentMethod",
+      "SiteFooter",
+      "SiteHeader",
+      "VerificationChip"
+     ]
+    },
+    {
+     "id": "s2-cart--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 1600
+     },
+     "boardTitle": "سبد و ادامه خرید — دسکتاپ، تیره",
+     "reference": "pages/reference/s2-cart--desktop-dark.png",
+     "designSource": "pages/source/stage2/CartDesktopDark.dc.html",
+     "renders": "pages/source/stage2/CartDesktop.dc.html",
+     "components": [
+      "Button",
+      "CartRow",
+      "CouponField",
+      "Icon",
+      "Notice",
+      "OrderSummary",
+      "PaymentMethod",
+      "SiteFooter",
+      "SiteHeader",
+      "VerificationChip"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2-colleague-queue",
+   "title": "صف همکاران",
+   "stage": 2,
+   "requirements": [
+    "A01"
+   ],
+   "routeSuggestion": "/admin/queue",
+   "context": "panel",
+   "group": null,
+   "variants": [
+    {
+     "id": "s2-colleague-queue--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 1900
+     },
+     "boardTitle": "صف همکاران — موبایل، روشن",
+     "reference": "pages/reference/s2-colleague-queue--mobile-light.png",
+     "designSource": "pages/source/stage2/QueueMobile.dc.html",
+     "renders": null,
+     "components": [
+      "FilterBar",
+      "IconButton",
+      "Notice",
+      "QueueCard",
+      "TabBar",
+      "Tabs"
+     ]
+    },
+    {
+     "id": "s2-colleague-queue--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 1900
+     },
+     "boardTitle": "صف همکاران — موبایل، تیره",
+     "reference": "pages/reference/s2-colleague-queue--mobile-dark.png",
+     "designSource": "pages/source/stage2/QueueMobileDark.dc.html",
+     "renders": "pages/source/stage2/QueueMobile.dc.html",
+     "components": [
+      "FilterBar",
+      "IconButton",
+      "Notice",
+      "QueueCard",
+      "TabBar",
+      "Tabs"
+     ]
+    },
+    {
+     "id": "s2-colleague-queue--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 1150
+     },
+     "boardTitle": "صف همکاران — دسکتاپ، روشن",
+     "reference": "pages/reference/s2-colleague-queue--desktop-light.png",
+     "designSource": "pages/source/stage2/QueueDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "FilterBar",
+      "FulfillmentChip",
+      "Notice",
+      "Pagination",
+      "PanelSidebar",
+      "PaymentChip",
+      "StatCard",
+      "Tabs",
+      "VerificationChip"
+     ]
+    },
+    {
+     "id": "s2-colleague-queue--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 1150
+     },
+     "boardTitle": "صف همکاران — دسکتاپ، تیره",
+     "reference": "pages/reference/s2-colleague-queue--desktop-dark.png",
+     "designSource": "pages/source/stage2/QueueDesktopDark.dc.html",
+     "renders": "pages/source/stage2/QueueDesktop.dc.html",
+     "components": [
+      "Button",
+      "FilterBar",
+      "FulfillmentChip",
+      "Notice",
+      "Pagination",
+      "PanelSidebar",
+      "PaymentChip",
+      "StatCard",
+      "Tabs",
+      "VerificationChip"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3-login-phone",
+   "title": "ورود",
+   "stage": 3,
+   "requirements": [
+    "P04"
+   ],
+   "routeSuggestion": "/login",
+   "context": "store",
+   "group": null,
+   "variants": [
+    {
+     "id": "s3-login-phone--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 844
+     },
+     "boardTitle": "ورود — شماره موبایل، روشن",
+     "reference": "pages/reference/s3-login-phone--mobile-light.png",
+     "designSource": "pages/source/stage3/LoginPhoneMobile.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "IconButton",
+      "Notice",
+      "TextField"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3-login-otp",
+   "title": "ورود",
+   "stage": 3,
+   "requirements": [
+    "P04"
+   ],
+   "routeSuggestion": "/login?step=otp",
+   "context": "store",
+   "group": null,
+   "variants": [
+    {
+     "id": "s3-login-otp--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 844
+     },
+     "boardTitle": "ورود — کد تأیید، موبایل روشن",
+     "reference": "pages/reference/s3-login-otp--mobile-light.png",
+     "designSource": "pages/source/stage3/Main.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "Icon",
+      "IconButton",
+      "Notice",
+      "OtpInput"
+     ]
+    },
+    {
+     "id": "s3-login-otp--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 844
+     },
+     "boardTitle": "ورود — کد تأیید، موبایل تیره",
+     "reference": "pages/reference/s3-login-otp--mobile-dark.png",
+     "designSource": "pages/source/stage3/LoginMobileDark.dc.html",
+     "renders": "pages/source/stage3/Main.dc.html",
+     "components": [
+      "Button",
+      "Icon",
+      "IconButton",
+      "Notice",
+      "OtpInput"
+     ]
+    },
+    {
+     "id": "s3-login-otp--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 900
+     },
+     "boardTitle": "ورود — دسکتاپ، روشن",
+     "reference": "pages/reference/s3-login-otp--desktop-light.png",
+     "designSource": "pages/source/stage3/LoginDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "Icon",
+      "Notice",
+      "OtpInput",
+      "SiteHeader"
+     ]
+    },
+    {
+     "id": "s3-login-otp--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 900
+     },
+     "boardTitle": "ورود — دسکتاپ، تیره",
+     "reference": "pages/reference/s3-login-otp--desktop-dark.png",
+     "designSource": "pages/source/stage3/LoginDesktopDark.dc.html",
+     "renders": "pages/source/stage3/LoginDesktop.dc.html",
+     "components": [
+      "Button",
+      "Icon",
+      "Notice",
+      "OtpInput",
+      "SiteHeader"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3-checkout-verify-cart-cap",
+   "title": "احراز به‌خاطر سقف یک خرید",
+   "stage": 3,
+   "requirements": [
+    "C03",
+    "P03"
+   ],
+   "routeSuggestion": "/checkout/verify?reason=cart-cap",
+   "context": "store",
+   "group": null,
+   "variants": [
+    {
+     "id": "s3-checkout-verify-cart-cap--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 1750
+     },
+     "boardTitle": "احراز به‌خاطر سقف یک خرید — موبایل، روشن",
+     "reference": "pages/reference/s3-checkout-verify-cart-cap--mobile-light.png",
+     "designSource": "pages/source/stage3/VerifyMobile.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "Icon",
+      "LevelCard",
+      "Notice",
+      "ProgressSteps",
+      "SiteHeader",
+      "StatusChip",
+      "TabBar",
+      "TextField"
+     ]
+    },
+    {
+     "id": "s3-checkout-verify-cart-cap--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 1750
+     },
+     "boardTitle": "احراز به‌خاطر سقف یک خرید — موبایل، تیره",
+     "reference": "pages/reference/s3-checkout-verify-cart-cap--mobile-dark.png",
+     "designSource": "pages/source/stage3/VerifyMobileDark.dc.html",
+     "renders": "pages/source/stage3/VerifyMobile.dc.html",
+     "components": [
+      "Button",
+      "Icon",
+      "LevelCard",
+      "Notice",
+      "ProgressSteps",
+      "SiteHeader",
+      "StatusChip",
+      "TabBar",
+      "TextField"
+     ]
+    },
+    {
+     "id": "s3-checkout-verify-cart-cap--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 1300
+     },
+     "boardTitle": "احراز به‌خاطر سقف یک خرید — دسکتاپ، روشن",
+     "reference": "pages/reference/s3-checkout-verify-cart-cap--desktop-light.png",
+     "designSource": "pages/source/stage3/VerifyDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "Icon",
+      "LevelCard",
+      "Notice",
+      "OrderSummary",
+      "ProgressSteps",
+      "SiteHeader",
+      "StatusChip",
+      "TextField"
+     ]
+    },
+    {
+     "id": "s3-checkout-verify-cart-cap--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 1300
+     },
+     "boardTitle": "احراز به‌خاطر سقف یک خرید — دسکتاپ، تیره",
+     "reference": "pages/reference/s3-checkout-verify-cart-cap--desktop-dark.png",
+     "designSource": "pages/source/stage3/VerifyDesktopDark.dc.html",
+     "renders": "pages/source/stage3/VerifyDesktop.dc.html",
+     "components": [
+      "Button",
+      "Icon",
+      "LevelCard",
+      "Notice",
+      "OrderSummary",
+      "ProgressSteps",
+      "SiteHeader",
+      "StatusChip",
+      "TextField"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3-checkout-verify-account-cap",
+   "title": "احراز به‌خاطر سقف مجموع خرید حساب",
+   "stage": 3,
+   "requirements": [
+    "C03",
+    "P03"
+   ],
+   "routeSuggestion": "/checkout/verify?reason=account-cap",
+   "context": "store",
+   "group": null,
+   "variants": [
+    {
+     "id": "s3-checkout-verify-account-cap--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 1800
+     },
+     "boardTitle": "احراز به‌خاطر سقف مجموع خرید حساب — موبایل",
+     "reference": "pages/reference/s3-checkout-verify-account-cap--mobile-light.png",
+     "designSource": "pages/source/stage3/VerifyTotalMobile.dc.html",
+     "renders": null,
+     "components": []
+    },
+    {
+     "id": "s3-checkout-verify-account-cap--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 1400
+     },
+     "boardTitle": "احراز به‌خاطر سقف مجموع خرید حساب — دسکتاپ",
+     "reference": "pages/reference/s3-checkout-verify-account-cap--desktop-light.png",
+     "designSource": "pages/source/stage3/VerifyTotalDesktop.dc.html",
+     "renders": null,
+     "components": []
+    }
+   ]
+  },
+  {
+   "id": "s3-payment-result-success",
+   "title": "نتیجه پرداخت: موفق",
+   "stage": 3,
+   "requirements": [
+    "P05"
+   ],
+   "routeSuggestion": "/payment/result?status=success",
+   "context": "store",
+   "group": null,
+   "variants": [
+    {
+     "id": "s3-payment-result-success--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 1000
+     },
+     "boardTitle": "نتیجه پرداخت: موفق — موبایل، روشن",
+     "reference": "pages/reference/s3-payment-result-success--mobile-light.png",
+     "designSource": "pages/source/stage3/ResultMobile.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "ResultState",
+      "SiteHeader",
+      "TabBar"
+     ]
+    },
+    {
+     "id": "s3-payment-result-success--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 1000
+     },
+     "boardTitle": "نتیجه پرداخت: موفق — موبایل، تیره",
+     "reference": "pages/reference/s3-payment-result-success--mobile-dark.png",
+     "designSource": "pages/source/stage3/ResultMobileDark.dc.html",
+     "renders": "pages/source/stage3/ResultMobile.dc.html",
+     "components": [
+      "Button",
+      "ResultState",
+      "SiteHeader",
+      "TabBar"
+     ]
+    },
+    {
+     "id": "s3-payment-result-success--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 1700
+     },
+     "boardTitle": "نتیجه پرداخت: موفق — دسکتاپ، روشن",
+     "reference": "pages/reference/s3-payment-result-success--desktop-light.png",
+     "designSource": "pages/source/stage3/ResultDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "DeliveryRow",
+      "ResultState",
+      "SiteHeader"
+     ]
+    },
+    {
+     "id": "s3-payment-result-success--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 1700
+     },
+     "boardTitle": "نتیجه پرداخت: موفق — دسکتاپ، تیره",
+     "reference": "pages/reference/s3-payment-result-success--desktop-dark.png",
+     "designSource": "pages/source/stage3/ResultDesktopDark.dc.html",
+     "renders": "pages/source/stage3/ResultDesktop.dc.html",
+     "components": [
+      "Button",
+      "DeliveryRow",
+      "ResultState",
+      "SiteHeader"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3-payment-result-failed",
+   "title": "نتیجه پرداخت: ناموفق",
+   "stage": 3,
+   "requirements": [
+    "P05"
+   ],
+   "routeSuggestion": "/payment/result?status=failed",
+   "context": "store",
+   "group": null,
+   "variants": [
+    {
+     "id": "s3-payment-result-failed--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 1000
+     },
+     "boardTitle": "نتیجه پرداخت: ناموفق — موبایل",
+     "reference": "pages/reference/s3-payment-result-failed--mobile-light.png",
+     "designSource": "pages/source/stage3/ResultFailedMobile.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "ResultState",
+      "SiteHeader",
+      "TabBar"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3-payment-result-unknown",
+   "title": "نتیجه پرداخت: نامشخص",
+   "stage": 3,
+   "requirements": [
+    "P05"
+   ],
+   "routeSuggestion": "/payment/result?status=unknown",
+   "context": "store",
+   "group": null,
+   "variants": [
+    {
+     "id": "s3-payment-result-unknown--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 1000
+     },
+     "boardTitle": "نتیجه پرداخت: نامشخص — موبایل",
+     "reference": "pages/reference/s3-payment-result-unknown--mobile-light.png",
+     "designSource": "pages/source/stage3/ResultUnknownMobile.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "ResultState",
+      "SiteHeader",
+      "Spinner",
+      "TabBar"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3-payment-result-canceled",
+   "title": "نتیجه پرداخت: لغو شد",
+   "stage": 3,
+   "requirements": [
+    "P05"
+   ],
+   "routeSuggestion": "/payment/result?status=canceled",
+   "context": "store",
+   "group": null,
+   "variants": [
+    {
+     "id": "s3-payment-result-canceled--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 1000
+     },
+     "boardTitle": "نتیجه پرداخت: لغو شد — موبایل، روشن",
+     "reference": "pages/reference/s3-payment-result-canceled--mobile-light.png",
+     "designSource": "pages/source/stage3/ResultCanceledMobile.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "ResultState",
+      "SiteHeader",
+      "TabBar"
+     ]
+    },
+    {
+     "id": "s3-payment-result-canceled--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 1000
+     },
+     "boardTitle": "نتیجه پرداخت: لغو شد — موبایل، تیره",
+     "reference": "pages/reference/s3-payment-result-canceled--mobile-dark.png",
+     "designSource": "pages/source/stage3/ResultCanceledMobileDark.dc.html",
+     "renders": "pages/source/stage3/ResultCanceledMobile.dc.html",
+     "components": [
+      "Button",
+      "ResultState",
+      "SiteHeader",
+      "TabBar"
+     ]
+    },
+    {
+     "id": "s3-payment-result-canceled--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 900
+     },
+     "boardTitle": "نتیجه پرداخت: لغو شد — دسکتاپ، روشن",
+     "reference": "pages/reference/s3-payment-result-canceled--desktop-light.png",
+     "designSource": "pages/source/stage3/ResultCanceledDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "ResultState",
+      "SiteHeader"
+     ]
+    },
+    {
+     "id": "s3-payment-result-canceled--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 900
+     },
+     "boardTitle": "نتیجه پرداخت: لغو شد — دسکتاپ، تیره",
+     "reference": "pages/reference/s3-payment-result-canceled--desktop-dark.png",
+     "designSource": "pages/source/stage3/ResultCanceledDesktopDark.dc.html",
+     "renders": "pages/source/stage3/ResultCanceledDesktop.dc.html",
+     "components": [
+      "Button",
+      "ResultState",
+      "SiteHeader"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3-order-detail",
+   "title": "جزئیات سفارش",
+   "stage": 3,
+   "requirements": [
+    "C02"
+   ],
+   "routeSuggestion": "/account/orders/:orderId",
+   "context": "panel",
+   "group": null,
+   "variants": [
+    {
+     "id": "s3-order-detail--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 1700
+     },
+     "boardTitle": "جزئیات سفارش — موبایل، روشن",
+     "reference": "pages/reference/s3-order-detail--mobile-light.png",
+     "designSource": "pages/source/stage3/OrderMobile.dc.html",
+     "renders": null,
+     "components": [
+      "Breadcrumb",
+      "Button",
+      "DeliveryRow",
+      "KeyValueList",
+      "Notice",
+      "PaymentChip",
+      "SiteHeader",
+      "TabBar"
+     ]
+    },
+    {
+     "id": "s3-order-detail--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 1700
+     },
+     "boardTitle": "جزئیات سفارش — موبایل، تیره",
+     "reference": "pages/reference/s3-order-detail--mobile-dark.png",
+     "designSource": "pages/source/stage3/OrderMobileDark.dc.html",
+     "renders": "pages/source/stage3/OrderMobile.dc.html",
+     "components": [
+      "Breadcrumb",
+      "Button",
+      "DeliveryRow",
+      "KeyValueList",
+      "Notice",
+      "PaymentChip",
+      "SiteHeader",
+      "TabBar"
+     ]
+    },
+    {
+     "id": "s3-order-detail--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 1200
+     },
+     "boardTitle": "جزئیات سفارش — دسکتاپ، روشن",
+     "reference": "pages/reference/s3-order-detail--desktop-light.png",
+     "designSource": "pages/source/stage3/OrderDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Breadcrumb",
+      "Button",
+      "DeliveryRow",
+      "KeyValueList",
+      "PaymentChip",
+      "SiteHeader"
+     ]
+    },
+    {
+     "id": "s3-order-detail--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 1200
+     },
+     "boardTitle": "جزئیات سفارش — دسکتاپ، تیره",
+     "reference": "pages/reference/s3-order-detail--desktop-dark.png",
+     "designSource": "pages/source/stage3/OrderDesktopDark.dc.html",
+     "renders": "pages/source/stage3/OrderDesktop.dc.html",
+     "components": [
+      "Breadcrumb",
+      "Button",
+      "DeliveryRow",
+      "KeyValueList",
+      "PaymentChip",
+      "SiteHeader"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4-home",
+   "title": "صفحه اصلی",
+   "stage": 4,
+   "requirements": [
+    "P01"
+   ],
+   "routeSuggestion": "/",
+   "context": "store",
+   "group": "صفحات عمومی",
+   "variants": [
+    {
+     "id": "s4-home--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 2700
+     },
+     "boardTitle": "صفحه اصلی — موبایل، روشن",
+     "reference": "pages/reference/s4-home--mobile-light.png",
+     "designSource": "pages/source/stage4/Main.dc.html",
+     "renders": null,
+     "components": [
+      "ArticleCard",
+      "CategoryTile",
+      "GameCard",
+      "HeroBanner",
+      "IconButton",
+      "SiteFooter",
+      "SiteHeader",
+      "StatusChip",
+      "TabBar"
+     ]
+    },
+    {
+     "id": "s4-home--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 2700
+     },
+     "boardTitle": "صفحه اصلی — موبایل، تیره",
+     "reference": "pages/reference/s4-home--mobile-dark.png",
+     "designSource": "pages/source/stage4/HomeMobileDark.dc.html",
+     "renders": "pages/source/stage4/Main.dc.html",
+     "components": [
+      "ArticleCard",
+      "CategoryTile",
+      "GameCard",
+      "HeroBanner",
+      "IconButton",
+      "SiteFooter",
+      "SiteHeader",
+      "StatusChip",
+      "TabBar"
+     ]
+    },
+    {
+     "id": "s4-home--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 2400
+     },
+     "boardTitle": "صفحه اصلی — دسکتاپ، روشن",
+     "reference": "pages/reference/s4-home--desktop-light.png",
+     "designSource": "pages/source/stage4/HomeDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "ArticleCard",
+      "Button",
+      "CategoryTile",
+      "GameCard",
+      "HeroBanner",
+      "SiteFooter",
+      "SiteHeader",
+      "StatusChip"
+     ]
+    },
+    {
+     "id": "s4-home--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 2400
+     },
+     "boardTitle": "صفحه اصلی — دسکتاپ، تیره",
+     "reference": "pages/reference/s4-home--desktop-dark.png",
+     "designSource": "pages/source/stage4/HomeDesktopDark.dc.html",
+     "renders": "pages/source/stage4/HomeDesktop.dc.html",
+     "components": [
+      "ArticleCard",
+      "Button",
+      "CategoryTile",
+      "GameCard",
+      "HeroBanner",
+      "SiteFooter",
+      "SiteHeader",
+      "StatusChip"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4-blog",
+   "title": "بلاگ",
+   "stage": 4,
+   "requirements": [
+    "P06"
+   ],
+   "routeSuggestion": "/blog",
+   "context": "store",
+   "group": "صفحات عمومی",
+   "variants": [
+    {
+     "id": "s4-blog--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 1850
+     },
+     "boardTitle": "بلاگ — موبایل، روشن",
+     "reference": "pages/reference/s4-blog--mobile-light.png",
+     "designSource": "pages/source/stage4/BlogMobile.dc.html",
+     "renders": null,
+     "components": [
+      "ArticleCard",
+      "Pagination",
+      "SiteFooter",
+      "SiteHeader",
+      "TabBar",
+      "Tabs"
+     ]
+    },
+    {
+     "id": "s4-blog--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 1850
+     },
+     "boardTitle": "بلاگ — موبایل، تیره",
+     "reference": "pages/reference/s4-blog--mobile-dark.png",
+     "designSource": "pages/source/stage4/BlogMobileDark.dc.html",
+     "renders": "pages/source/stage4/BlogMobile.dc.html",
+     "components": [
+      "ArticleCard",
+      "Pagination",
+      "SiteFooter",
+      "SiteHeader",
+      "TabBar",
+      "Tabs"
+     ]
+    },
+    {
+     "id": "s4-blog--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 1500
+     },
+     "boardTitle": "بلاگ — دسکتاپ، روشن",
+     "reference": "pages/reference/s4-blog--desktop-light.png",
+     "designSource": "pages/source/stage4/BlogDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "ArticleCard",
+      "Pagination",
+      "SiteFooter",
+      "SiteHeader",
+      "Tabs"
+     ]
+    },
+    {
+     "id": "s4-blog--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 1500
+     },
+     "boardTitle": "بلاگ — دسکتاپ، تیره",
+     "reference": "pages/reference/s4-blog--desktop-dark.png",
+     "designSource": "pages/source/stage4/BlogDesktopDark.dc.html",
+     "renders": "pages/source/stage4/BlogDesktop.dc.html",
+     "components": [
+      "ArticleCard",
+      "Pagination",
+      "SiteFooter",
+      "SiteHeader",
+      "Tabs"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4-article",
+   "title": "مقاله",
+   "stage": 4,
+   "requirements": [
+    "P07"
+   ],
+   "routeSuggestion": "/blog/:articleSlug",
+   "context": "store",
+   "group": "صفحات عمومی",
+   "variants": [
+    {
+     "id": "s4-article--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 2300
+     },
+     "boardTitle": "مقاله — موبایل، روشن",
+     "reference": "pages/reference/s4-article--mobile-light.png",
+     "designSource": "pages/source/stage4/ArticleMobile.dc.html",
+     "renders": null,
+     "components": [
+      "ArticleCard",
+      "Breadcrumb",
+      "Button",
+      "Notice",
+      "SiteFooter",
+      "SiteHeader",
+      "StatusChip"
+     ]
+    },
+    {
+     "id": "s4-article--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 2300
+     },
+     "boardTitle": "مقاله — موبایل، تیره",
+     "reference": "pages/reference/s4-article--mobile-dark.png",
+     "designSource": "pages/source/stage4/ArticleMobileDark.dc.html",
+     "renders": "pages/source/stage4/ArticleMobile.dc.html",
+     "components": [
+      "ArticleCard",
+      "Breadcrumb",
+      "Button",
+      "Notice",
+      "SiteFooter",
+      "SiteHeader",
+      "StatusChip"
+     ]
+    },
+    {
+     "id": "s4-article--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 2000
+     },
+     "boardTitle": "مقاله — دسکتاپ، روشن",
+     "reference": "pages/reference/s4-article--desktop-light.png",
+     "designSource": "pages/source/stage4/ArticleDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "ArticleCard",
+      "Breadcrumb",
+      "Button",
+      "Notice",
+      "SiteFooter",
+      "SiteHeader",
+      "StatusChip"
+     ]
+    },
+    {
+     "id": "s4-article--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 2000
+     },
+     "boardTitle": "مقاله — دسکتاپ، تیره",
+     "reference": "pages/reference/s4-article--desktop-dark.png",
+     "designSource": "pages/source/stage4/ArticleDesktopDark.dc.html",
+     "renders": "pages/source/stage4/ArticleDesktop.dc.html",
+     "components": [
+      "ArticleCard",
+      "Breadcrumb",
+      "Button",
+      "Notice",
+      "SiteFooter",
+      "SiteHeader",
+      "StatusChip"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4-contact",
+   "title": "تماس با ما",
+   "stage": 4,
+   "requirements": [
+    "P08"
+   ],
+   "routeSuggestion": "/contact",
+   "context": "store",
+   "group": "صفحات عمومی",
+   "variants": [
+    {
+     "id": "s4-contact--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 1900
+     },
+     "boardTitle": "تماس با ما — موبایل، روشن",
+     "reference": "pages/reference/s4-contact--mobile-light.png",
+     "designSource": "pages/source/stage4/ContactMobile.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "KeyValueList",
+      "Select",
+      "SiteFooter",
+      "SiteHeader",
+      "TextField"
+     ]
+    },
+    {
+     "id": "s4-contact--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 1900
+     },
+     "boardTitle": "تماس با ما — موبایل، تیره",
+     "reference": "pages/reference/s4-contact--mobile-dark.png",
+     "designSource": "pages/source/stage4/ContactMobileDark.dc.html",
+     "renders": "pages/source/stage4/ContactMobile.dc.html",
+     "components": [
+      "Button",
+      "KeyValueList",
+      "Select",
+      "SiteFooter",
+      "SiteHeader",
+      "TextField"
+     ]
+    },
+    {
+     "id": "s4-contact--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 1300
+     },
+     "boardTitle": "تماس با ما — دسکتاپ، روشن",
+     "reference": "pages/reference/s4-contact--desktop-light.png",
+     "designSource": "pages/source/stage4/ContactDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "KeyValueList",
+      "Select",
+      "SiteFooter",
+      "SiteHeader",
+      "TextField"
+     ]
+    },
+    {
+     "id": "s4-contact--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 1300
+     },
+     "boardTitle": "تماس با ما — دسکتاپ، تیره",
+     "reference": "pages/reference/s4-contact--desktop-dark.png",
+     "designSource": "pages/source/stage4/ContactDesktopDark.dc.html",
+     "renders": "pages/source/stage4/ContactDesktop.dc.html",
+     "components": [
+      "Button",
+      "KeyValueList",
+      "Select",
+      "SiteFooter",
+      "SiteHeader",
+      "TextField"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4-not-found",
+   "title": "صفحه پیدا نشد",
+   "stage": 4,
+   "requirements": [],
+   "routeSuggestion": "/404",
+   "context": "store",
+   "group": "صفحات عمومی",
+   "variants": [
+    {
+     "id": "s4-not-found--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 844
+     },
+     "boardTitle": "صفحه پیدا نشد — موبایل",
+     "reference": "pages/reference/s4-not-found--mobile-light.png",
+     "designSource": "pages/source/stage4/NotFoundMobile.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "EmptyState",
+      "SiteHeader"
+     ]
+    },
+    {
+     "id": "s4-not-found--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 900
+     },
+     "boardTitle": "صفحه پیدا نشد — دسکتاپ",
+     "reference": "pages/reference/s4-not-found--desktop-light.png",
+     "designSource": "pages/source/stage4/NotFoundDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "EmptyState",
+      "SiteHeader"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4-account-orders",
+   "title": "پنل: سفارش‌ها",
+   "stage": 4,
+   "requirements": [
+    "C01"
+   ],
+   "routeSuggestion": "/account/orders",
+   "context": "panel",
+   "group": "پنل مشتری",
+   "variants": [
+    {
+     "id": "s4-account-orders--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 1700
+     },
+     "boardTitle": "پنل: سفارش‌ها — موبایل، روشن",
+     "reference": "pages/reference/s4-account-orders--mobile-light.png",
+     "designSource": "pages/source/stage4/PanelOrdersMobile.dc.html",
+     "renders": null,
+     "components": [
+      "OrderCard",
+      "Pagination",
+      "SiteHeader",
+      "TabBar",
+      "Tabs",
+      "VerificationChip"
+     ]
+    },
+    {
+     "id": "s4-account-orders--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 1700
+     },
+     "boardTitle": "پنل: سفارش‌ها — موبایل، تیره",
+     "reference": "pages/reference/s4-account-orders--mobile-dark.png",
+     "designSource": "pages/source/stage4/PanelOrdersMobileDark.dc.html",
+     "renders": "pages/source/stage4/PanelOrdersMobile.dc.html",
+     "components": [
+      "OrderCard",
+      "Pagination",
+      "SiteHeader",
+      "TabBar",
+      "Tabs",
+      "VerificationChip"
+     ]
+    },
+    {
+     "id": "s4-account-orders--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 1200
+     },
+     "boardTitle": "پنل: سفارش‌ها — دسکتاپ، روشن",
+     "reference": "pages/reference/s4-account-orders--desktop-light.png",
+     "designSource": "pages/source/stage4/PanelOrdersDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "Icon",
+      "OrderCard",
+      "Pagination",
+      "SiteHeader",
+      "Tabs",
+      "VerificationChip"
+     ]
+    },
+    {
+     "id": "s4-account-orders--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 1200
+     },
+     "boardTitle": "پنل: سفارش‌ها — دسکتاپ، تیره",
+     "reference": "pages/reference/s4-account-orders--desktop-dark.png",
+     "designSource": "pages/source/stage4/PanelOrdersDesktopDark.dc.html",
+     "renders": "pages/source/stage4/PanelOrdersDesktop.dc.html",
+     "components": [
+      "Button",
+      "Icon",
+      "OrderCard",
+      "Pagination",
+      "SiteHeader",
+      "Tabs",
+      "VerificationChip"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4-account-verification",
+   "title": "پنل: احراز هویت",
+   "stage": 4,
+   "requirements": [
+    "C03"
+   ],
+   "routeSuggestion": "/account/verification",
+   "context": "panel",
+   "group": "پنل مشتری",
+   "variants": [
+    {
+     "id": "s4-account-verification--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 1900
+     },
+     "boardTitle": "پنل: احراز هویت — موبایل، روشن",
+     "reference": "pages/reference/s4-account-verification--mobile-light.png",
+     "designSource": "pages/source/stage4/PanelVerifyMobile.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "Icon",
+      "LevelCard",
+      "SiteHeader",
+      "StatusChip",
+      "TabBar",
+      "Tabs",
+      "TextField",
+      "VerificationChip"
+     ]
+    },
+    {
+     "id": "s4-account-verification--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 1900
+     },
+     "boardTitle": "پنل: احراز هویت — موبایل، تیره",
+     "reference": "pages/reference/s4-account-verification--mobile-dark.png",
+     "designSource": "pages/source/stage4/PanelVerifyMobileDark.dc.html",
+     "renders": "pages/source/stage4/PanelVerifyMobile.dc.html",
+     "components": [
+      "Button",
+      "Icon",
+      "LevelCard",
+      "SiteHeader",
+      "StatusChip",
+      "TabBar",
+      "Tabs",
+      "TextField",
+      "VerificationChip"
+     ]
+    },
+    {
+     "id": "s4-account-verification--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 1200
+     },
+     "boardTitle": "پنل: احراز هویت — دسکتاپ، روشن",
+     "reference": "pages/reference/s4-account-verification--desktop-light.png",
+     "designSource": "pages/source/stage4/PanelVerifyDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "Icon",
+      "LevelCard",
+      "SiteHeader",
+      "StatusChip",
+      "TextField",
+      "VerificationChip"
+     ]
+    },
+    {
+     "id": "s4-account-verification--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 1200
+     },
+     "boardTitle": "پنل: احراز هویت — دسکتاپ، تیره",
+     "reference": "pages/reference/s4-account-verification--desktop-dark.png",
+     "designSource": "pages/source/stage4/PanelVerifyDesktopDark.dc.html",
+     "renders": "pages/source/stage4/PanelVerifyDesktop.dc.html",
+     "components": [
+      "Button",
+      "Icon",
+      "LevelCard",
+      "SiteHeader",
+      "StatusChip",
+      "TextField",
+      "VerificationChip"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4-account-wallet",
+   "title": "پنل: کیف پول",
+   "stage": 4,
+   "requirements": [
+    "C04"
+   ],
+   "routeSuggestion": "/account/wallet",
+   "context": "panel",
+   "group": "پنل مشتری",
+   "variants": [
+    {
+     "id": "s4-account-wallet--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 1700
+     },
+     "boardTitle": "پنل: کیف پول — موبایل، روشن",
+     "reference": "pages/reference/s4-account-wallet--mobile-light.png",
+     "designSource": "pages/source/stage4/PanelWalletMobile.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "Icon",
+      "Notice",
+      "Pagination",
+      "SegmentedControl",
+      "Select",
+      "SiteHeader",
+      "TabBar",
+      "Tabs",
+      "TextField"
+     ]
+    },
+    {
+     "id": "s4-account-wallet--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 1700
+     },
+     "boardTitle": "پنل: کیف پول — موبایل، تیره",
+     "reference": "pages/reference/s4-account-wallet--mobile-dark.png",
+     "designSource": "pages/source/stage4/PanelWalletMobileDark.dc.html",
+     "renders": "pages/source/stage4/PanelWalletMobile.dc.html",
+     "components": [
+      "Button",
+      "Icon",
+      "Notice",
+      "Pagination",
+      "SegmentedControl",
+      "Select",
+      "SiteHeader",
+      "TabBar",
+      "Tabs",
+      "TextField"
+     ]
+    },
+    {
+     "id": "s4-account-wallet--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 1200
+     },
+     "boardTitle": "پنل: کیف پول — دسکتاپ، روشن",
+     "reference": "pages/reference/s4-account-wallet--desktop-light.png",
+     "designSource": "pages/source/stage4/PanelWalletDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "DataTable",
+      "Icon",
+      "Notice",
+      "Pagination",
+      "SegmentedControl",
+      "SiteHeader",
+      "Tabs",
+      "TextField",
+      "VerificationChip"
+     ]
+    },
+    {
+     "id": "s4-account-wallet--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 1200
+     },
+     "boardTitle": "پنل: کیف پول — دسکتاپ، تیره",
+     "reference": "pages/reference/s4-account-wallet--desktop-dark.png",
+     "designSource": "pages/source/stage4/PanelWalletDesktopDark.dc.html",
+     "renders": "pages/source/stage4/PanelWalletDesktop.dc.html",
+     "components": [
+      "Button",
+      "DataTable",
+      "Icon",
+      "Notice",
+      "Pagination",
+      "SegmentedControl",
+      "SiteHeader",
+      "Tabs",
+      "TextField",
+      "VerificationChip"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4-account-support",
+   "title": "پنل: پشتیبانی",
+   "stage": 4,
+   "requirements": [
+    "C05"
+   ],
+   "routeSuggestion": "/account/support",
+   "context": "panel",
+   "group": "پنل مشتری",
+   "variants": [
+    {
+     "id": "s4-account-support--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 1400
+     },
+     "boardTitle": "پنل: پشتیبانی — موبایل، روشن",
+     "reference": "pages/reference/s4-account-support--mobile-light.png",
+     "designSource": "pages/source/stage4/PanelSupportMobile.dc.html",
+     "renders": null,
+     "components": [
+      "Accordion",
+      "Button",
+      "Icon",
+      "SiteHeader",
+      "TabBar",
+      "Tabs",
+      "TicketItem"
+     ]
+    },
+    {
+     "id": "s4-account-support--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 1400
+     },
+     "boardTitle": "پنل: پشتیبانی — موبایل، تیره",
+     "reference": "pages/reference/s4-account-support--mobile-dark.png",
+     "designSource": "pages/source/stage4/PanelSupportMobileDark.dc.html",
+     "renders": "pages/source/stage4/PanelSupportMobile.dc.html",
+     "components": [
+      "Accordion",
+      "Button",
+      "Icon",
+      "SiteHeader",
+      "TabBar",
+      "Tabs",
+      "TicketItem"
+     ]
+    },
+    {
+     "id": "s4-account-support--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 1100
+     },
+     "boardTitle": "پنل: پشتیبانی — دسکتاپ، روشن",
+     "reference": "pages/reference/s4-account-support--desktop-light.png",
+     "designSource": "pages/source/stage4/PanelSupportDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Accordion",
+      "Button",
+      "ChatBubble",
+      "ChatComposer",
+      "Icon",
+      "SiteHeader",
+      "StatusChip",
+      "Tabs",
+      "TicketItem",
+      "VerificationChip"
+     ]
+    },
+    {
+     "id": "s4-account-support--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 1100
+     },
+     "boardTitle": "پنل: پشتیبانی — دسکتاپ، تیره",
+     "reference": "pages/reference/s4-account-support--desktop-dark.png",
+     "designSource": "pages/source/stage4/PanelSupportDesktopDark.dc.html",
+     "renders": "pages/source/stage4/PanelSupportDesktop.dc.html",
+     "components": [
+      "Accordion",
+      "Button",
+      "ChatBubble",
+      "ChatComposer",
+      "Icon",
+      "SiteHeader",
+      "StatusChip",
+      "Tabs",
+      "TicketItem",
+      "VerificationChip"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4-account-support-chat",
+   "title": "پنل: گفت‌وگو",
+   "stage": 4,
+   "requirements": [
+    "C05"
+   ],
+   "routeSuggestion": "/account/support/:ticketId",
+   "context": "panel",
+   "group": "پنل مشتری",
+   "variants": [
+    {
+     "id": "s4-account-support-chat--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 844
+     },
+     "boardTitle": "پنل: گفت‌وگو — موبایل، روشن",
+     "reference": "pages/reference/s4-account-support-chat--mobile-light.png",
+     "designSource": "pages/source/stage4/PanelChatMobile.dc.html",
+     "renders": null,
+     "components": [
+      "ChatBubble",
+      "ChatComposer",
+      "IconButton",
+      "StatusChip"
+     ]
+    },
+    {
+     "id": "s4-account-support-chat--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 844
+     },
+     "boardTitle": "پنل: گفت‌وگو — موبایل، تیره",
+     "reference": "pages/reference/s4-account-support-chat--mobile-dark.png",
+     "designSource": "pages/source/stage4/PanelChatMobileDark.dc.html",
+     "renders": "pages/source/stage4/PanelChatMobile.dc.html",
+     "components": [
+      "ChatBubble",
+      "ChatComposer",
+      "IconButton",
+      "StatusChip"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4-account-profile",
+   "title": "پنل: اطلاعات حساب",
+   "stage": 4,
+   "requirements": [
+    "C06"
+   ],
+   "routeSuggestion": "/account/profile",
+   "context": "panel",
+   "group": "پنل مشتری",
+   "variants": [
+    {
+     "id": "s4-account-profile--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 1650
+     },
+     "boardTitle": "پنل: اطلاعات حساب — موبایل، روشن",
+     "reference": "pages/reference/s4-account-profile--mobile-light.png",
+     "designSource": "pages/source/stage4/PanelAccountMobile.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "Icon",
+      "IconButton",
+      "SegmentedControl",
+      "SiteHeader",
+      "Switch",
+      "TabBar",
+      "Tabs",
+      "TextField"
+     ]
+    },
+    {
+     "id": "s4-account-profile--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 1650
+     },
+     "boardTitle": "پنل: اطلاعات حساب — موبایل، تیره",
+     "reference": "pages/reference/s4-account-profile--mobile-dark.png",
+     "designSource": "pages/source/stage4/PanelAccountMobileDark.dc.html",
+     "renders": "pages/source/stage4/PanelAccountMobile.dc.html",
+     "components": [
+      "Button",
+      "Icon",
+      "IconButton",
+      "SegmentedControl",
+      "SiteHeader",
+      "Switch",
+      "TabBar",
+      "Tabs",
+      "TextField"
+     ]
+    },
+    {
+     "id": "s4-account-profile--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 1000
+     },
+     "boardTitle": "پنل: اطلاعات حساب — دسکتاپ، روشن",
+     "reference": "pages/reference/s4-account-profile--desktop-light.png",
+     "designSource": "pages/source/stage4/PanelAccountDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "Icon",
+      "IconButton",
+      "SegmentedControl",
+      "SiteHeader",
+      "Switch",
+      "TextField",
+      "VerificationChip"
+     ]
+    },
+    {
+     "id": "s4-account-profile--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 1000
+     },
+     "boardTitle": "پنل: اطلاعات حساب — دسکتاپ، تیره",
+     "reference": "pages/reference/s4-account-profile--desktop-dark.png",
+     "designSource": "pages/source/stage4/PanelAccountDesktopDark.dc.html",
+     "renders": "pages/source/stage4/PanelAccountDesktop.dc.html",
+     "components": [
+      "Button",
+      "Icon",
+      "IconButton",
+      "SegmentedControl",
+      "SiteHeader",
+      "Switch",
+      "TextField",
+      "VerificationChip"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5-admin-dashboard",
+   "title": "داشبورد",
+   "stage": 5,
+   "requirements": [],
+   "routeSuggestion": "/admin",
+   "context": "panel",
+   "group": "عملیات روزانه",
+   "variants": [
+    {
+     "id": "s5-admin-dashboard--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 1800
+     },
+     "boardTitle": "داشبورد — موبایل، روشن",
+     "reference": "pages/reference/s5-admin-dashboard--mobile-light.png",
+     "designSource": "pages/source/stage5/DashMobile.dc.html",
+     "renders": null,
+     "components": [
+      "FulfillmentChip",
+      "Icon",
+      "IconButton",
+      "Notice",
+      "PaymentChip",
+      "SegmentedControl",
+      "StatCard",
+      "TabBar"
+     ]
+    },
+    {
+     "id": "s5-admin-dashboard--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 1800
+     },
+     "boardTitle": "داشبورد — موبایل، تیره",
+     "reference": "pages/reference/s5-admin-dashboard--mobile-dark.png",
+     "designSource": "pages/source/stage5/DashMobileDark.dc.html",
+     "renders": "pages/source/stage5/DashMobile.dc.html",
+     "components": [
+      "FulfillmentChip",
+      "Icon",
+      "IconButton",
+      "Notice",
+      "PaymentChip",
+      "SegmentedControl",
+      "StatCard",
+      "TabBar"
+     ]
+    },
+    {
+     "id": "s5-admin-dashboard--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 1250
+     },
+     "boardTitle": "داشبورد — دسکتاپ، روشن",
+     "reference": "pages/reference/s5-admin-dashboard--desktop-light.png",
+     "designSource": "pages/source/stage5/Main.dc.html",
+     "renders": null,
+     "components": [
+      "FulfillmentChip",
+      "Icon",
+      "Notice",
+      "PanelSidebar",
+      "PaymentChip",
+      "SegmentedControl",
+      "StatCard"
+     ]
+    },
+    {
+     "id": "s5-admin-dashboard--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 1250
+     },
+     "boardTitle": "داشبورد — دسکتاپ، تیره",
+     "reference": "pages/reference/s5-admin-dashboard--desktop-dark.png",
+     "designSource": "pages/source/stage5/DashDesktopDark.dc.html",
+     "renders": "pages/source/stage5/Main.dc.html",
+     "components": [
+      "FulfillmentChip",
+      "Icon",
+      "Notice",
+      "PanelSidebar",
+      "PaymentChip",
+      "SegmentedControl",
+      "StatCard"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5-admin-orders",
+   "title": "سفارش‌ها",
+   "stage": 5,
+   "requirements": [
+    "A01",
+    "A02"
+   ],
+   "routeSuggestion": "/admin/orders",
+   "context": "panel",
+   "group": "عملیات روزانه",
+   "variants": [
+    {
+     "id": "s5-admin-orders--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 1500
+     },
+     "boardTitle": "سفارش‌ها — موبایل، روشن",
+     "reference": "pages/reference/s5-admin-orders--mobile-light.png",
+     "designSource": "pages/source/stage5/OrdersMobile.dc.html",
+     "renders": null,
+     "components": [
+      "FilterBar",
+      "FulfillmentChip",
+      "IconButton",
+      "Pagination",
+      "PaymentChip",
+      "TabBar",
+      "Tabs"
+     ]
+    },
+    {
+     "id": "s5-admin-orders--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 1500
+     },
+     "boardTitle": "سفارش‌ها — موبایل، تیره",
+     "reference": "pages/reference/s5-admin-orders--mobile-dark.png",
+     "designSource": "pages/source/stage5/OrdersMobileDark.dc.html",
+     "renders": "pages/source/stage5/OrdersMobile.dc.html",
+     "components": [
+      "FilterBar",
+      "FulfillmentChip",
+      "IconButton",
+      "Pagination",
+      "PaymentChip",
+      "TabBar",
+      "Tabs"
+     ]
+    },
+    {
+     "id": "s5-admin-orders--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 1150
+     },
+     "boardTitle": "سفارش‌ها — دسکتاپ، روشن",
+     "reference": "pages/reference/s5-admin-orders--desktop-light.png",
+     "designSource": "pages/source/stage5/OrdersDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "Checkbox",
+      "FilterBar",
+      "FulfillmentChip",
+      "Pagination",
+      "PanelSidebar",
+      "PaymentChip",
+      "Tabs",
+      "VerificationChip"
+     ]
+    },
+    {
+     "id": "s5-admin-orders--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 1150
+     },
+     "boardTitle": "سفارش‌ها — دسکتاپ، تیره",
+     "reference": "pages/reference/s5-admin-orders--desktop-dark.png",
+     "designSource": "pages/source/stage5/OrdersDesktopDark.dc.html",
+     "renders": "pages/source/stage5/OrdersDesktop.dc.html",
+     "components": [
+      "Button",
+      "Checkbox",
+      "FilterBar",
+      "FulfillmentChip",
+      "Pagination",
+      "PanelSidebar",
+      "PaymentChip",
+      "Tabs",
+      "VerificationChip"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5-admin-order-detail",
+   "title": "جزئیات سفارش",
+   "stage": 5,
+   "requirements": [
+    "A02",
+    "A11"
+   ],
+   "routeSuggestion": "/admin/orders/:orderId",
+   "context": "panel",
+   "group": "عملیات روزانه",
+   "variants": [
+    {
+     "id": "s5-admin-order-detail--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 2250
+     },
+     "boardTitle": "جزئیات سفارش — موبایل، روشن",
+     "reference": "pages/reference/s5-admin-order-detail--mobile-light.png",
+     "designSource": "pages/source/stage5/OrderMobile.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "DeliveryRow",
+      "FulfillmentChip",
+      "Icon",
+      "IconButton",
+      "KeyValueList",
+      "OrderSummary",
+      "PaymentChip",
+      "ProgressSteps",
+      "TabBar"
+     ]
+    },
+    {
+     "id": "s5-admin-order-detail--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 2250
+     },
+     "boardTitle": "جزئیات سفارش — موبایل، تیره",
+     "reference": "pages/reference/s5-admin-order-detail--mobile-dark.png",
+     "designSource": "pages/source/stage5/OrderMobileDark.dc.html",
+     "renders": "pages/source/stage5/OrderMobile.dc.html",
+     "components": [
+      "Button",
+      "DeliveryRow",
+      "FulfillmentChip",
+      "Icon",
+      "IconButton",
+      "KeyValueList",
+      "OrderSummary",
+      "PaymentChip",
+      "ProgressSteps",
+      "TabBar"
+     ]
+    },
+    {
+     "id": "s5-admin-order-detail--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 1350
+     },
+     "boardTitle": "جزئیات سفارش — دسکتاپ، روشن",
+     "reference": "pages/reference/s5-admin-order-detail--desktop-light.png",
+     "designSource": "pages/source/stage5/OrderDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "DeliveryRow",
+      "FulfillmentChip",
+      "Icon",
+      "KeyValueList",
+      "OrderSummary",
+      "PanelSidebar",
+      "PaymentChip",
+      "ProgressSteps"
+     ]
+    },
+    {
+     "id": "s5-admin-order-detail--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 1350
+     },
+     "boardTitle": "جزئیات سفارش — دسکتاپ، تیره",
+     "reference": "pages/reference/s5-admin-order-detail--desktop-dark.png",
+     "designSource": "pages/source/stage5/OrderDesktopDark.dc.html",
+     "renders": "pages/source/stage5/OrderDesktop.dc.html",
+     "components": [
+      "Button",
+      "DeliveryRow",
+      "FulfillmentChip",
+      "Icon",
+      "KeyValueList",
+      "OrderSummary",
+      "PanelSidebar",
+      "PaymentChip",
+      "ProgressSteps"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5-admin-products",
+   "title": "بازی‌ها و بسته‌ها",
+   "stage": 5,
+   "requirements": [
+    "A03",
+    "A04"
+   ],
+   "routeSuggestion": "/admin/products",
+   "context": "panel",
+   "group": "فروشگاه و مشتریان",
+   "variants": [
+    {
+     "id": "s5-admin-products--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 1800
+     },
+     "boardTitle": "بازی‌ها و بسته‌ها — موبایل، روشن",
+     "reference": "pages/reference/s5-admin-products--mobile-light.png",
+     "designSource": "pages/source/stage5/ProductsMobile.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "Icon",
+      "IconButton",
+      "Select",
+      "Switch",
+      "TabBar"
+     ]
+    },
+    {
+     "id": "s5-admin-products--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 1800
+     },
+     "boardTitle": "بازی‌ها و بسته‌ها — موبایل، تیره",
+     "reference": "pages/reference/s5-admin-products--mobile-dark.png",
+     "designSource": "pages/source/stage5/ProductsMobileDark.dc.html",
+     "renders": "pages/source/stage5/ProductsMobile.dc.html",
+     "components": [
+      "Button",
+      "Icon",
+      "IconButton",
+      "Select",
+      "Switch",
+      "TabBar"
+     ]
+    },
+    {
+     "id": "s5-admin-products--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 1250
+     },
+     "boardTitle": "بازی‌ها و بسته‌ها — دسکتاپ، روشن",
+     "reference": "pages/reference/s5-admin-products--desktop-light.png",
+     "designSource": "pages/source/stage5/ProductsDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "FilterBar",
+      "Icon",
+      "IconButton",
+      "Notice",
+      "PanelSidebar",
+      "StatusChip",
+      "Switch"
+     ]
+    },
+    {
+     "id": "s5-admin-products--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 1250
+     },
+     "boardTitle": "بازی‌ها و بسته‌ها — دسکتاپ، تیره",
+     "reference": "pages/reference/s5-admin-products--desktop-dark.png",
+     "designSource": "pages/source/stage5/ProductsDesktopDark.dc.html",
+     "renders": "pages/source/stage5/ProductsDesktop.dc.html",
+     "components": [
+      "Button",
+      "FilterBar",
+      "Icon",
+      "IconButton",
+      "Notice",
+      "PanelSidebar",
+      "StatusChip",
+      "Switch"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5-admin-customers",
+   "title": "مشتریان",
+   "stage": 5,
+   "requirements": [
+    "A07"
+   ],
+   "routeSuggestion": "/admin/customers",
+   "context": "panel",
+   "group": "فروشگاه و مشتریان",
+   "variants": [
+    {
+     "id": "s5-admin-customers--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 1600
+     },
+     "boardTitle": "مشتریان — موبایل، روشن",
+     "reference": "pages/reference/s5-admin-customers--mobile-light.png",
+     "designSource": "pages/source/stage5/CustomersMobile.dc.html",
+     "renders": null,
+     "components": [
+      "BottomSheet",
+      "Button",
+      "FilterBar",
+      "IconButton",
+      "KeyValueList",
+      "TabBar",
+      "VerificationChip"
+     ]
+    },
+    {
+     "id": "s5-admin-customers--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 1600
+     },
+     "boardTitle": "مشتریان — موبایل، تیره",
+     "reference": "pages/reference/s5-admin-customers--mobile-dark.png",
+     "designSource": "pages/source/stage5/CustomersMobileDark.dc.html",
+     "renders": "pages/source/stage5/CustomersMobile.dc.html",
+     "components": [
+      "BottomSheet",
+      "Button",
+      "FilterBar",
+      "IconButton",
+      "KeyValueList",
+      "TabBar",
+      "VerificationChip"
+     ]
+    },
+    {
+     "id": "s5-admin-customers--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 1150
+     },
+     "boardTitle": "مشتریان — دسکتاپ، روشن",
+     "reference": "pages/reference/s5-admin-customers--desktop-light.png",
+     "designSource": "pages/source/stage5/CustomersDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "FilterBar",
+      "FulfillmentChip",
+      "KeyValueList",
+      "Pagination",
+      "PanelSidebar",
+      "VerificationChip"
+     ]
+    },
+    {
+     "id": "s5-admin-customers--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 1150
+     },
+     "boardTitle": "مشتریان — دسکتاپ، تیره",
+     "reference": "pages/reference/s5-admin-customers--desktop-dark.png",
+     "designSource": "pages/source/stage5/CustomersDesktopDark.dc.html",
+     "renders": "pages/source/stage5/CustomersDesktop.dc.html",
+     "components": [
+      "Button",
+      "FilterBar",
+      "FulfillmentChip",
+      "KeyValueList",
+      "Pagination",
+      "PanelSidebar",
+      "VerificationChip"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5-admin-verification",
+   "title": "بررسی احراز",
+   "stage": 5,
+   "requirements": [
+    "A08"
+   ],
+   "routeSuggestion": "/admin/verification",
+   "context": "panel",
+   "group": "فروشگاه و مشتریان",
+   "variants": [
+    {
+     "id": "s5-admin-verification--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 1700
+     },
+     "boardTitle": "بررسی احراز — موبایل، روشن",
+     "reference": "pages/reference/s5-admin-verification--mobile-light.png",
+     "designSource": "pages/source/stage5/VerifyMobile.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "Icon",
+      "IconButton",
+      "KeyValueList",
+      "Notice",
+      "Select",
+      "TabBar",
+      "TextField",
+      "VerificationChip"
+     ]
+    },
+    {
+     "id": "s5-admin-verification--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 1700
+     },
+     "boardTitle": "بررسی احراز — موبایل، تیره",
+     "reference": "pages/reference/s5-admin-verification--mobile-dark.png",
+     "designSource": "pages/source/stage5/VerifyMobileDark.dc.html",
+     "renders": "pages/source/stage5/VerifyMobile.dc.html",
+     "components": [
+      "Button",
+      "Icon",
+      "IconButton",
+      "KeyValueList",
+      "Notice",
+      "Select",
+      "TabBar",
+      "TextField",
+      "VerificationChip"
+     ]
+    },
+    {
+     "id": "s5-admin-verification--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 1150
+     },
+     "boardTitle": "بررسی احراز — دسکتاپ، روشن",
+     "reference": "pages/reference/s5-admin-verification--desktop-light.png",
+     "designSource": "pages/source/stage5/VerifyDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "Icon",
+      "KeyValueList",
+      "Notice",
+      "PanelSidebar",
+      "Select",
+      "StatusChip",
+      "Tabs",
+      "TextField",
+      "VerificationChip"
+     ]
+    },
+    {
+     "id": "s5-admin-verification--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 1150
+     },
+     "boardTitle": "بررسی احراز — دسکتاپ، تیره",
+     "reference": "pages/reference/s5-admin-verification--desktop-dark.png",
+     "designSource": "pages/source/stage5/VerifyDesktopDark.dc.html",
+     "renders": "pages/source/stage5/VerifyDesktop.dc.html",
+     "components": [
+      "Button",
+      "Icon",
+      "KeyValueList",
+      "Notice",
+      "PanelSidebar",
+      "Select",
+      "StatusChip",
+      "Tabs",
+      "TextField",
+      "VerificationChip"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5-admin-tickets",
+   "title": "تیکت‌ها",
+   "stage": 5,
+   "requirements": [
+    "A12"
+   ],
+   "routeSuggestion": "/admin/tickets",
+   "context": "panel",
+   "group": "پشتیبانی و محتوا",
+   "variants": [
+    {
+     "id": "s5-admin-tickets--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 1300
+     },
+     "boardTitle": "تیکت‌ها — موبایل، روشن",
+     "reference": "pages/reference/s5-admin-tickets--mobile-light.png",
+     "designSource": "pages/source/stage5/TicketsMobile.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "ChatBubble",
+      "IconButton",
+      "SegmentedControl",
+      "Select",
+      "StatusChip",
+      "TabBar",
+      "TextField"
+     ]
+    },
+    {
+     "id": "s5-admin-tickets--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 1300
+     },
+     "boardTitle": "تیکت‌ها — موبایل، تیره",
+     "reference": "pages/reference/s5-admin-tickets--mobile-dark.png",
+     "designSource": "pages/source/stage5/TicketsMobileDark.dc.html",
+     "renders": "pages/source/stage5/TicketsMobile.dc.html",
+     "components": [
+      "Button",
+      "ChatBubble",
+      "IconButton",
+      "SegmentedControl",
+      "Select",
+      "StatusChip",
+      "TabBar",
+      "TextField"
+     ]
+    },
+    {
+     "id": "s5-admin-tickets--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 1150
+     },
+     "boardTitle": "تیکت‌ها — دسکتاپ، روشن",
+     "reference": "pages/reference/s5-admin-tickets--desktop-light.png",
+     "designSource": "pages/source/stage5/TicketsDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "ChatBubble",
+      "FilterBar",
+      "FulfillmentChip",
+      "KeyValueList",
+      "PanelSidebar",
+      "SegmentedControl",
+      "Select",
+      "Tabs",
+      "TextField",
+      "TicketItem"
+     ]
+    },
+    {
+     "id": "s5-admin-tickets--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 1150
+     },
+     "boardTitle": "تیکت‌ها — دسکتاپ، تیره",
+     "reference": "pages/reference/s5-admin-tickets--desktop-dark.png",
+     "designSource": "pages/source/stage5/TicketsDesktopDark.dc.html",
+     "renders": "pages/source/stage5/TicketsDesktop.dc.html",
+     "components": [
+      "Button",
+      "ChatBubble",
+      "FilterBar",
+      "FulfillmentChip",
+      "KeyValueList",
+      "PanelSidebar",
+      "SegmentedControl",
+      "Select",
+      "Tabs",
+      "TextField",
+      "TicketItem"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5-admin-banners",
+   "title": "بنرها",
+   "stage": 5,
+   "requirements": [
+    "A13"
+   ],
+   "routeSuggestion": "/admin/content/banners",
+   "context": "panel",
+   "group": "پشتیبانی و محتوا",
+   "variants": [
+    {
+     "id": "s5-admin-banners--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 1700
+     },
+     "boardTitle": "بنرها — موبایل، روشن",
+     "reference": "pages/reference/s5-admin-banners--mobile-light.png",
+     "designSource": "pages/source/stage5/BannersMobile.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "Icon",
+      "IconButton",
+      "Notice",
+      "Select",
+      "StatusChip",
+      "Switch",
+      "TabBar",
+      "TextField"
+     ]
+    },
+    {
+     "id": "s5-admin-banners--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 1700
+     },
+     "boardTitle": "بنرها — موبایل، تیره",
+     "reference": "pages/reference/s5-admin-banners--mobile-dark.png",
+     "designSource": "pages/source/stage5/BannersMobileDark.dc.html",
+     "renders": "pages/source/stage5/BannersMobile.dc.html",
+     "components": [
+      "Button",
+      "Icon",
+      "IconButton",
+      "Notice",
+      "Select",
+      "StatusChip",
+      "Switch",
+      "TabBar",
+      "TextField"
+     ]
+    },
+    {
+     "id": "s5-admin-banners--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 1150
+     },
+     "boardTitle": "بنرها — دسکتاپ، روشن",
+     "reference": "pages/reference/s5-admin-banners--desktop-light.png",
+     "designSource": "pages/source/stage5/BannersDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "Icon",
+      "Notice",
+      "PanelSidebar",
+      "Select",
+      "StatusChip",
+      "Switch",
+      "TextField"
+     ]
+    },
+    {
+     "id": "s5-admin-banners--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 1150
+     },
+     "boardTitle": "بنرها — دسکتاپ، تیره",
+     "reference": "pages/reference/s5-admin-banners--desktop-dark.png",
+     "designSource": "pages/source/stage5/BannersDesktopDark.dc.html",
+     "renders": "pages/source/stage5/BannersDesktop.dc.html",
+     "components": [
+      "Button",
+      "Icon",
+      "Notice",
+      "PanelSidebar",
+      "Select",
+      "StatusChip",
+      "Switch",
+      "TextField"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5-admin-texts-sms",
+   "title": "متن‌ها و پیامک‌ها",
+   "stage": 5,
+   "requirements": [
+    "A13",
+    "A16"
+   ],
+   "routeSuggestion": "/admin/content/texts",
+   "context": "panel",
+   "group": "پشتیبانی و محتوا",
+   "variants": [
+    {
+     "id": "s5-admin-texts-sms--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 1950
+     },
+     "boardTitle": "متن‌ها و پیامک‌ها — موبایل، روشن",
+     "reference": "pages/reference/s5-admin-texts-sms--mobile-light.png",
+     "designSource": "pages/source/stage5/TextsMobile.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "IconButton",
+      "StatusChip",
+      "Switch",
+      "TabBar",
+      "Tabs",
+      "TextField"
+     ]
+    },
+    {
+     "id": "s5-admin-texts-sms--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 1950
+     },
+     "boardTitle": "متن‌ها و پیامک‌ها — موبایل، تیره",
+     "reference": "pages/reference/s5-admin-texts-sms--mobile-dark.png",
+     "designSource": "pages/source/stage5/TextsMobileDark.dc.html",
+     "renders": "pages/source/stage5/TextsMobile.dc.html",
+     "components": [
+      "Button",
+      "IconButton",
+      "StatusChip",
+      "Switch",
+      "TabBar",
+      "Tabs",
+      "TextField"
+     ]
+    },
+    {
+     "id": "s5-admin-texts-sms--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 1150
+     },
+     "boardTitle": "متن‌ها و پیامک‌ها — دسکتاپ، روشن",
+     "reference": "pages/reference/s5-admin-texts-sms--desktop-light.png",
+     "designSource": "pages/source/stage5/TextsDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "PanelSidebar",
+      "StatusChip",
+      "Switch",
+      "Tabs",
+      "TextField"
+     ]
+    },
+    {
+     "id": "s5-admin-texts-sms--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 1150
+     },
+     "boardTitle": "متن‌ها و پیامک‌ها — دسکتاپ، تیره",
+     "reference": "pages/reference/s5-admin-texts-sms--desktop-dark.png",
+     "designSource": "pages/source/stage5/TextsDesktopDark.dc.html",
+     "renders": "pages/source/stage5/TextsDesktop.dc.html",
+     "components": [
+      "Button",
+      "PanelSidebar",
+      "StatusChip",
+      "Switch",
+      "Tabs",
+      "TextField"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5-admin-limits-levels",
+   "title": "سقف‌ها و سطح احراز",
+   "stage": 5,
+   "requirements": [
+    "A09"
+   ],
+   "routeSuggestion": "/admin/settings/limits",
+   "context": "panel",
+   "group": "تنظیمات",
+   "variants": [
+    {
+     "id": "s5-admin-limits-levels--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 2100
+     },
+     "boardTitle": "سقف‌ها و سطح احراز — موبایل، روشن",
+     "reference": "pages/reference/s5-admin-limits-levels--mobile-light.png",
+     "designSource": "pages/source/stage5/LimitsMobile.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "Checkbox",
+      "IconButton",
+      "Notice",
+      "RadioGroup",
+      "SegmentedControl",
+      "Select",
+      "Switch",
+      "TabBar",
+      "TextField"
+     ]
+    },
+    {
+     "id": "s5-admin-limits-levels--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 2100
+     },
+     "boardTitle": "سقف‌ها و سطح احراز — موبایل، تیره",
+     "reference": "pages/reference/s5-admin-limits-levels--mobile-dark.png",
+     "designSource": "pages/source/stage5/LimitsMobileDark.dc.html",
+     "renders": "pages/source/stage5/LimitsMobile.dc.html",
+     "components": [
+      "Button",
+      "Checkbox",
+      "IconButton",
+      "Notice",
+      "RadioGroup",
+      "SegmentedControl",
+      "Select",
+      "Switch",
+      "TabBar",
+      "TextField"
+     ]
+    },
+    {
+     "id": "s5-admin-limits-levels--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 1650
+     },
+     "boardTitle": "سقف‌ها و سطح احراز — دسکتاپ، روشن",
+     "reference": "pages/reference/s5-admin-limits-levels--desktop-light.png",
+     "designSource": "pages/source/stage5/LimitsDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "Checkbox",
+      "Icon",
+      "Notice",
+      "PanelSidebar",
+      "RadioGroup",
+      "Select",
+      "Switch",
+      "TextField",
+      "VerificationChip"
+     ]
+    },
+    {
+     "id": "s5-admin-limits-levels--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 1650
+     },
+     "boardTitle": "سقف‌ها و سطح احراز — دسکتاپ، تیره",
+     "reference": "pages/reference/s5-admin-limits-levels--desktop-dark.png",
+     "designSource": "pages/source/stage5/LimitsDesktopDark.dc.html",
+     "renders": "pages/source/stage5/LimitsDesktop.dc.html",
+     "components": [
+      "Button",
+      "Checkbox",
+      "Icon",
+      "Notice",
+      "PanelSidebar",
+      "RadioGroup",
+      "Select",
+      "Switch",
+      "TextField",
+      "VerificationChip"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5-admin-staff",
+   "title": "همکاران و دسترسی",
+   "stage": 5,
+   "requirements": [
+    "A15"
+   ],
+   "routeSuggestion": "/admin/settings/staff",
+   "context": "panel",
+   "group": "تنظیمات",
+   "variants": [
+    {
+     "id": "s5-admin-staff--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 1500
+     },
+     "boardTitle": "همکاران و دسترسی — موبایل، روشن",
+     "reference": "pages/reference/s5-admin-staff--mobile-light.png",
+     "designSource": "pages/source/stage5/StaffMobile.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "Checkbox",
+      "IconButton",
+      "Select",
+      "StatusChip",
+      "TabBar"
+     ]
+    },
+    {
+     "id": "s5-admin-staff--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 1500
+     },
+     "boardTitle": "همکاران و دسترسی — موبایل، تیره",
+     "reference": "pages/reference/s5-admin-staff--mobile-dark.png",
+     "designSource": "pages/source/stage5/StaffMobileDark.dc.html",
+     "renders": "pages/source/stage5/StaffMobile.dc.html",
+     "components": [
+      "Button",
+      "Checkbox",
+      "IconButton",
+      "Select",
+      "StatusChip",
+      "TabBar"
+     ]
+    },
+    {
+     "id": "s5-admin-staff--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 1250
+     },
+     "boardTitle": "همکاران و دسترسی — دسکتاپ، روشن",
+     "reference": "pages/reference/s5-admin-staff--desktop-light.png",
+     "designSource": "pages/source/stage5/StaffDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "Checkbox",
+      "IconButton",
+      "PanelSidebar",
+      "Select",
+      "StatusChip"
+     ]
+    },
+    {
+     "id": "s5-admin-staff--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 1250
+     },
+     "boardTitle": "همکاران و دسترسی — دسکتاپ، تیره",
+     "reference": "pages/reference/s5-admin-staff--desktop-dark.png",
+     "designSource": "pages/source/stage5/StaffDesktopDark.dc.html",
+     "renders": "pages/source/stage5/StaffDesktop.dc.html",
+     "components": [
+      "Button",
+      "Checkbox",
+      "IconButton",
+      "PanelSidebar",
+      "Select",
+      "StatusChip"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5-admin-rates",
+   "title": "نرخ و سود",
+   "stage": 5,
+   "requirements": [
+    "A05"
+   ],
+   "routeSuggestion": "/admin/rates",
+   "context": "panel",
+   "group": "فروشگاه و مشتریان",
+   "variants": [
+    {
+     "id": "s5-admin-rates--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 1500
+     },
+     "boardTitle": "نرخ و سود — موبایل، روشن",
+     "reference": "pages/reference/s5-admin-rates--mobile-light.png",
+     "designSource": "pages/source/stage5/RatesMobile.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "Icon",
+      "IconButton",
+      "KeyValueList",
+      "Select",
+      "StatusChip",
+      "Switch",
+      "TabBar"
+     ]
+    },
+    {
+     "id": "s5-admin-rates--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 1500
+     },
+     "boardTitle": "نرخ و سود — موبایل، تیره",
+     "reference": "pages/reference/s5-admin-rates--mobile-dark.png",
+     "designSource": "pages/source/stage5/RatesMobileDark.dc.html",
+     "renders": "pages/source/stage5/RatesMobile.dc.html",
+     "components": [
+      "Button",
+      "Icon",
+      "IconButton",
+      "KeyValueList",
+      "Select",
+      "StatusChip",
+      "Switch",
+      "TabBar"
+     ]
+    },
+    {
+     "id": "s5-admin-rates--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 1250
+     },
+     "boardTitle": "نرخ و سود — دسکتاپ، روشن",
+     "reference": "pages/reference/s5-admin-rates--desktop-light.png",
+     "designSource": "pages/source/stage5/RatesDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "Icon",
+      "KeyValueList",
+      "PanelSidebar",
+      "Select",
+      "StatusChip",
+      "Switch"
+     ]
+    },
+    {
+     "id": "s5-admin-rates--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 1250
+     },
+     "boardTitle": "نرخ و سود — دسکتاپ، تیره",
+     "reference": "pages/reference/s5-admin-rates--desktop-dark.png",
+     "designSource": "pages/source/stage5/RatesDesktopDark.dc.html",
+     "renders": "pages/source/stage5/RatesDesktop.dc.html",
+     "components": [
+      "Button",
+      "Icon",
+      "KeyValueList",
+      "PanelSidebar",
+      "Select",
+      "StatusChip",
+      "Switch"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5-admin-discounts",
+   "title": "تخفیف‌ها",
+   "stage": 5,
+   "requirements": [
+    "A06"
+   ],
+   "routeSuggestion": "/admin/discounts",
+   "context": "panel",
+   "group": "فروشگاه و مشتریان",
+   "variants": [
+    {
+     "id": "s5-admin-discounts--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 1300
+     },
+     "boardTitle": "تخفیف‌ها — موبایل، روشن",
+     "reference": "pages/reference/s5-admin-discounts--mobile-light.png",
+     "designSource": "pages/source/stage5/DiscountsMobile.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "FilterBar",
+      "IconButton",
+      "StatusChip",
+      "TabBar",
+      "Tabs"
+     ]
+    },
+    {
+     "id": "s5-admin-discounts--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 1300
+     },
+     "boardTitle": "تخفیف‌ها — موبایل، تیره",
+     "reference": "pages/reference/s5-admin-discounts--mobile-dark.png",
+     "designSource": "pages/source/stage5/DiscountsMobileDark.dc.html",
+     "renders": "pages/source/stage5/DiscountsMobile.dc.html",
+     "components": [
+      "Button",
+      "FilterBar",
+      "IconButton",
+      "StatusChip",
+      "TabBar",
+      "Tabs"
+     ]
+    },
+    {
+     "id": "s5-admin-discounts--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 1150
+     },
+     "boardTitle": "تخفیف‌ها — دسکتاپ، روشن",
+     "reference": "pages/reference/s5-admin-discounts--desktop-light.png",
+     "designSource": "pages/source/stage5/DiscountsDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "Checkbox",
+      "FilterBar",
+      "PanelSidebar",
+      "SegmentedControl",
+      "Select",
+      "StatusChip",
+      "Switch",
+      "Tabs",
+      "TextField"
+     ]
+    },
+    {
+     "id": "s5-admin-discounts--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 1150
+     },
+     "boardTitle": "تخفیف‌ها — دسکتاپ، تیره",
+     "reference": "pages/reference/s5-admin-discounts--desktop-dark.png",
+     "designSource": "pages/source/stage5/DiscountsDesktopDark.dc.html",
+     "renders": "pages/source/stage5/DiscountsDesktop.dc.html",
+     "components": [
+      "Button",
+      "Checkbox",
+      "FilterBar",
+      "PanelSidebar",
+      "SegmentedControl",
+      "Select",
+      "StatusChip",
+      "Switch",
+      "Tabs",
+      "TextField"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5-admin-wallet",
+   "title": "کیف پول و تراکنش‌ها",
+   "stage": 5,
+   "requirements": [
+    "A11"
+   ],
+   "routeSuggestion": "/admin/wallet",
+   "context": "panel",
+   "group": "فروشگاه و مشتریان",
+   "variants": [
+    {
+     "id": "s5-admin-wallet--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 1500
+     },
+     "boardTitle": "کیف پول و تراکنش‌ها — موبایل، روشن",
+     "reference": "pages/reference/s5-admin-wallet--mobile-light.png",
+     "designSource": "pages/source/stage5/WalletMobile.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "IconButton",
+      "StatCard",
+      "StatusChip",
+      "TabBar",
+      "Tabs"
+     ]
+    },
+    {
+     "id": "s5-admin-wallet--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 1500
+     },
+     "boardTitle": "کیف پول و تراکنش‌ها — موبایل، تیره",
+     "reference": "pages/reference/s5-admin-wallet--mobile-dark.png",
+     "designSource": "pages/source/stage5/WalletMobileDark.dc.html",
+     "renders": "pages/source/stage5/WalletMobile.dc.html",
+     "components": [
+      "Button",
+      "IconButton",
+      "StatCard",
+      "StatusChip",
+      "TabBar",
+      "Tabs"
+     ]
+    },
+    {
+     "id": "s5-admin-wallet--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 1200
+     },
+     "boardTitle": "کیف پول و تراکنش‌ها — دسکتاپ، روشن",
+     "reference": "pages/reference/s5-admin-wallet--desktop-light.png",
+     "designSource": "pages/source/stage5/WalletDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "FilterBar",
+      "Pagination",
+      "PanelSidebar",
+      "SegmentedControl",
+      "StatCard",
+      "StatusChip",
+      "Tabs",
+      "TextField"
+     ]
+    },
+    {
+     "id": "s5-admin-wallet--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 1200
+     },
+     "boardTitle": "کیف پول و تراکنش‌ها — دسکتاپ، تیره",
+     "reference": "pages/reference/s5-admin-wallet--desktop-dark.png",
+     "designSource": "pages/source/stage5/WalletDesktopDark.dc.html",
+     "renders": "pages/source/stage5/WalletDesktop.dc.html",
+     "components": [
+      "Button",
+      "FilterBar",
+      "Pagination",
+      "PanelSidebar",
+      "SegmentedControl",
+      "StatCard",
+      "StatusChip",
+      "Tabs",
+      "TextField"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5-admin-no-access",
+   "title": "بدون دسترسی (همکار)",
+   "stage": 5,
+   "requirements": [
+    "A15"
+   ],
+   "routeSuggestion": "/admin/(any page without permission)",
+   "context": "panel",
+   "group": "تنظیمات",
+   "variants": [
+    {
+     "id": "s5-admin-no-access--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 844
+     },
+     "boardTitle": "بدون دسترسی (همکار) — موبایل، روشن",
+     "reference": "pages/reference/s5-admin-no-access--mobile-light.png",
+     "designSource": "pages/source/stage5/NoAccessMobile.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "EmptyState",
+      "IconButton",
+      "TabBar"
+     ]
+    },
+    {
+     "id": "s5-admin-no-access--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 844
+     },
+     "boardTitle": "بدون دسترسی (همکار) — موبایل، تیره",
+     "reference": "pages/reference/s5-admin-no-access--mobile-dark.png",
+     "designSource": "pages/source/stage5/NoAccessMobileDark.dc.html",
+     "renders": "pages/source/stage5/NoAccessMobile.dc.html",
+     "components": [
+      "Button",
+      "EmptyState",
+      "IconButton",
+      "TabBar"
+     ]
+    },
+    {
+     "id": "s5-admin-no-access--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 900
+     },
+     "boardTitle": "بدون دسترسی (همکار) — دسکتاپ، روشن",
+     "reference": "pages/reference/s5-admin-no-access--desktop-light.png",
+     "designSource": "pages/source/stage5/NoAccessDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "EmptyState",
+      "PanelSidebar"
+     ]
+    },
+    {
+     "id": "s5-admin-no-access--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 900
+     },
+     "boardTitle": "بدون دسترسی (همکار) — دسکتاپ، تیره",
+     "reference": "pages/reference/s5-admin-no-access--desktop-dark.png",
+     "designSource": "pages/source/stage5/NoAccessDesktopDark.dc.html",
+     "renders": "pages/source/stage5/NoAccessDesktop.dc.html",
+     "components": [
+      "Button",
+      "EmptyState",
+      "PanelSidebar"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5-admin-legacy-import",
+   "title": "ورود پروفایل‌های قدیمی",
+   "stage": 5,
+   "requirements": [
+    "A10"
+   ],
+   "routeSuggestion": "/admin/customers/import",
+   "context": "panel",
+   "group": "فروشگاه و مشتریان",
+   "variants": [
+    {
+     "id": "s5-admin-legacy-import--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 1700
+     },
+     "boardTitle": "ورود پروفایل‌های قدیمی — موبایل، روشن",
+     "reference": "pages/reference/s5-admin-legacy-import--mobile-light.png",
+     "designSource": "pages/source/stage5/LegacyMobile.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "Checkbox",
+      "Icon",
+      "IconButton",
+      "Notice",
+      "ProgressSteps",
+      "Select",
+      "StatusChip",
+      "TabBar"
+     ]
+    },
+    {
+     "id": "s5-admin-legacy-import--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 1700
+     },
+     "boardTitle": "ورود پروفایل‌های قدیمی — موبایل، تیره",
+     "reference": "pages/reference/s5-admin-legacy-import--mobile-dark.png",
+     "designSource": "pages/source/stage5/LegacyMobileDark.dc.html",
+     "renders": "pages/source/stage5/LegacyMobile.dc.html",
+     "components": [
+      "Button",
+      "Checkbox",
+      "Icon",
+      "IconButton",
+      "Notice",
+      "ProgressSteps",
+      "Select",
+      "StatusChip",
+      "TabBar"
+     ]
+    },
+    {
+     "id": "s5-admin-legacy-import--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 1550
+     },
+     "boardTitle": "ورود پروفایل‌های قدیمی — دسکتاپ، روشن",
+     "reference": "pages/reference/s5-admin-legacy-import--desktop-light.png",
+     "designSource": "pages/source/stage5/LegacyDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "Checkbox",
+      "Icon",
+      "Notice",
+      "Pagination",
+      "PanelSidebar",
+      "ProgressSteps",
+      "Select",
+      "StatusChip",
+      "Tabs",
+      "TextField"
+     ]
+    },
+    {
+     "id": "s5-admin-legacy-import--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 1550
+     },
+     "boardTitle": "ورود پروفایل‌های قدیمی — دسکتاپ، تیره",
+     "reference": "pages/reference/s5-admin-legacy-import--desktop-dark.png",
+     "designSource": "pages/source/stage5/LegacyDesktopDark.dc.html",
+     "renders": "pages/source/stage5/LegacyDesktop.dc.html",
+     "components": [
+      "Button",
+      "Checkbox",
+      "Icon",
+      "Notice",
+      "Pagination",
+      "PanelSidebar",
+      "ProgressSteps",
+      "Select",
+      "StatusChip",
+      "Tabs",
+      "TextField"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5-admin-blog-editor",
+   "title": "ویرایش مقاله",
+   "stage": 5,
+   "requirements": [
+    "A14"
+   ],
+   "routeSuggestion": "/admin/content/blog/:articleSlug",
+   "context": "panel",
+   "group": "پشتیبانی و محتوا",
+   "variants": [
+    {
+     "id": "s5-admin-blog-editor--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 1700
+     },
+     "boardTitle": "ویرایش مقاله — موبایل، روشن",
+     "reference": "pages/reference/s5-admin-blog-editor--mobile-light.png",
+     "designSource": "pages/source/stage5/BlogMobile.dc.html",
+     "renders": null,
+     "components": [
+      "Breadcrumb",
+      "Button",
+      "IconButton",
+      "Select",
+      "StatusChip",
+      "TabBar",
+      "Tabs",
+      "TextField"
+     ]
+    },
+    {
+     "id": "s5-admin-blog-editor--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 1700
+     },
+     "boardTitle": "ویرایش مقاله — موبایل، تیره",
+     "reference": "pages/reference/s5-admin-blog-editor--mobile-dark.png",
+     "designSource": "pages/source/stage5/BlogMobileDark.dc.html",
+     "renders": "pages/source/stage5/BlogMobile.dc.html",
+     "components": [
+      "Breadcrumb",
+      "Button",
+      "IconButton",
+      "Select",
+      "StatusChip",
+      "TabBar",
+      "Tabs",
+      "TextField"
+     ]
+    },
+    {
+     "id": "s5-admin-blog-editor--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 1450
+     },
+     "boardTitle": "ویرایش مقاله — دسکتاپ، روشن",
+     "reference": "pages/reference/s5-admin-blog-editor--desktop-light.png",
+     "designSource": "pages/source/stage5/BlogDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Breadcrumb",
+      "Button",
+      "Checkbox",
+      "Icon",
+      "PanelSidebar",
+      "Select",
+      "StatusChip",
+      "TextField"
+     ]
+    },
+    {
+     "id": "s5-admin-blog-editor--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 1450
+     },
+     "boardTitle": "ویرایش مقاله — دسکتاپ، تیره",
+     "reference": "pages/reference/s5-admin-blog-editor--desktop-dark.png",
+     "designSource": "pages/source/stage5/BlogDesktopDark.dc.html",
+     "renders": "pages/source/stage5/BlogDesktop.dc.html",
+     "components": [
+      "Breadcrumb",
+      "Button",
+      "Checkbox",
+      "Icon",
+      "PanelSidebar",
+      "Select",
+      "StatusChip",
+      "TextField"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5-admin-modules",
+   "title": "ماژول‌ها",
+   "stage": 5,
+   "requirements": [
+    "A16"
+   ],
+   "routeSuggestion": "/admin/settings/modules",
+   "context": "panel",
+   "group": "تنظیمات",
+   "variants": [
+    {
+     "id": "s5-admin-modules--mobile-light",
+     "breakpoint": "mobile",
+     "theme": "light",
+     "viewport": {
+      "width": 390,
+      "height": 1100
+     },
+     "boardTitle": "ماژول‌ها — موبایل، روشن",
+     "reference": "pages/reference/s5-admin-modules--mobile-light.png",
+     "designSource": "pages/source/stage5/ModulesMobile.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "Icon",
+      "IconButton",
+      "Notice",
+      "StatusChip",
+      "Switch",
+      "TabBar"
+     ]
+    },
+    {
+     "id": "s5-admin-modules--mobile-dark",
+     "breakpoint": "mobile",
+     "theme": "dark",
+     "viewport": {
+      "width": 390,
+      "height": 1100
+     },
+     "boardTitle": "ماژول‌ها — موبایل، تیره",
+     "reference": "pages/reference/s5-admin-modules--mobile-dark.png",
+     "designSource": "pages/source/stage5/ModulesMobileDark.dc.html",
+     "renders": "pages/source/stage5/ModulesMobile.dc.html",
+     "components": [
+      "Button",
+      "Icon",
+      "IconButton",
+      "Notice",
+      "StatusChip",
+      "Switch",
+      "TabBar"
+     ]
+    },
+    {
+     "id": "s5-admin-modules--desktop-light",
+     "breakpoint": "desktop",
+     "theme": "light",
+     "viewport": {
+      "width": 1440,
+      "height": 1150
+     },
+     "boardTitle": "ماژول‌ها — دسکتاپ، روشن",
+     "reference": "pages/reference/s5-admin-modules--desktop-light.png",
+     "designSource": "pages/source/stage5/ModulesDesktop.dc.html",
+     "renders": null,
+     "components": [
+      "Button",
+      "Icon",
+      "KeyValueList",
+      "Notice",
+      "PanelSidebar",
+      "StatusChip",
+      "Switch"
+     ]
+    },
+    {
+     "id": "s5-admin-modules--desktop-dark",
+     "breakpoint": "desktop",
+     "theme": "dark",
+     "viewport": {
+      "width": 1440,
+      "height": 1150
+     },
+     "boardTitle": "ماژول‌ها — دسکتاپ، تیره",
+     "reference": "pages/reference/s5-admin-modules--desktop-dark.png",
+     "designSource": "pages/source/stage5/ModulesDesktopDark.dc.html",
+     "renders": "pages/source/stage5/ModulesDesktop.dc.html",
+     "components": [
+      "Button",
+      "Icon",
+      "KeyValueList",
+      "Notice",
+      "PanelSidebar",
+      "StatusChip",
+      "Switch"
+     ]
+    }
+   ]
+  }
+ ]
+}

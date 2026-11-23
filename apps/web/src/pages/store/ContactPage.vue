@@ -1,0 +1,263 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import ScreenPending from '@/components/ScreenPending.vue'
+import { Button, KeyValueList, Select, TextField } from '@/ds'
+import { useScreenData } from '@/fixtures'
+import { asset } from '@/lib/assets'
+import { useShell } from '@/lib/shell'
+import { isDesktop } from '@/lib/viewport'
+
+const fx = useScreenData<typeof import('@/fixtures/screens/s4-contact').default>('s4-contact')
+
+useShell(() => ({ nav: 'تماس با ما', tab: false, footer: 'both', cartCount: fx.value?.cartCount ?? null }))
+
+const name = ref('')
+const contact = ref('')
+const subject = ref('')
+const message = ref('')
+const tried = ref(false)
+const sending = ref(false)
+
+// The boards draw no error state: this wording is a placeholder until the design gives one.
+const requiredError = 'این بخش را پر کنید'
+const err = (v: string) => (tried.value && !v.trim() ? requiredError : undefined)
+
+function send() {
+  tried.value = true
+  if (!contact.value.trim() || !message.value.trim()) return
+  // API: POST contact message { name, contact, subject, message }; the sent / failed states come with it.
+  sending.value = true
+}
+
+function startChat() {
+  // API: open the guest/member online chat (provider not chosen yet).
+}
+</script>
+
+<template>
+  <main v-if="fx" class="contact">
+    <div class="contact__title">
+      <h1>تماس با ما</h1>
+      <p>سؤال یا مشکلی دارید؟ سریع‌ترین راه، گفت‌وگوی آنلاین است.</p>
+    </div>
+
+    <div class="contact__cols">
+      <div class="contact__side">
+        <section class="contact__chat" aria-label="گفت‌وگوی آنلاین">
+          <img class="contact__chat-icon" :src="asset('Icons/icon-support.png')" alt="" />
+          <div class="contact__chat-text">
+            <b>گفت‌وگوی آنلاین</b>
+            <span>{{ isDesktop ? 'برای مهمان و عضو، بدون نیاز به ورود.' : 'برای مهمان و عضو، بدون نیاز به ورود' }}</span>
+          </div>
+          <Button variant="secondary" icon="chat" @click="startChat">{{ isDesktop ? 'شروع گفت‌وگو' : 'شروع' }}</Button>
+        </section>
+
+        <section class="contact__card contact__info" aria-label="اطلاعات تماس">
+          <KeyValueList :items="fx.info" />
+          <p class="contact__note">برای پیگیری یک سفارش، از «پشتیبانی» در پنل خودتان تیکت بزنید تا شماره سفارش همراهش برود.</p>
+        </section>
+      </div>
+
+      <section class="contact__card contact__form" aria-labelledby="contact-form-title">
+        <h2 id="contact-form-title">فرم پیام</h2>
+        <form novalidate @submit.prevent>
+          <div class="contact__pair">
+            <TextField v-model:value="name" label="نام" placeholder="نام شما" :input-props="{ name: 'name', autocomplete: 'name' }" />
+            <TextField v-model:value="contact" label="موبایل یا ایمیل" placeholder="برای پاسخ" dir="ltr" required :error="err(contact)" :input-props="{ name: 'contact' }" />
+          </div>
+          <Select v-model:value="subject" label="موضوع" placeholder="انتخاب کنید" :options="fx.subjects" />
+          <TextField v-model:value="message" label="پیام" placeholder="پیامتان را بنویسید" multiline :rows="isDesktop ? 5 : 4" required :error="err(message)" :input-props="{ name: 'message' }" />
+          <div class="contact__submit">
+            <span v-if="isDesktop" class="contact__note">شماره، ساعت پاسخ‌گویی و متن این صفحه از پنل مدیر تنظیم می‌شوند. مقادیر فعلی نمونه‌اند.</span>
+            <Button variant="primary" size="lg" icon="send" :block="!isDesktop" :loading="sending" @click="send">ارسال پیام</Button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <p v-if="!isDesktop" class="contact__note contact__note--center">شماره، ساعت پاسخ‌گویی و متن این صفحه از پنل مدیر تنظیم می‌شوند. مقادیر فعلی نمونه‌اند.</p>
+  </main>
+  <ScreenPending v-else />
+</template>
+
+<style scoped>
+.contact {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: var(--space-4) var(--space-4) var(--space-8);
+}
+.contact__title {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+h1 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 36px;
+  font-weight: 900;
+}
+.contact__title p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 22px;
+  color: var(--fg-2);
+}
+.contact__cols,
+.contact__side {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+.contact__chat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1.5px solid var(--brand);
+  border-radius: 20px;
+}
+.contact__chat-icon {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  flex: none;
+}
+.contact__chat-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex-grow: 1;
+  min-width: 0;
+}
+.contact__chat-text b {
+  font-size: 15px;
+  line-height: 24px;
+  font-weight: 800;
+}
+.contact__chat-text span {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--fg-3);
+}
+.contact__card {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  min-width: 0;
+}
+.contact__info {
+  gap: 10px;
+}
+.contact__form,
+.contact__form form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+h2 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 800;
+}
+.contact__pair {
+  display: contents;
+}
+.contact__note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--fg-3);
+}
+.contact__note--center {
+  text-align: center;
+}
+
+@media (min-width: 1200px) {
+  .contact {
+    width: 100%;
+    max-width: 1200px;
+    box-sizing: border-box;
+    margin: 0 auto;
+    padding: var(--space-8) var(--space-8) 64px;
+    gap: 24px;
+  }
+  h1 {
+    font-size: 28px;
+    line-height: 42px;
+  }
+  .contact__title p {
+    font-size: 14px;
+    line-height: 24px;
+  }
+  .contact__cols {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 24px;
+    align-items: flex-start;
+  }
+  .contact__side {
+    flex: 1 1 340px;
+    gap: 16px;
+  }
+  .contact__chat {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 24px;
+    border-radius: 24px;
+  }
+  .contact__chat-icon {
+    width: 72px;
+    height: 72px;
+  }
+  .contact__chat-text {
+    display: contents;
+  }
+  .contact__chat-text b {
+    font-size: 17px;
+    line-height: 26px;
+  }
+  .contact__chat-text span {
+    font-size: 13px;
+    line-height: 22px;
+    color: var(--fg-2);
+  }
+  .contact__card {
+    padding: 24px;
+    border-radius: 24px;
+  }
+  .contact__form {
+    flex: 999 1 560px;
+    padding: 28px;
+  }
+  .contact__form,
+  .contact__form form {
+    gap: 16px;
+  }
+  h2 {
+    font-size: 20px;
+    line-height: 30px;
+  }
+  .contact__pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+  .contact__submit {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+}
+</style>

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>بلاگ — دسکتاپ</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="display: flex; flex-direction: column; min-height: 1500px; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<x-import component-from-global-scope="Bixy.SiteHeader" layout="desktop" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg" cart-count="{{zero}}" links="{{links}}" active="بلاگ"></x-import>
+<main style="width: 100%; max-width: 1200px; box-sizing: border-box; margin: 0 auto; padding: 32px 32px 64px; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="font-size: 28px; line-height: 42px; font-weight: 900">بلاگ بیکسی‌شاپ</h1>
+<p style="font-size: 14px; line-height: 24px; color: var(--fg-2)">راهنمای خرید، احراز و پرداخت، و ترفندهای بازی.</p>
+</div>
+<x-import component-from-global-scope="Bixy.Tabs" variant="pill" items="{{cats}}" active="{{zero}}"></x-import>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start">
+<x-import component-from-global-scope="Bixy.ArticleCard" image="../../../design-system/assets/Articles/article-offer-wide.png" title="آی‌دی پابجی را از کجا پیدا کنیم؟" excerpt="آی‌دی عددی بازی را از پروفایل داخل بازی کپی کنید؛ نام کاربری کافی نیست." date="۲۰ مهر" read-time="۳ دقیقه"></x-import>
+<x-import component-from-global-scope="Bixy.ArticleCard" image="../../../design-system/assets/Articles/article-topup-wide.png" title="فرق رویال پس و یوسی" excerpt="کدام برای خرید ماهانه به‌صرفه‌تر است؟" date="۱۸ مهر" read-time="۴ دقیقه"></x-import>
+<x-import component-from-global-scope="Bixy.ArticleCard" image="../../../design-system/assets/Articles/article-giftcards-wide.png" title="گیفت‌کارت مناسب منطقه اکانت" excerpt="منطقه کارت باید با منطقه اکانت یکی باشد." date="۱۲ مهر" read-time="۲ دقیقه"></x-import>
+<x-import component-from-global-scope="Bixy.ArticleCard" image="../../../design-system/assets/Articles/article-offer-wide.png" title="چرا برای بعضی خریدها احراز لازم است؟" excerpt="سقف یک خرید و سقف مجموع حساب به زبان ساده." date="۸ مهر" read-time="۳ دقیقه"></x-import>
+<x-import component-from-global-scope="Bixy.ArticleCard" image="../../../design-system/assets/Articles/article-topup-wide.png" title="پرداخت ترکیبی با کیف پول و درگاه" excerpt="چطور بخشی از مبلغ را از کیف پول بدهید." date="۲ مهر" read-time="۲ دقیقه"></x-import>
+<x-import component-from-global-scope="Bixy.ArticleCard" image="../../../design-system/assets/Articles/article-giftcards-wide.png" title="خرید برای چند اکانت در یک سبد" excerpt="هر بسته برای هر اکانت یک ردیف جداست." date="۲۸ شهریور" read-time="۳ دقیقه"></x-import>
+</div>
+<div style="display: flex; justify-content: center">
+<x-import component-from-global-scope="Bixy.Pagination" page="{{one}}" pages="{{six}}"></x-import>
+</div>
+</main>
+<div style="flex-grow: 1"></div>
+<x-import component-from-global-scope="Bixy.SiteFooter" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg"></x-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, six: 6,
+links: ['خانه', 'بازی‌ها', 'گیفت‌کارت', 'بلاگ', 'تماس با ما'],
+cats: ['همه', 'راهنمای خرید', 'احراز و پرداخت', 'ترفند بازی']
+};
+}
+}
+</script>
+</body>
+</html>

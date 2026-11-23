@@ -1,0 +1,9 @@
+[
+ {
+  "variant": "s4-home--desktop-dark",
+  "check": "visual",
+  "reason": "Live banner carousel position differs; designer accepted",
+  "approvedBy": "<designer name>",
+  "date": "YYYY-MM-DD"
+ }
+]

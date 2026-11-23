@@ -1,0 +1,76 @@
+<script setup lang="ts">
+// s5-admin-no-access (A15): shown by AdminLayout in place of a page the signed-in colleague has no permission for.
+import { computed, ref } from 'vue'
+import { useRoute } from 'vue-router'
+import { Button, EmptyState } from '@/ds'
+import ScreenPending from '@/components/ScreenPending.vue'
+import { useScreenData } from '@/fixtures'
+import { asset } from '@/lib/assets'
+import { staff } from '@/lib/session'
+import { isDesktop } from '@/lib/viewport'
+
+const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-no-access').default>('s5-admin-no-access')
+const route = useRoute()
+
+// Label of the blocked page by route path (same labels as the admin navigation); longest prefix wins.
+const pageLabels: [string, string][] = [
+  ['/admin/settings/modules', 'ماژول‌ها'],
+  ['/admin/settings/limits', 'سقف‌ها و سطح احراز'],
+  ['/admin/settings/staff', 'همکاران و دسترسی'],
+  ['/admin/customers/import', 'ورود پروفایل‌های قدیمی'],
+  ['/admin/content/banners', 'بنرها'],
+  ['/admin/content/texts', 'متن‌ها و پیامک‌ها'],
+  ['/admin/content/blog', 'بلاگ'],
+  ['/admin/verification', 'بررسی احراز'],
+  ['/admin/customers', 'مشتریان'],
+  ['/admin/discounts', 'تخفیف‌ها'],
+  ['/admin/products', 'بازی‌ها و بسته‌ها'],
+  ['/admin/tickets', 'تیکت‌ها'],
+  ['/admin/wallet', 'کیف پول و تراکنش‌ها'],
+  ['/admin/orders', 'سفارش‌ها'],
+  ['/admin/rates', 'نرخ و سود'],
+  ['/admin/queue', 'صف مشترک'],
+  ['/admin', 'داشبورد'],
+]
+const page = computed(() => pageLabels.find(([p]) => route.path === p || route.path.startsWith(p + '/'))?.[1] ?? 'این صفحه')
+const role = computed(() => staff?.roleShort ?? fx.value?.roleShort)
+
+const requesting = ref(false)
+function requestAccess() {
+  // API: POST access request for this page to the store manager (sent with the colleague's name and time)
+  requesting.value = true
+}
+</script>
+
+<template>
+  <main v-if="fx" class="adm-page">
+    <h1 class="bx-sr">بدون دسترسی</h1>
+    <div class="na">
+      <div class="na__state">
+        <EmptyState
+          :size="isDesktop ? 'lg' : 'md'"
+          :image="asset(fx.image)"
+          :title="`به «${page}» دسترسی ندارید`"
+          :description="`نقش شما «${role}» است. دسترسی هر نقش را مدیر فروشگاه ${isDesktop ? 'در «همکاران و دسترسی» ' : ''}تعیین می‌کند.`"
+        />
+      </div>
+      <div class="na__actions">
+        <Button variant="secondary" :size="isDesktop ? 'md' : 'lg'" :block="!isDesktop" icon="layers" to="/admin/queue">رفتن به صف مشترک</Button>
+        <Button variant="ghost" :block="!isDesktop" icon="send" :loading="requesting" @click="requestAccess">درخواست دسترسی از مدیر</Button>
+      </div>
+      <span v-if="isDesktop" class="na__note">درخواست شما با نام و زمان برای مدیر فرستاده می‌شود.</span>
+    </div>
+  </main>
+  <ScreenPending v-else />
+</template>
+
+<style scoped>
+.na { display: flex; flex-direction: column; justify-content: center; gap: var(--space-4); min-height: 620px; }
+.na__actions { display: contents; }
+.na__note { font-size: 12px; color: var(--fg-3); }
+@media (min-width: 1200px) {
+  .na { flex-grow: 1; align-items: center; min-height: 640px; }
+  .na__state { width: 100%; max-width: 520px; }
+  .na__actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+}
+</style>

@@ -1,0 +1,76 @@
+{
+  "baseUrl": "http://host.docker.internal:3100",
+  "theme": {
+    "strategy": "attribute",
+    "attribute": "data-theme",
+    "queryParam": "theme",
+    "storageKey": null
+  },
+  "fixtureQuery": "fixture=design",
+  "componentsUrl": "/__design/components/{name}",
+  "waitAfterLoadMs": 600,
+  "workers": 3,
+  "visual": {
+    "pixelThreshold": 0.1,
+    "maxDiffRatio": 0.01,
+    "maxExtraHeightPx": 16
+  },
+  "selectors": {
+    "primaryAction": ".bx-btn--primary, [data-ds-variant=\"primary\"]",
+    "interactive": "a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=tab], [role=switch], [role=checkbox], [role=radio]"
+  },
+  "allowMultiplePrimary": [
+    "s2-colleague-queue--mobile-light",
+    "s2-colleague-queue--mobile-dark",
+    "s2-colleague-queue--desktop-light",
+    "s2-colleague-queue--desktop-dark"
+  ],
+  "touchTarget": {
+    "min": 44,
+    "minAA": 24
+  },
+  "forbiddenCopy": [
+    {
+      "id": "please",
+      "pattern": "لطفاً|لطفا\\s"
+    },
+    {
+      "id": "successfully",
+      "pattern": "با موفقیت"
+    },
+    {
+      "id": "exclamation",
+      "pattern": "[!！]"
+    },
+    {
+      "id": "middle-dot",
+      "pattern": "·"
+    },
+    {
+      "id": "instant-delivery",
+      "pattern": "تحویل فوری"
+    },
+    {
+      "id": "placeholder-text",
+      "pattern": "lorem|ipsum|undefined|NaN|\\[object Object\\]"
+    }
+  ],
+  "axeTags": [
+    "wcag2a",
+    "wcag2aa",
+    "wcag21a",
+    "wcag21aa",
+    "wcag22aa",
+    "best-practice"
+  ],
+  "axeDisabledRules": [
+    "region"
+  ],
+  "axeIgnore": {
+    "ds-SiteHeader--": [
+      "landmark-no-duplicate-banner",
+      "landmark-unique"
+    ]
+  },
+  "_axeIgnoreNote": "Only for the SiteHeader gallery, which shows the mobile and desktop header together. Do not add page entries."
+}

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>پنل مدیریت: بنرها — دسکتاپ</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="display: flex; flex-wrap: wrap; align-items: stretch; min-height: 1150px; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<div style="flex: 0 0 264px; display: flex; flex-direction: column; padding: 12px 0 12px 0">
+<x-import component-from-global-scope="Bixy.PanelSidebar" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg" title="پنل مدیریت" user="مریم" role="مدیر فروشگاه" sections="{{sections}}" style="flex-grow: 1"></x-import>
+</div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 28px 48px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h1 style="font-size: 24px; line-height: 36px; font-weight: 900">بنرهای صفحه اصلی</h1>
+<p style="font-size: 13px; line-height: 22px; color: var(--fg-2)">ترتیب نمایش با کشیدن عوض می‌شود. متن و دکمه را سایت روی تصویر می‌گذارد.</p>
+</div>
+<x-import component-from-global-scope="Bixy.Button" variant="secondary" size="sm" icon="plus">بنر جدید</x-import>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start">
+<section style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{banners}}" as="b" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; background: var(--surface); border: 1.5px solid {{b.border}}; border-radius: 18px">
+<div style="display: flex; align-items: center; gap: 8px">
+<x-import component-from-global-scope="Bixy.Icon" name="dots" size="{{iconSm}}"></x-import>
+<b style="font-size: 14px; line-height: 22px; font-weight: 800; flex-grow: 1">{{b.title}}</b>
+<x-import component-from-global-scope="Bixy.StatusChip" tone="{{b.tone}}" size="sm" icon="{{no}}">{{b.state}}</x-import>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-if value="{{b.hasImg}}" hint-placeholder-val="{{true}}">
+<img src="{{b.light}}" alt="نسخه روشن" style="width: 100%; aspect-ratio: 3 / 1; object-fit: cover; border-radius: 10px; border: 1px solid var(--line)">
+<img src="{{b.dark}}" alt="نسخه تیره" style="width: 100%; aspect-ratio: 3 / 1; object-fit: cover; border-radius: 10px; border: 1px solid var(--line)">
+</sc-if>
+<sc-if value="{{b.noImg}}" hint-placeholder-val="{{false}}">
+<div style="display: grid; place-items: center; aspect-ratio: 3 / 1; border-radius: 10px; background: var(--surface-2); color: var(--fg-3); font-size: 11.5px">روشن: بارگذاری نشده</div>
+<div style="display: grid; place-items: center; aspect-ratio: 3 / 1; border-radius: 10px; background: var(--surface-2); color: var(--fg-3); font-size: 11.5px">تیره: بارگذاری نشده</div>
+</sc-if>
+</div>
+<span style="font-size: 12px; color: var(--fg-3)">{{b.meta}}</span>
+</div>
+</sc-for>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<h2 style="font-size: 16px; line-height: 26px; font-weight: 800">ویرایش: شارژ سریع بازی</h2>
+<x-import component-from-global-scope="Bixy.Switch" label="فعال" checked="{{yes}}"></x-import>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<x-import component-from-global-scope="Bixy.TextField" label="برچسب بالای عنوان" value="شارژ سریع بازی"></x-import>
+<x-import component-from-global-scope="Bixy.TextField" label="متن دکمه" value="خرید یوسی"></x-import>
+</div>
+<x-import component-from-global-scope="Bixy.TextField" label="عنوان" value="یوسی و الماس، با قیمت لحظه‌ای"></x-import>
+<x-import component-from-global-scope="Bixy.Select" label="مقصد دکمه" options="{{targets}}" value="pubg"></x-import>
+<b style="font-size: 13px; font-weight: 800">تصویرها</b>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{slots}}" as="s" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: var(--surface-2)">
+<x-import component-from-global-scope="Bixy.Icon" name="image" size="{{iconSm}}"></x-import>
+<span style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0"><b style="font-size: 12.5px; font-weight: 800">{{s.name}}</b><small style="font-size: 11px; color: var(--fg-3)">{{s.size}}</small></span>
+<x-import component-from-global-scope="Bixy.StatusChip" tone="{{s.tone}}" size="sm" icon="{{no}}">{{s.check}}</x-import>
+</div>
+</sc-for>
+</div>
+<x-import component-from-global-scope="Bixy.Notice" tone="info" title="بررسی رنگ پس‌زمینه">رنگ لبه‌های هر تصویر با رنگ صفحه مقایسه می‌شود. اگر تقریباً هم‌رنگ باشد، هشدار «کم‌کنتراست» می‌آید چون لبه بنر دیده نمی‌شود. بررسی خودکار: منتظر تأیید فنی.</x-import>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<x-import component-from-global-scope="Bixy.TextField" label="شروع نمایش" value="۱ آبان ۱۴۰۵"></x-import>
+<x-import component-from-global-scope="Bixy.TextField" label="پایان نمایش (اختیاری)" placeholder="بدون پایان"></x-import>
+</div>
+<div style="display: flex; gap: 8px; justify-content: flex-end">
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" size="sm" icon="eye">پیش‌نمایش</x-import>
+<x-import component-from-global-scope="Bixy.Button" variant="primary" size="sm" icon="check">ذخیره بنر</x-import>
+</div>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1150}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, yes: true, no: false, iconSm: 18, iconMd: 22,
+sections: [
+{ items: [{ icon: 'home', label: 'داشبورد' }] },
+{ title: 'سفارش‌ها', items: [{ icon: 'receipt', label: 'سفارش‌ها' }, { icon: 'layers', label: 'صف مشترک', badge: 9 }] },
+{ title: 'فروشگاه', items: [{ icon: 'grid', label: 'بازی‌ها و بسته‌ها' }, { icon: 'dollar', label: 'نرخ و سود' }, { icon: 'percent', label: 'تخفیف‌ها' }] },
+{ title: 'مشتریان', items: [{ icon: 'users', label: 'مشتریان' }, { icon: 'shield', label: 'بررسی احراز', badge: 3 }, { icon: 'wallet', label: 'کیف پول و تراکنش‌ها' }, { icon: 'upload', label: 'ورود پروفایل قدیمی' }] },
+{ title: 'پشتیبانی و محتوا', items: [{ icon: 'chat', label: 'تیکت‌ها', badge: 4 }, { icon: 'image', label: 'بنرها و صفحه اصلی', active: true }, { icon: 'file', label: 'متن‌ها و پیامک‌ها' }, { icon: 'article', label: 'بلاگ' }] },
+{ title: 'تنظیمات', items: [{ icon: 'lock', label: 'سقف‌ها و سطح احراز' }, { icon: 'settings', label: 'همکاران و دسترسی' }, { icon: 'gift', label: 'ماژول‌ها' }] }
+],
+banners: [
+{ title: 'شارژ سریع بازی', state: 'فعال', tone: 'ok', border: 'var(--brand)', hasImg: true, noImg: false, light: '../../../design-system/assets/Banners/hero-topup-desktop.png', dark: '../../../design-system/assets/Banners/hero-topup-desktop-dark.png', meta: 'مقصد: PUBG Mobile، از ۱ آبان، بدون پایان' },
+{ title: 'گیفت‌کارت‌ها', state: 'زمان‌بندی‌شده', tone: 'info', border: 'var(--line)', hasImg: true, noImg: false, light: '../../../design-system/assets/Banners/hero-giftcards-desktop.png', dark: '../../../design-system/assets/Banners/hero-giftcards-desktop-dark.png', meta: 'مقصد: گیفت‌کارت‌ها، از ۵ آبان تا ۲۰ آبان' },
+{ title: 'پیشنهاد ویژه', state: 'پیش‌نویس', tone: 'neutral', border: 'var(--line)', hasImg: true, noImg: false, light: '../../../design-system/assets/Banners/hero-offer-desktop.png', dark: '../../../design-system/assets/Banners/hero-offer-desktop-dark.png', meta: 'مقصد: تعیین نشده' }
+],
+targets: [{ value: 'pubg', label: 'صفحه PUBG Mobile' }, { value: 'ff', label: 'صفحه Free Fire' }, { value: 'gift', label: 'گیفت‌کارت‌ها' }, { value: 'url', label: 'آدرس دلخواه' }],
+slots: [
+{ name: 'دسکتاپ، روشن', size: '۱۹۲۰×۶۴۰', check: 'کنتراست مناسب', tone: 'ok' },
+{ name: 'دسکتاپ، تیره', size: '۱۹۲۰×۶۴۰', check: 'کنتراست مناسب', tone: 'ok' },
+{ name: 'موبایل، روشن', size: '۱۲۰۰×۶۰۰', check: 'کنتراست مناسب', tone: 'ok' },
+{ name: 'موبایل، تیره', size: '۱۲۰۰×۶۰۰', check: 'کنتراست مناسب', tone: 'ok' }
+]
+};
+}
+}
+</script>
+</body>
+</html>
