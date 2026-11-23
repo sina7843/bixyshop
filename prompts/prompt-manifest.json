@@ -1,0 +1,62 @@
+{
+  "project": "BixyShop",
+  "version": "1.0.0",
+  "canonicalRequirements": "Requirements.md",
+  "promptCount": 7,
+  "stages": [
+    {
+      "id": "BIXY-01",
+      "file": "prompts/01-foundation-auth-rtl.md",
+      "title": "Foundation, secure accounts and Persian-first application shell",
+      "dependsOn": []
+    },
+    {
+      "id": "BIXY-02",
+      "file": "prompts/02-catalog-suppliers-inventory.md",
+      "title": "Approved games catalog, suppliers, inventory and customer browsing",
+      "dependsOn": [
+        "BIXY-01"
+      ]
+    },
+    {
+      "id": "BIXY-03",
+      "file": "prompts/03-pricing-fx-quotes.md",
+      "title": "Versioned multi-model pricing and exchange-rate publication",
+      "dependsOn": [
+        "BIXY-02"
+      ]
+    },
+    {
+      "id": "BIXY-04",
+      "file": "prompts/04-kyc-risk-engine.md",
+      "title": "Iran-aware KYC verification, configurable risk rules and reviewer flows",
+      "dependsOn": [
+        "BIXY-03"
+      ]
+    },
+    {
+      "id": "BIXY-05",
+      "file": "prompts/05-checkout-payments-fulfillment.md",
+      "title": "Cart-to-payment order lifecycle, stock safety and reliable digital delivery",
+      "dependsOn": [
+        "BIXY-04"
+      ]
+    },
+    {
+      "id": "BIXY-06",
+      "file": "prompts/06-support-tickets-live-chat.md",
+      "title": "Durable support tickets, Chatwoot adapter and admin notification SLA",
+      "dependsOn": [
+        "BIXY-05"
+      ]
+    },
+    {
+      "id": "BIXY-07",
+      "file": "prompts/07-admin-release-verification.md",
+      "title": "Unified admin operations, reporting, Iran readiness and launch gates",
+      "dependsOn": [
+        "BIXY-06"
+      ]
+    }
+  ]
+}
