@@ -23,7 +23,7 @@ npm run build        # production build (fixtures and gallery compiled out)
 | `src/pages/` | One file per route (`src/router/index.ts`), named after the handoff's screens. |
 | `src/fixtures/` | Design fixtures: the sample data of each design board, one file per screen id. Dev and staging only. |
 | `src/design-gallery/` | Content of each component's `preview.html`, served at `/__design/components/:name` for design QA. |
-| `src/lib/` | `format` (Persian digits, toman), `theme`, `viewport`, `assets` (the delivered images), `session` (sample session until auth exists). |
+| `src/lib/` | `format` (Persian digits, toman), `theme`, `viewport`, `assets` (the delivered images), `api` (fetch wrapper: cookies, CSRF header, error mapping), `session` (real session from `/api/auth/me`; sample people only with `?fixture=design`). |
 
 Tokens, fonts, component CSS and images are **not copied**: the `@design` alias (`vite.config.ts`,
 `tsconfig.json`) points at `bixyshop-design-handoff/bixy-design/design-system`.
@@ -32,7 +32,7 @@ Tokens, fonts, component CSS and images are **not copied**: the `@design` alias 
 
 `?fixture=design` renders a screen with the exact sample data of its design board. While no API exists,
 fixtures are on by default in dev and staging builds and `?fixture=off` shows the no-data state.
-`/admin/...?as=limited-staff` signs in as the sample colleague without permissions. A production build
+Sample *sessions* need `?fixture=design` explicitly (otherwise `/account` and `/admin` require a real login through the API on :4100, proxied by Vite). `/admin/...?fixture=design&as=limited-staff` signs in as the sample colleague without permissions. A production build
 (`npm run build`) contains neither fixtures nor the gallery.
 
 ## Design QA

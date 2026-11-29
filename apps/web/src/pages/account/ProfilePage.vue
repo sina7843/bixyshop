@@ -1,39 +1,71 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+// s4-account-profile (C06). Real data: display name (editable) and phone (read-only, never changeable) from
+// the session, saved with PATCH /api/account/profile. Email, saved game IDs and notification switches have no
+// API yet, so they only appear with `?fixture=design` (the board's sample data for design QA).
+import { computed, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import type { SessionUser } from '@bixyshop/shared'
 import ScreenPending from '@/components/ScreenPending.vue'
-import { Button, Icon, IconButton, SegmentedControl, Switch, TextField } from '@/ds'
+import { Button, Icon, IconButton, Notice, SegmentedControl, Switch, TextField } from '@/ds'
+import type { SegmentedOption } from '@/ds/SegmentedControl.vue'
 import { useScreenData } from '@/fixtures'
+import { api, errorMessage } from '@/lib/api'
+import { designSession, displayPhone, logout, me } from '@/lib/session'
 import { useShell } from '@/lib/shell'
 import { setTheme } from '@/lib/theme'
 import { isDesktop } from '@/lib/viewport'
 
 const fx = useScreenData<typeof import('@/fixtures/screens/s4-account-profile').default>('s4-account-profile')
+/** Board sample data, only under `?fixture=design`. */
+const sample = computed(() => (designSession ? fx.value : null))
+const router = useRouter()
 
-useShell(() => ({ tab: 4, user: fx.value?.user ?? null, cartCount: fx.value?.cartCount ?? null }))
+useShell(() => ({ tab: 4, user: sample.value?.user ?? null, cartCount: sample.value?.cartCount ?? null }))
 
+const themes: SegmentedOption[] = [
+  { value: 'light', label: 'روشن' },
+  { value: 'dark', label: 'تیره' },
+  { value: 'system', label: 'مثل دستگاه' },
+]
+const phoneHelp = 'ورود با همین شماره و کد یک‌بارمصرف است.'
+
+const displayName = ref('')
 const email = ref('')
 const ticketSms = ref(false)
 const offers = ref(false)
 const themeChoice = ref('system')
 const saving = ref(false)
+const message = ref<{ tone: 'ok' | 'err'; text: string } | null>(null)
 
 function reset() {
-  if (!fx.value) return
-  email.value = fx.value.email
-  ticketSms.value = fx.value.ticketSms
-  offers.value = fx.value.offers
-  themeChoice.value = fx.value.theme
+  message.value = null
+  if (sample.value) {
+    email.value = sample.value.email
+    ticketSms.value = sample.value.ticketSms
+    offers.value = sample.value.offers
+    themeChoice.value = sample.value.theme
+  } else displayName.value = me.value?.displayName ?? ''
 }
-watch(fx, reset, { immediate: true })
+watch([sample, me], reset, { immediate: true })
 
 // The theme is a device preference: it applies at once, the rest waits for «ذخیره تغییرات».
 function onTheme(value: string) {
   setTheme(value === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : value === 'dark' ? 'dark' : 'light')
 }
 
-function save() {
-  // API: PATCH /account/profile { email, ticketSms, offers } (phone and verified name are read-only, C06)
+async function save() {
   saving.value = true
+  if (designSession) return
+  message.value = null
+  try {
+    const r = await api<{ user: SessionUser }>('/api/account/profile', { method: 'PATCH', body: { displayName: displayName.value.trim() } })
+    me.value = r.user
+    message.value = { tone: 'ok', text: 'تغییرات ذخیره شد.' }
+  } catch (e) {
+    message.value = { tone: 'err', text: errorMessage(e) }
+  } finally {
+    saving.value = false
+  }
 }
 function addId() {
   // API: POST /account/game-ids (form not designed yet: see openQuestions)
@@ -44,13 +76,15 @@ function editId(_id: string) {
 function removeId(_id: string) {
   // API: DELETE /account/game-ids/:id
 }
-function signOut() {
-  // API: POST /auth/logout
+async function signOut() {
+  if (designSession) return
+  await logout()
+  await router.replace('/')
 }
 </script>
 
 <template>
-  <main v-if="fx" class="acct-page">
+  <main v-if="sample || me" class="acct-page">
     <div class="head">
       <component :is="isDesktop ? 'h1' : 'h2'" class="title" :class="{ 'bx-sr': !isDesktop }">اطلاعات حساب</component>
       <div v-if="isDesktop" class="head__actions">
@@ -62,26 +96,33 @@ function signOut() {
     <div class="cols">
       <section class="card card--personal" aria-labelledby="pf-personal">
         <component :is="isDesktop ? 'h2' : 'h3'" id="pf-personal" class="card__title">اطلاعات شخصی</component>
-        <TextField label="نام و نام خانوادگی" :value="fx.name" read-only :locked-reason="fx.nameLocked" />
-        <TextField label="شماره موبایل" :value="fx.phone" dir="ltr" read-only :help="fx.phoneHelp" />
+        <TextField v-if="sample" label="نام و نام خانوادگی" :value="sample.name" read-only :locked-reason="sample.nameLocked" />
         <TextField
+          v-else
+          v-model:value="displayName"
+          label="نام و نام خانوادگی"
+          :input-props="{ name: 'name', autocomplete: 'name', maxlength: 60 }"
+        />
+        <TextField label="شماره موبایل" :value="sample?.phone ?? displayPhone(me?.phone ?? '')" dir="ltr" read-only :help="sample?.phoneHelp ?? phoneHelp" />
+        <TextField
+          v-if="sample"
           v-model:value="email"
           label="ایمیل (اختیاری)"
-          :placeholder="fx.emailPlaceholder"
+          :placeholder="sample.emailPlaceholder"
           dir="ltr"
-          :help="fx.emailHelp"
+          :help="sample.emailHelp"
           :input-props="{ type: 'email', name: 'email', autocomplete: 'email', inputmode: 'email' }"
         />
       </section>
 
-      <section class="card card--ids" aria-labelledby="pf-ids">
+      <section v-if="sample" class="card card--ids" aria-labelledby="pf-ids">
         <div class="card__head">
           <component :is="isDesktop ? 'h2' : 'h3'" id="pf-ids" class="card__title">شناسه‌های بازی ذخیره‌شده</component>
           <Button variant="ghost" :size="isDesktop ? 'sm' : 'md'" icon="plus" @click="addId">افزودن</Button>
         </div>
-        <p class="note">{{ fx.idsNote }}</p>
+        <p class="note">{{ sample.idsNote }}</p>
         <ul class="ids">
-          <li v-for="g in fx.ids" :key="g.id" class="gid">
+          <li v-for="g in sample.ids" :key="g.id" class="gid">
             <span class="gid__icon"><Icon :name="g.icon" :size="18" /></span>
             <div class="gid__text">
               <b class="gid__game"><bdi>{{ g.game }}</bdi></b>
@@ -95,12 +136,16 @@ function signOut() {
 
       <section class="card card--prefs" aria-labelledby="pf-prefs">
         <component :is="isDesktop ? 'h2' : 'h3'" id="pf-prefs" class="card__title">اعلان‌ها و نمایش</component>
-        <Switch label="پیامک وضعیت سفارش" :description="fx.orderSmsNote" :checked="fx.orderSms" disabled />
-        <Switch v-model:checked="ticketSms" label="پیامک پاسخ تیکت" />
-        <Switch v-model:checked="offers" label="پیشنهادها و تخفیف‌ها" :description="fx.offersNote" />
-        <SegmentedControl v-model:value="themeChoice" label="پوسته" :options="fx.themes" @change="onTheme" />
+        <template v-if="sample">
+          <Switch label="پیامک وضعیت سفارش" :description="sample.orderSmsNote" :checked="sample.orderSms" disabled />
+          <Switch v-model:checked="ticketSms" label="پیامک پاسخ تیکت" />
+          <Switch v-model:checked="offers" label="پیشنهادها و تخفیف‌ها" :description="sample.offersNote" />
+        </template>
+        <SegmentedControl v-model:value="themeChoice" label="پوسته" :options="sample?.themes ?? themes" @change="onTheme" />
       </section>
     </div>
+
+    <Notice v-if="message" :tone="message.tone" role="status">{{ message.text }}</Notice>
 
     <div v-if="!isDesktop" class="actions">
       <Button variant="primary" size="lg" block icon="check" :loading="saving" @click="save">ذخیره تغییرات</Button>

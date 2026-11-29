@@ -1,0 +1,74 @@
+import { z } from 'zod'
+
+const bool = (def: 'true' | 'false') => z.stringbool().default(def === 'true')
+
+const envSchema = z.object({
+  // staging = a hosted pre-launch deployment (e.g. Coolify): production hardening, but the mock SMS provider
+  // and the pin-protected dev inbox stay allowed because no SMS vendor is approved yet. It never sells anything.
+  NODE_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
+  TZ: z.string().default('Asia/Tehran'),
+  APP_LOCALE: z.string().default('fa-IR'),
+  HOST: z.string().default('127.0.0.1'),
+  PORT: z.coerce.number().int().min(1).max(65535).default(4100),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  TRUST_PROXY: bool('false'),
+  DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, 'must be a postgres:// URL'),
+  SESSION_SECRET: z.string().min(32),
+  OTP_PEPPER: z.string().min(16),
+  MFA_ENCRYPTION_KEY: z
+    .string()
+    .refine((v) => Buffer.from(v, 'base64').length === 32, 'must be 32 bytes, base64-encoded'),
+  COOKIE_SECURE: bool('false'),
+  PUBLIC_ORIGIN: z.url(),
+  SMS_PROVIDER: z.enum(['mock']).default('mock'),
+  DEV_INBOX_ENABLED: bool('false'),
+  MOCK_INBOX_PIN: z.string().min(8).optional(),
+  OTP_LENGTH: z.coerce.number().int().min(4).max(8).default(5),
+  OTP_TTL_SECONDS: z.coerce.number().int().min(30).max(900).default(120),
+  OTP_RESEND_SECONDS: z.coerce.number().int().min(10).max(600).default(60),
+  LIVE_PAYMENT_ENABLED: bool('false'),
+  LIVE_KYC_ENABLED: bool('false'),
+  LIVE_SMS_ENABLED: bool('false'),
+  LIVE_SUPPORT_ENABLED: bool('false'),
+  PRODUCTION_CHECKOUT_ENABLED: bool('false'),
+})
+
+export type Config = z.infer<typeof envSchema>
+
+/** Marker used by every placeholder secret in .env.example; production refuses to start with it. */
+const PLACEHOLDER = /insecure|change[-_]?me|example|placeholder/i
+
+function productionProblems(c: Config): string[] {
+  const p: string[] = []
+  if (c.NODE_ENV === 'production') {
+    if (c.SMS_PROVIDER === 'mock') p.push('SMS_PROVIDER=mock is not allowed in production')
+    if (c.DEV_INBOX_ENABLED) p.push('DEV_INBOX_ENABLED must be false in production')
+  } else if (c.LIVE_PAYMENT_ENABLED || c.LIVE_KYC_ENABLED || c.LIVE_SMS_ENABLED || c.LIVE_SUPPORT_ENABLED || c.PRODUCTION_CHECKOUT_ENABLED) {
+    // Staging runs mocks only; a live gate there would mean real money or identity data on a mock-SMS system.
+    p.push('LIVE_* and PRODUCTION_CHECKOUT_ENABLED must stay false in staging')
+  }
+  if (!c.COOKIE_SECURE) p.push('COOKIE_SECURE must be true in production and staging')
+  if (!c.PUBLIC_ORIGIN.startsWith('https://')) p.push('PUBLIC_ORIGIN must be https in production and staging')
+  for (const k of ['SESSION_SECRET', 'OTP_PEPPER', 'MOCK_INBOX_PIN'] as const) {
+    if (c[k] && PLACEHOLDER.test(c[k])) p.push(`${k} is a placeholder value`)
+  }
+  const mfaKey = Buffer.from(c.MFA_ENCRYPTION_KEY, 'base64')
+  if (PLACEHOLDER.test(mfaKey.toString('latin1')) || new Set(mfaKey).size < 8) p.push('MFA_ENCRYPTION_KEY is a placeholder value')
+  if (c.OTP_PEPPER.length < 32) p.push('OTP_PEPPER must be at least 32 characters in production')
+  if (new Set(c.SESSION_SECRET).size < 10) p.push('SESSION_SECRET is too weak')
+  return p
+}
+
+/** Validates the environment. Throws with variable names only, never values. */
+export function loadConfig(env: Record<string, string | undefined> = process.env): Config {
+  const parsed = envSchema.safeParse(env)
+  if (!parsed.success) {
+    const lines = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`)
+    throw new Error(`Invalid configuration:\n  ${lines.join('\n  ')}`)
+  }
+  const c = parsed.data
+  const problems = c.NODE_ENV === 'production' || c.NODE_ENV === 'staging' ? productionProblems(c) : []
+  if (c.DEV_INBOX_ENABLED && !c.MOCK_INBOX_PIN) problems.push('MOCK_INBOX_PIN is required when DEV_INBOX_ENABLED=true')
+  if (problems.length) throw new Error(`Unsafe configuration:\n  ${problems.join('\n  ')}`)
+  return c
+}

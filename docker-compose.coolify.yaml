@@ -1,0 +1,103 @@
+# BixyShop on Coolify (Docker Compose build pack). Setup guide: docs/DEPLOY-COOLIFY.md
+#
+# In Coolify: New Resource -> Git repository -> Build Pack "Docker Compose",
+# Base Directory "/", Docker Compose Location "/docker-compose.coolify.yaml".
+#
+# - No host ports: Coolify's proxy routes the domain to web:8080 (SERVICE_FQDN_WEB_8080 below).
+# - Secrets marked ":?" must be set in Coolify's Environment Variables tab; the deploy fails loudly otherwise.
+# - SERVICE_PASSWORD_* values are generated once by Coolify and kept across deploys.
+# - Default APP_ENV is staging: production hardening (https, secure cookies, real secrets), mock SMS with the
+#   pin-protected dev inbox, every LIVE_* gate closed. Production stays impossible until an SMS provider exists.
+
+x-api-env: &api-env
+  NODE_ENV: ${APP_ENV:-staging}
+  TZ: Asia/Tehran
+  APP_LOCALE: fa-IR
+  HOST: 0.0.0.0
+  PORT: "4100"
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  # Only the web (nginx) container talks to the api, and it overwrites X-Forwarded-For with the client address.
+  TRUST_PROXY: "true"
+  DATABASE_URL: postgres://bixy:${SERVICE_PASSWORD_POSTGRES}@db:5432/bixy
+  SESSION_SECRET: ${SERVICE_PASSWORD_64_SESSION}
+  OTP_PEPPER: ${SERVICE_PASSWORD_64_OTPPEPPER}
+  # 32 random bytes, base64: node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+  # Never change it after staff enrolled TOTP (their secrets are encrypted with it).
+  MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:?Set MFA_ENCRYPTION_KEY (32 random bytes, base64) in Coolify}
+  COOKIE_SECURE: "true"
+  # The site URL Coolify assigned to the web service (https). Set PUBLIC_ORIGIN explicitly to override.
+  PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-${SERVICE_URL_WEB}}
+  SMS_PROVIDER: mock
+  DEV_INBOX_ENABLED: ${DEV_INBOX_ENABLED:-true}
+  MOCK_INBOX_PIN: ${SERVICE_PASSWORD_INBOXPIN}
+  OTP_LENGTH: ${OTP_LENGTH:-5}
+  OTP_TTL_SECONDS: ${OTP_TTL_SECONDS:-120}
+  OTP_RESEND_SECONDS: ${OTP_RESEND_SECONDS:-60}
+  LIVE_PAYMENT_ENABLED: "false"
+  LIVE_KYC_ENABLED: "false"
+  LIVE_SMS_ENABLED: "false"
+  LIVE_SUPPORT_ENABLED: "false"
+  PRODUCTION_CHECKOUT_ENABLED: "false"
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: bixy
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_POSTGRES}
+      POSTGRES_DB: bixy
+      TZ: Asia/Tehran
+    volumes:
+      - bixyshop-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U bixy -d bixy"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  # One-shot: applies pending migrations, then exits. Coolify must not treat its exit as unhealthy.
+  migrate:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    command: ["node", "--import", "tsx", "src/db/migrate.ts"]
+    environment: *api-env
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+    exclude_from_hc: true
+
+  api:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    environment: *api-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4100/api/health/live"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 15s
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        # "production" compiles the design fixtures and component gallery out. "staging" keeps them, so the
+        # not-yet-wired screens show the design's sample data (every amount is labelled sample).
+        WEB_BUILD_MODE: ${WEB_BUILD_MODE:-production}
+    environment:
+      # Coolify: attach the domain set in the UI to port 8080 of this service.
+      - SERVICE_FQDN_WEB_8080
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    restart: unless-stopped
+
+volumes:
+  bixyshop-db:

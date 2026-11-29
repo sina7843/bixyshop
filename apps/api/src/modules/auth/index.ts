@@ -1,0 +1,205 @@
+import { randomInt, randomUUID } from 'node:crypto'
+import { and, desc, eq, gt, isNull, lt, sql } from 'drizzle-orm'
+import type { FastifyInstance, FastifyRequest } from 'fastify'
+import { devSmsInboxQuery, otpRequestBody, otpVerifyBody, type SessionUser } from '@bixyshop/shared'
+import { writeAudit } from '../../core/audit'
+import { clearSessionCookies, setSessionCookies } from '../../core/cookies'
+import { hmacHex, safeEqual } from '../../core/crypto'
+import { csrfTokenFor } from '../../core/csrf'
+import { AppError } from '../../core/errors'
+import { enforceRateLimit } from '../../core/rate-limit'
+import { loadSession, revokeSession, rotateSession, type SessionContext } from '../../core/sessions'
+import { otpChallenges, smsOutbox, userRoles, users } from '../../db/schema'
+
+/** Wrong guesses allowed per challenge (every verify call spends one). */
+export const OTP_MAX_ATTEMPTS = 5
+const HOUR = 3600
+const PHONE_HOURLY_LIMIT = 5
+const IP_HOURLY_LIMIT = 20
+
+export function toSessionUser(s: SessionContext): SessionUser {
+  const u = s.user
+  return {
+    id: u.id,
+    phone: u.phoneE164,
+    displayName: u.displayName,
+    roles: u.roles,
+    permissions: u.permissions,
+    isStaff: u.isStaff,
+    mfaVerified: s.mfaVerifiedAt != null,
+    mfaEnrolled: u.mfaEnrolled,
+  }
+}
+
+const otpHash = (pepper: string, challengeId: string, code: string) => hmacHex(pepper, `${challengeId}:${code}`)
+
+/** Persian SMS text; digits stay Latin so phone keyboards can autofill the code. */
+const otpSmsText = (code: string) => `کد ورود بیکسی‌شاپ: ${code}\nاین کد را به هیچ‌کس ندهید.`
+
+export async function authRoutes(app: FastifyInstance): Promise<void> {
+  const { config, db } = app
+
+  /** Rate-limit hit that also records the lockout in the audit log. */
+  async function limit(req: FastifyRequest, key: string, opts: { limit: number; windowSeconds: number }, phone: string, now: Date) {
+    try {
+      await enforceRateLimit(db, key, opts, now)
+    } catch (err) {
+      await writeAudit(db, { action: 'auth.rate_limited', targetType: 'phone', metadata: { phone, scope: key.split(':')[1] }, ipHash: req.ipHash })
+      throw err
+    }
+  }
+
+  // Identical response for known and unknown numbers: users are never looked up here.
+  app.post('/api/auth/otp/request', async (req, reply) => {
+    const { phone } = otpRequestBody.parse(req.body)
+    const now = new Date()
+
+    await limit(req, `otp:ip:${req.ipHash ?? 'none'}`, { limit: IP_HOURLY_LIMIT, windowSeconds: HOUR }, phone, now)
+
+    const [last] = await db
+      .select({ createdAt: otpChallenges.createdAt })
+      .from(otpChallenges)
+      .where(eq(otpChallenges.phoneE164, phone))
+      .orderBy(desc(otpChallenges.createdAt))
+      .limit(1)
+    const waitMs = last ? last.createdAt.getTime() + config.OTP_RESEND_SECONDS * 1000 - now.getTime() : 0
+    if (waitMs > 0) throw new AppError('RATE_LIMITED', { retryAfter: Math.ceil(waitMs / 1000) })
+
+    await limit(req, `otp:phone:${phone}`, { limit: PHONE_HOURLY_LIMIT, windowSeconds: HOUR }, phone, now)
+
+    const challengeId = randomUUID()
+    const code = String(randomInt(0, 10 ** config.OTP_LENGTH)).padStart(config.OTP_LENGTH, '0')
+    await db.transaction(async (tx) => {
+      // Only the newest challenge for a phone stays usable: older live ones expire now.
+      await tx
+        .update(otpChallenges)
+        .set({ expiresAt: now })
+        .where(and(eq(otpChallenges.phoneE164, phone), isNull(otpChallenges.consumedAt)))
+      await tx.insert(otpChallenges).values({
+        id: challengeId,
+        phoneE164: phone,
+        codeHash: otpHash(config.OTP_PEPPER, challengeId, code),
+        expiresAt: new Date(now.getTime() + config.OTP_TTL_SECONDS * 1000),
+        ipHash: req.ipHash,
+        createdAt: now,
+      })
+    })
+    await app.sms.send({ phoneE164: phone, template: 'otp_login', body: otpSmsText(code) })
+
+    return reply.status(202).send({
+      challengeId,
+      expiresIn: config.OTP_TTL_SECONDS,
+      resendIn: config.OTP_RESEND_SECONDS,
+      length: config.OTP_LENGTH,
+    })
+  })
+
+  app.post('/api/auth/otp/verify', async (req, reply) => {
+    const { challengeId, phone, code } = otpVerifyBody.parse(req.body)
+    const now = new Date()
+    const fail = async (errorCode: 'OTP_INVALID' | 'OTP_EXPIRED' | 'OTP_USED' | 'USER_BLOCKED', details?: unknown) => {
+      await writeAudit(db, { action: 'auth.login.failure', targetType: 'phone', metadata: { phone, reason: errorCode }, ipHash: req.ipHash })
+      return new AppError(errorCode, details === undefined ? {} : { details })
+    }
+
+    // Spend one attempt atomically; the WHERE clause rejects dead, used and foreign-phone challenges.
+    const [ch] = await db
+      .update(otpChallenges)
+      .set({ attempts: sql`${otpChallenges.attempts} + 1` })
+      .where(
+        and(
+          eq(otpChallenges.id, challengeId),
+          eq(otpChallenges.phoneE164, phone),
+          isNull(otpChallenges.consumedAt),
+          gt(otpChallenges.expiresAt, now),
+          lt(otpChallenges.attempts, OTP_MAX_ATTEMPTS),
+        ),
+      )
+      .returning()
+    if (!ch) {
+      const [row] = await db
+        .select()
+        .from(otpChallenges)
+        .where(and(eq(otpChallenges.id, challengeId), eq(otpChallenges.phoneE164, phone)))
+      if (!row) throw await fail('OTP_INVALID')
+      if (row.consumedAt) throw await fail('OTP_USED')
+      throw await fail('OTP_EXPIRED')
+    }
+
+    if (!safeEqual(otpHash(config.OTP_PEPPER, ch.id, code), ch.codeHash)) {
+      throw await fail('OTP_INVALID', { attemptsLeft: OTP_MAX_ATTEMPTS - ch.attempts })
+    }
+
+    // Single use: only one concurrent verify can flip consumed_at.
+    const [consumed] = await db
+      .update(otpChallenges)
+      .set({ consumedAt: now })
+      .where(and(eq(otpChallenges.id, ch.id), isNull(otpChallenges.consumedAt)))
+      .returning({ id: otpChallenges.id })
+    if (!consumed) throw await fail('OTP_USED')
+
+    const { user, isNew } = await db.transaction(async (tx) => {
+      const [created] = await tx.insert(users).values({ phoneE164: phone }).onConflictDoNothing().returning()
+      if (created) {
+        await tx.insert(userRoles).values({ userId: created.id, role: 'customer' })
+        return { user: created, isNew: true }
+      }
+      const [existing] = await tx.select().from(users).where(eq(users.phoneE164, phone))
+      return { user: existing!, isNew: false }
+    })
+    if (user.status !== 'active') throw await fail('USER_BLOCKED')
+
+    const roles = (await db.select({ role: userRoles.role }).from(userRoles).where(eq(userRoles.userId, user.id))).map((r) => r.role)
+    const kind = roles.some((r) => r !== 'customer') ? 'staff' : 'customer'
+    const { token, id } = await rotateSession(db, req.session?.id, {
+      userId: user.id,
+      kind,
+      ipHash: req.ipHash,
+      userAgent: req.headers['user-agent'] ?? null,
+    })
+    const session = (await loadSession(db, token))!
+    const csrfToken = csrfTokenFor(config.SESSION_SECRET, id)
+    setSessionCookies(reply, config, token, csrfToken, kind)
+    await writeAudit(db, {
+      actorUserId: user.id,
+      action: 'auth.login.success',
+      targetType: 'user',
+      targetId: user.id,
+      metadata: { phone, kind, newUser: isNew },
+      ipHash: req.ipHash,
+    })
+    return { user: toSessionUser(session), csrfToken, mfaRequired: kind === 'staff' }
+  })
+
+  app.get('/api/auth/me', async (req) => ({
+    user: req.session ? toSessionUser(req.session) : null,
+    csrfToken: req.session ? csrfTokenFor(config.SESSION_SECRET, req.session.id) : null,
+  }))
+
+  // CSRF is enforced by the global guard whenever a session cookie is present.
+  app.post('/api/auth/logout', async (req, reply) => {
+    if (req.session) {
+      await revokeSession(db, req.session.id)
+      await writeAudit(db, { actorUserId: req.session.user.id, action: 'auth.logout', targetType: 'user', targetId: req.session.user.id, ipHash: req.ipHash })
+    }
+    clearSessionCookies(reply, config)
+    return { ok: true }
+  })
+
+  // Dev/test only: the mock SMS "phone". Not registered at all otherwise; wrong or missing PIN looks like 404.
+  if (config.NODE_ENV !== 'production' && config.DEV_INBOX_ENABLED && config.MOCK_INBOX_PIN) {
+    const pin = config.MOCK_INBOX_PIN
+    app.get('/api/dev/sms-inbox', async (req) => {
+      const header = req.headers['x-mock-inbox-pin']
+      if (typeof header !== 'string' || !safeEqual(header, pin)) throw new AppError('NOT_FOUND')
+      const { phone } = devSmsInboxQuery.parse(req.query)
+      const [m] = await db
+        .select()
+        .from(smsOutbox)
+        .where(eq(smsOutbox.phoneE164, phone))
+        .orderBy(desc(smsOutbox.createdAt))
+        .limit(1)
+      return { message: m ? { phone: m.phoneE164, template: m.template, body: m.body, createdAt: m.createdAt.toISOString() } : null }
+    })
+  }
+}

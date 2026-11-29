@@ -1,0 +1,29 @@
+# Build context is the repo root (both images need the npm workspace lockfile).
+**/node_modules
+**/dist
+**/coverage
+**/test-results
+**/*.log
+.git
+.env
+.env.*
+**/.env
+**/.env.*
+*.pem
+*.key
+secrets/
+.claude
+.design-work
+.bixy-backups
+tools
+prompts
+docs
+e2e
+apps/api/test
+**/*.test.ts
+
+# The web build imports only the design system (@design alias); skip the rest of the handoff (~85 MB).
+bixyshop-design-handoff/*
+!bixyshop-design-handoff/bixy-design
+bixyshop-design-handoff/bixy-design/*
+!bixyshop-design-handoff/bixy-design/design-system

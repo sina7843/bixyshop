@@ -6,10 +6,19 @@
     "apps/*",
     "packages/*"
   ],
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
-    "dev": "npm run dev -w @bixyshop/web",
-    "build": "npm run build -w @bixyshop/web",
-    "typecheck": "npm run typecheck -w @bixyshop/web",
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "npm run dev -w @bixyshop/web",
+    "dev:api": "npm run dev -w @bixyshop/api",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:db:up": "npm run test:db:up -w @bixyshop/api",
+    "test:db:down": "npm run test:db:down -w @bixyshop/api",
+    "db:migrate": "npm run db:migrate -w @bixyshop/api",
     "qa:design": "node scripts/design-qa.mjs"
   }
 }

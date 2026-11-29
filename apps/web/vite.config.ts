@@ -27,6 +27,8 @@ export default defineConfig(({ mode }) => ({
     // The design QA kit runs in a Linux container and reaches the dev server through this host name.
     allowedHosts: ['host.docker.internal'],
     fs: { allow: [repoRoot] },
+    // Same-origin API in dev, like nginx in compose: cookies stay host-only and SameSite=Lax just works.
+    proxy: { '/api': 'http://localhost:4100' },
   },
   preview: { port: 3100, strictPort: true, host: true },
   build: {

@@ -1,0 +1,318 @@
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { eq } from 'drizzle-orm'
+import type { FastifyInstance } from 'fastify'
+import { auditEvents, otpChallenges, sessions, smsOutbox, userRoles, users } from '../../db/schema'
+import { sha256Hex } from '../../core/crypto'
+import { createUser, loginAs, makeApp, testDb } from '../../../test/helpers'
+
+const PIN = process.env.MOCK_INBOX_PIN!
+const ORIGIN = process.env.PUBLIC_ORIGIN!
+const PHONE = '+989121234567'
+
+let app: FastifyInstance
+beforeAll(async () => {
+  app = await makeApp()
+})
+afterAll(async () => app.close())
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+/** Freeze only Date (pg and fastify timers keep running). */
+function setClock(iso: string | number) {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(iso))
+}
+
+const requestOtp = (phone: string, remoteAddress?: string) =>
+  app.inject({ method: 'POST', url: '/api/auth/otp/request', payload: { phone }, ...(remoteAddress ? { remoteAddress } : {}) })
+
+async function inboxCode(phone: string) {
+  const res = await app.inject({ method: 'GET', url: `/api/dev/sms-inbox?phone=${encodeURIComponent(phone)}`, headers: { 'x-mock-inbox-pin': PIN } })
+  expect(res.statusCode).toBe(200)
+  const body = res.json().message.body as string
+  return body.match(/\d{5}/)![0]
+}
+
+const verify = (payload: { challengeId: string; phone: string; code: string }, headers: Record<string, string> = {}) =>
+  app.inject({ method: 'POST', url: '/api/auth/otp/verify', payload, headers })
+
+/** Full OTP login; returns verify response plus ready auth headers. */
+async function login(phone = PHONE, headers: Record<string, string> = {}) {
+  const r = await requestOtp(phone)
+  expect(r.statusCode).toBe(202)
+  const code = await inboxCode(phone)
+  const res = await verify({ challengeId: r.json().challengeId, phone, code }, headers)
+  expect(res.statusCode).toBe(200)
+  const sid = res.cookies.find((c) => c.name === 'bx_sid')!.value
+  const csrf = res.json().csrfToken as string
+  return { res, sid, csrf, auth: { cookie: `bx_sid=${sid}; bx_csrf=${csrf}`, 'x-csrf-token': csrf, origin: ORIGIN } }
+}
+
+describe('POST /api/auth/otp/request', () => {
+  it('returns 202 with challenge info, stores only an HMAC and sends a Persian mock SMS', async () => {
+    const res = await requestOtp('09121234567')
+    expect(res.statusCode).toBe(202)
+    const body = res.json()
+    expect(body).toMatchObject({ expiresIn: 120, resendIn: 60, length: 5 })
+    const [ch] = await testDb.select().from(otpChallenges).where(eq(otpChallenges.id, body.challengeId))
+    expect(ch!.phoneE164).toBe(PHONE)
+    const code = await inboxCode(PHONE)
+    expect(ch!.codeHash).not.toContain(code)
+    expect(ch!.codeHash).toMatch(/^[0-9a-f]{64}$/)
+    const [sms] = await testDb.select().from(smsOutbox)
+    expect(sms!.body).toContain('کد ورود')
+    expect(sms!.provider).toBe('mock-sms')
+  })
+
+  it('normalises Persian digits and +98 spellings to the same E.164 number', async () => {
+    const { res } = await login('۰۹۱۲۳۴۵۶۷۸۹')
+    expect(res.json().user.phone).toBe('+989123456789')
+    setClock(Date.now() + 61_000)
+    const again = await login('+98 912 345 6789')
+    expect(again.res.json().user.id).toBe(res.json().user.id)
+  })
+
+  it('rejects an invalid phone with 422 INVALID_PHONE', async () => {
+    const res = await requestOtp('02112345678')
+    expect(res.statusCode).toBe(422)
+    expect(res.json().errorCode).toBe('INVALID_PHONE')
+  })
+
+  it('answers identically for known and unknown users', async () => {
+    const known = await createUser()
+    const a = await requestOtp(known.phoneE164)
+    const b = await requestOtp('09351112233')
+    expect(a.statusCode).toBe(b.statusCode)
+    const { challengeId: _a, ...restA } = a.json()
+    const { challengeId: _b, ...restB } = b.json()
+    expect(restA).toEqual(restB)
+    expect(Object.keys(a.json()).sort()).toEqual(Object.keys(b.json()).sort())
+  })
+
+  it('enforces the per-phone resend wait', async () => {
+    setClock('2026-11-23T10:00:05Z')
+    expect((await requestOtp(PHONE)).statusCode).toBe(202)
+    vi.setSystemTime(new Date('2026-11-23T10:00:35Z'))
+    const res = await requestOtp(PHONE)
+    expect(res.statusCode).toBe(429)
+    expect(res.json()).toMatchObject({ errorCode: 'RATE_LIMITED', retryAfter: 30 })
+    expect(res.headers['retry-after']).toBe('30')
+    vi.setSystemTime(new Date('2026-11-23T10:01:06Z'))
+    expect((await requestOtp(PHONE)).statusCode).toBe(202)
+  })
+
+  it('caps sends per phone at 5 per hour and audits the lockout', async () => {
+    const t0 = Date.parse('2026-11-23T10:00:05Z')
+    setClock(t0)
+    for (let i = 0; i < 5; i++) {
+      vi.setSystemTime(new Date(t0 + i * 61_000))
+      expect((await requestOtp(PHONE)).statusCode).toBe(202)
+    }
+    vi.setSystemTime(new Date(t0 + 5 * 61_000))
+    const res = await requestOtp(PHONE)
+    expect(res.statusCode).toBe(429)
+    expect(res.json().errorCode).toBe('RATE_LIMITED')
+    const audits = await testDb.select().from(auditEvents).where(eq(auditEvents.action, 'auth.rate_limited'))
+    expect(audits).toHaveLength(1)
+    expect(audits[0]!.metadata).toMatchObject({ phone: '0912***4567', scope: 'phone' })
+  })
+
+  it('caps requests per IP at 20 per hour', async () => {
+    for (let i = 0; i < 20; i++) {
+      expect((await requestOtp(`0912000${String(i).padStart(4, '0')}`, '10.1.2.3')).statusCode).toBe(202)
+    }
+    expect((await requestOtp('09129999999', '10.1.2.3')).statusCode).toBe(429)
+    expect((await requestOtp('09129999999', '10.9.9.9')).statusCode).toBe(202)
+  })
+})
+
+describe('POST /api/auth/otp/verify', () => {
+  it('logs in a new customer: creates user with role customer, sets cookies, audits without secrets', async () => {
+    const { res, sid, csrf } = await login()
+    const body = res.json()
+    expect(body.mfaRequired).toBe(false)
+    expect(body.user).toMatchObject({ phone: PHONE, roles: ['customer'], isStaff: false, permissions: [] })
+    const sidCookie = res.cookies.find((c) => c.name === 'bx_sid')!
+    expect(sidCookie).toMatchObject({ httpOnly: true, sameSite: 'Lax', path: '/' })
+    const csrfCookie = res.cookies.find((c) => c.name === 'bx_csrf')!
+    expect(csrfCookie.value).toBe(csrf)
+    expect(csrfCookie.httpOnly).toBeFalsy()
+
+    const [s] = await testDb.select().from(sessions).where(eq(sessions.id, sha256Hex(sid)))
+    expect(s!.kind).toBe('customer')
+    const roles = await testDb.select().from(userRoles)
+    expect(roles.map((r) => r.role)).toEqual(['customer'])
+
+    const [audit] = await testDb.select().from(auditEvents).where(eq(auditEvents.action, 'auth.login.success'))
+    expect(audit!.metadata).toMatchObject({ phone: '0912***4567', kind: 'customer', newUser: true })
+    expect(JSON.stringify(audit)).not.toContain(sid)
+  })
+
+  it('rejects a wrong code with OTP_INVALID and counts the attempt', async () => {
+    const r = await requestOtp(PHONE)
+    const code = await inboxCode(PHONE)
+    const wrong = code === '00000' ? '11111' : '00000'
+    const res = await verify({ challengeId: r.json().challengeId, phone: PHONE, code: wrong })
+    expect(res.statusCode).toBe(401)
+    expect(res.json()).toMatchObject({ errorCode: 'OTP_INVALID', details: { attemptsLeft: 4 } })
+    const [ch] = await testDb.select().from(otpChallenges)
+    expect(ch!.attempts).toBe(1)
+    expect(res.cookies.find((c) => c.name === 'bx_sid')).toBeUndefined()
+    const [audit] = await testDb.select().from(auditEvents).where(eq(auditEvents.action, 'auth.login.failure'))
+    expect(audit!.metadata).toMatchObject({ reason: 'OTP_INVALID', phone: '0912***4567' })
+  })
+
+  it('kills the challenge after 5 attempts, even for the right code', async () => {
+    const r = await requestOtp(PHONE)
+    const challengeId = r.json().challengeId
+    const code = await inboxCode(PHONE)
+    const wrong = code === '00000' ? '11111' : '00000'
+    for (let i = 0; i < 5; i++) expect((await verify({ challengeId, phone: PHONE, code: wrong })).json().errorCode).toBe('OTP_INVALID')
+    const res = await verify({ challengeId, phone: PHONE, code })
+    expect(res.statusCode).toBe(401)
+    expect(res.json().errorCode).toBe('OTP_EXPIRED')
+  })
+
+  it('rejects an expired code', async () => {
+    setClock('2026-11-23T10:00:00Z')
+    const r = await requestOtp(PHONE)
+    const code = await inboxCode(PHONE)
+    vi.setSystemTime(new Date('2026-11-23T10:02:01Z'))
+    const res = await verify({ challengeId: r.json().challengeId, phone: PHONE, code })
+    expect(res.statusCode).toBe(401)
+    expect(res.json().errorCode).toBe('OTP_EXPIRED')
+  })
+
+  it('refuses to reuse a consumed code (replay)', async () => {
+    const r = await requestOtp(PHONE)
+    const code = await inboxCode(PHONE)
+    const payload = { challengeId: r.json().challengeId, phone: PHONE, code }
+    expect((await verify(payload)).statusCode).toBe(200)
+    const res = await verify(payload)
+    expect(res.statusCode).toBe(401)
+    expect(res.json().errorCode).toBe('OTP_USED')
+  })
+
+  it('does not accept a challenge for a different phone', async () => {
+    const r = await requestOtp(PHONE)
+    const code = await inboxCode(PHONE)
+    const res = await verify({ challengeId: r.json().challengeId, phone: '09350000000', code })
+    expect(res.json().errorCode).toBe('OTP_INVALID')
+  })
+
+  it('a newer request supersedes the older challenge', async () => {
+    setClock('2026-11-23T10:00:00Z')
+    const first = await requestOtp(PHONE)
+    const firstCode = await inboxCode(PHONE)
+    vi.setSystemTime(new Date('2026-11-23T10:01:01Z'))
+    expect((await requestOtp(PHONE)).statusCode).toBe(202)
+    const res = await verify({ challengeId: first.json().challengeId, phone: PHONE, code: firstCode })
+    expect(res.json().errorCode).toBe('OTP_EXPIRED')
+  })
+
+  it('gives staff a staff session that still needs MFA', async () => {
+    const staff = await createUser(['support_agent'])
+    const { res, sid } = await login(staff.phoneE164)
+    expect(res.json()).toMatchObject({ mfaRequired: true, user: { isStaff: true, mfaVerified: false, mfaEnrolled: false } })
+    const [s] = await testDb.select().from(sessions).where(eq(sessions.id, sha256Hex(sid)))
+    expect(s!.kind).toBe('staff')
+    expect(s!.mfaVerifiedAt).toBeNull()
+  })
+
+  it('refuses blocked users', async () => {
+    const blocked = await createUser(['customer'], { status: 'blocked' })
+    const r = await requestOtp(blocked.phoneE164)
+    const code = await inboxCode(blocked.phoneE164)
+    const res = await verify({ challengeId: r.json().challengeId, phone: blocked.phoneE164, code })
+    expect(res.statusCode).toBe(403)
+    expect(res.json().errorCode).toBe('USER_BLOCKED')
+  })
+
+  it('rotates the session id on login (old session revoked)', async () => {
+    const first = await login()
+    setClock(Date.now() + 61_000)
+    const second = await login(PHONE, first.auth)
+    expect(second.sid).not.toBe(first.sid)
+    const [old] = await testDb.select().from(sessions).where(eq(sessions.id, sha256Hex(first.sid)))
+    expect(old!.revokedAt).not.toBeNull()
+  })
+})
+
+describe('me, logout, profile', () => {
+  it('GET /api/auth/me returns null anonymously and the user with a csrf token when logged in', async () => {
+    const anon = await app.inject({ method: 'GET', url: '/api/auth/me' })
+    expect(anon.json()).toEqual({ user: null, csrfToken: null })
+    const { auth, csrf } = await login()
+    const me = await app.inject({ method: 'GET', url: '/api/auth/me', headers: { cookie: auth.cookie } })
+    expect(me.json()).toMatchObject({ csrfToken: csrf, user: { phone: PHONE, roles: ['customer'], mfaVerified: false } })
+  })
+
+  it('logout requires CSRF, then revokes the session and clears cookies', async () => {
+    const { auth, sid } = await login()
+    const noCsrf = await app.inject({ method: 'POST', url: '/api/auth/logout', headers: { cookie: auth.cookie } })
+    expect(noCsrf.statusCode).toBe(403)
+    expect(noCsrf.json().errorCode).toBe('CSRF_FAILED')
+
+    const res = await app.inject({ method: 'POST', url: '/api/auth/logout', headers: auth })
+    expect(res.statusCode).toBe(200)
+    const cleared = res.cookies.find((c) => c.name === 'bx_sid')!
+    expect(cleared.value).toBe('')
+    const [s] = await testDb.select().from(sessions).where(eq(sessions.id, sha256Hex(sid)))
+    expect(s!.revokedAt).not.toBeNull()
+    const me = await app.inject({ method: 'GET', url: '/api/auth/me', headers: { cookie: auth.cookie } })
+    expect(me.json().user).toBeNull()
+    expect(await testDb.select().from(auditEvents).where(eq(auditEvents.action, 'auth.logout'))).toHaveLength(1)
+  })
+
+  it('PATCH /api/account/profile updates displayName with CSRF', async () => {
+    const { headers, user } = await loginAs(['customer'])
+    const noCsrf = await app.inject({ method: 'PATCH', url: '/api/account/profile', payload: { displayName: 'سارا' }, headers: { cookie: headers.cookie } })
+    expect(noCsrf.json().errorCode).toBe('CSRF_FAILED')
+
+    const res = await app.inject({ method: 'PATCH', url: '/api/account/profile', payload: { displayName: '  سارا  ' }, headers })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().user.displayName).toBe('سارا')
+    const [row] = await testDb.select().from(users).where(eq(users.id, user.id))
+    expect(row!.displayName).toBe('سارا')
+    expect(await testDb.select().from(auditEvents).where(eq(auditEvents.action, 'account.profile.update'))).toHaveLength(1)
+  })
+
+  it('profile cannot change the phone number', async () => {
+    const { headers, user } = await loginAs(['customer'])
+    const res = await app.inject({ method: 'PATCH', url: '/api/account/profile', payload: { displayName: 'x', phone: '09350000000' }, headers })
+    expect(res.statusCode).toBe(422)
+    const [row] = await testDb.select().from(users).where(eq(users.id, user.id))
+    expect(row!.phoneE164).toBe(user.phoneE164)
+  })
+
+  it('profile requires a session', async () => {
+    const res = await app.inject({ method: 'PATCH', url: '/api/account/profile', payload: { displayName: 'x' } })
+    expect(res.statusCode).toBe(401)
+  })
+})
+
+describe('dev SMS inbox', () => {
+  it('is not registered when DEV_INBOX_ENABLED is false (default)', async () => {
+    const off = await makeApp({ DEV_INBOX_ENABLED: 'false' })
+    try {
+      const res = await off.inject({ method: 'GET', url: `/api/dev/sms-inbox?phone=${PHONE}`, headers: { 'x-mock-inbox-pin': PIN } })
+      expect(res.statusCode).toBe(404)
+    } finally {
+      await off.close()
+    }
+  })
+
+  it('answers 404 without the right PIN', async () => {
+    await requestOtp(PHONE)
+    const none = await app.inject({ method: 'GET', url: `/api/dev/sms-inbox?phone=${PHONE}` })
+    expect(none.statusCode).toBe(404)
+    const wrong = await app.inject({ method: 'GET', url: `/api/dev/sms-inbox?phone=${PHONE}`, headers: { 'x-mock-inbox-pin': 'nope-nope-nope' } })
+    expect(wrong.statusCode).toBe(404)
+  })
+
+  it('returns null when nothing was sent to that phone', async () => {
+    const res = await app.inject({ method: 'GET', url: '/api/dev/sms-inbox?phone=09350000000', headers: { 'x-mock-inbox-pin': PIN } })
+    expect(res.json()).toEqual({ message: null })
+  })
+})

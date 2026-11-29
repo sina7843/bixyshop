@@ -80,3 +80,8 @@ Mark with `[x]`. ★ = recommended. Until an item is marked, work proceeds on th
 **14. Failing design variant `s3-checkout-verify-account-cap--mobile-light` (1.02%, reference canvas taller than the board)**
 - [ ] ★ Designer waives it in `qa/waivers.json` (designer's name in `approvedBy`)
 - [ ] Designer re-exports the reference at 390×1762
+
+| Date | Decision | Approved by | Why / trade-off | Affected BIXY stages |
+| --- | --- | --- | --- | --- |
+| 2026-11-29 | Add `NODE_ENV=staging` for hosted pre-launch deployments (Coolify): production hardening (https origin, secure cookies, non-placeholder secrets) but mock SMS and the pin-protected dev inbox allowed; every `LIVE_*` gate and `PRODUCTION_CHECKOUT_ENABLED` refused | Owner asked for a Coolify deployment; mode chosen by engineering | Lets the stack run on a public URL before an SMS vendor is approved, without weakening production rules | BIXY-01, BIXY-07 |
+| 2026-11-29 | Coolify deploys `docker-compose.coolify.yaml` (no host ports, generated `SERVICE_PASSWORD_*` secrets, one-shot migrate excluded from health checks); nginx trusts `X-Forwarded-For` from private-network peers only | Engineering | Per-IP limits must see the visitor, not the proxy; the local `compose.yaml` stays separate | BIXY-01, BIXY-07 |

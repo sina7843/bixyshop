@@ -1,12 +1,16 @@
 <script setup lang="ts">
 // Login (P04): phone step (/login) and one-time-code step (/login?step=otp). OTP only, no password.
-import { computed, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
-import ScreenPending from '@/components/ScreenPending.vue'
+// Real flow against /api/auth/otp/*. With `?fixture=design` (design QA) the board's sample values are
+// shown and the buttons only show their loading state, exactly as the board.
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { normalizeIranMobile, type OtpRequestResponse, type OtpVerifyResponse } from '@bixyshop/shared'
 import { Button, Icon, IconButton, Notice, OtpInput, TextField } from '@/ds'
 import { useScreenData } from '@/fixtures'
+import { ApiError, api, errorMessage } from '@/lib/api'
 import { asset } from '@/lib/assets'
 import { faDigits } from '@/lib/format'
+import { designSession, displayPhone, safeNext, setSession } from '@/lib/session'
 import { useShell } from '@/lib/shell'
 import { theme } from '@/lib/theme'
 import { isDesktop } from '@/lib/viewport'
@@ -15,21 +19,28 @@ type Phone = typeof import('@/fixtures/screens/s3-login-phone').default
 type Otp = typeof import('@/fixtures/screens/s3-login-otp').default
 
 const route = useRoute()
+const router = useRouter()
 const isOtp = computed(() => route.query.step === 'otp')
 const fx = useScreenData<Phone & Partial<Otp>>(() => (isOtp.value ? 's3-login-otp' : 's3-login-phone'))
+/** Board sample data, only under `?fixture=design`. */
+const sample = computed(() => (designSession ? fx.value : null))
 
 // Mobile boards draw their own header (back + logo) and no TabBar; desktop uses SiteHeader.
-useShell(() => ({ header: isDesktop.value, tab: false, footer: 'none', cartCount: fx.value?.cartCount ?? null }))
+useShell(() => ({ header: isDesktop.value, tab: false, footer: 'none', cartCount: sample.value?.cartCount ?? null }))
 
 const logo = computed(() => asset(theme.value === 'dark' ? 'Logos/bixy-fa-horizontal-on-dark.svg' : 'Logos/bixy-fa-horizontal.svg'))
 const art = asset('States/login-otp.png')
+const devHint = import.meta.env.DEV && !designSession
 
 const phone = ref('')
 const code = ref('')
 const loading = ref(false)
+const error = ref('')
+const challenge = ref<(OtpRequestResponse & { phone: string }) | null>(null)
 watch(
-  fx,
+  sample,
   (v) => {
+    if (!designSession) return
     phone.value = v?.phone ?? ''
     code.value = v?.code ?? ''
     loading.value = false
@@ -37,49 +48,119 @@ watch(
   { immediate: true },
 )
 
-// Iranian mobile number: 09 + 9 digits (spaces allowed while typing). The server validates again.
-const phoneValid = computed(() => /^09\d{9}$/.test(phone.value.replace(/\s/g, '')))
-const codeLength = computed(() => fx.value?.codeLength ?? 5)
+// Persian, Arabic or Latin digits; 09…, +98…, 0098… or 9…, spaces allowed. The server validates again.
+const phoneE164 = computed(() => normalizeIranMobile(phone.value))
+const phoneValid = computed(() => phoneE164.value !== null)
+const codeLength = computed(() => sample.value?.codeLength ?? challenge.value?.length ?? 5)
+const shownPhone = computed(() => sample.value?.phone ?? (challenge.value ? displayPhone(challenge.value.phone) : ''))
 
-function requestCode() {
-  if (!phoneValid.value) return
-  // API: POST /auth/otp/request { phone } -> then go to { name: 'login', query: { step: 'otp' } }
+// Resend countdown, from a deadline so a throttled background tab still shows the right time.
+const left = ref(0)
+let deadline = 0
+let tick: ReturnType<typeof setInterval> | undefined
+function startTimer(seconds: number) {
+  deadline = Date.now() + seconds * 1000
+  clearInterval(tick)
+  const update = () => {
+    left.value = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
+    if (!left.value) clearInterval(tick)
+  }
+  update()
+  tick = setInterval(update, 1000)
+}
+onBeforeUnmount(() => clearInterval(tick))
+const pad = (n: number) => String(n).padStart(2, '0')
+const resendIn = computed(() => sample.value?.resendIn ?? `${pad(Math.floor(left.value / 60))}:${pad(left.value % 60)}`)
+
+// Real flow: the code step needs a challenge from this visit (a reload starts over at the phone step).
+watch(
+  isOtp,
+  (otp) => {
+    error.value = ''
+    if (!designSession && otp && !challenge.value) router.replace({ name: 'login', query: { ...route.query, step: undefined } })
+  },
+  { immediate: true },
+)
+
+async function requestCode() {
+  error.value = ''
+  if (!phoneE164.value) {
+    if (!designSession) error.value = 'شماره موبایل ایرانی معتبر وارد کنید، مثل ۰۹۱۲۱۲۳۴۵۶۷.'
+    return
+  }
   loading.value = true
+  if (designSession) return
+  try {
+    const r = await api<OtpRequestResponse>('/api/auth/otp/request', { method: 'POST', body: { phone: phoneE164.value } })
+    challenge.value = { ...r, phone: phoneE164.value }
+    code.value = ''
+    startTimer(r.resendIn)
+    if (!isOtp.value) await router.push({ name: 'login', query: { ...route.query, step: 'otp' } })
+  } catch (e) {
+    error.value = errorMessage(e)
+    if (e instanceof ApiError && e.retryAfter && isOtp.value) startTimer(e.retryAfter)
+  } finally {
+    loading.value = false
+  }
 }
 
-function verifyCode() {
+async function verifyCode() {
   if (code.value.length < codeLength.value) return
-  // API: POST /auth/otp/verify { phone, code } -> session; guest cart is kept and merged by the server
+  if (designSession) return void (loading.value = true)
+  if (!challenge.value) return
+  error.value = ''
   loading.value = true
+  try {
+    const r = await api<OtpVerifyResponse>('/api/auth/otp/verify', {
+      method: 'POST',
+      body: { challengeId: challenge.value.challengeId, phone: challenge.value.phone, code: code.value },
+    })
+    setSession(r.user, r.csrfToken)
+    const next = route.query.next
+    if (r.mfaRequired) await router.replace({ name: 'staff-mfa', query: typeof next === 'string' ? { next } : {} })
+    else await router.replace(safeNext(next, r.user.isStaff ? '/admin' : '/account'))
+  } catch (e) {
+    error.value = errorMessage(e)
+    code.value = ''
+    // An expired or used challenge is dead: offer a new code at once.
+    if (e instanceof ApiError && (e.errorCode === 'OTP_EXPIRED' || e.errorCode === 'OTP_USED')) startTimer(0)
+  } finally {
+    loading.value = false
+  }
 }
 </script>
 
 <template>
-  <header v-if="fx && !isDesktop" class="lg-top">
+  <header v-if="!isDesktop" class="lg-top">
     <IconButton icon="chevron-right" label="بازگشت" variant="ghost" :to="isOtp ? { name: 'login' } : '/'" />
     <img class="lg-top__logo" :src="logo" alt="بیکسی‌شاپ" />
     <div class="lg-top__gap"></div>
   </header>
 
-  <main v-if="fx && !isDesktop" class="lg">
+  <main v-if="!isDesktop" class="lg">
     <img class="lg__art" :src="art" alt="" />
     <div class="lg__head">
       <h1 class="lg__title">{{ isOtp ? 'کد تأیید را وارد کنید' : 'ورود به بیکسی‌شاپ' }}</h1>
       <template v-if="isOtp">
         <p class="lg__lead">
-          کد {{ faDigits(codeLength) }} رقمی به <bdi class="bx-id lg__phone">{{ fx.phone }}</bdi> فرستاده شد.
+          کد {{ faDigits(codeLength) }} رقمی به <bdi class="bx-id lg__phone">{{ shownPhone }}</bdi> فرستاده شد.
         </p>
-        <RouterLink class="lg__change" :to="{ name: 'login' }">تغییر شماره</RouterLink>
+        <RouterLink class="lg__change" :to="{ name: 'login', query: { next: route.query.next } }">تغییر شماره</RouterLink>
       </template>
       <p v-else class="lg__lead">شماره موبایلتان را وارد کنید تا کد تأیید برایتان پیامک شود. حساب جدید هم با همین مرحله ساخته می‌شود.</p>
     </div>
 
     <template v-if="isOtp">
       <div class="lg__otp"><OtpInput v-model:value="code" :length="codeLength" :disabled="loading" /></div>
-      <div class="lg__timer">
+      <div v-if="sample || left > 0" class="lg__timer">
         <Icon name="clock" :size="16" />
-        <span>ارسال دوباره کد تا <bdi class="bx-id">{{ fx.resendIn }}</bdi></span>
+        <span>ارسال دوباره کد تا <bdi class="bx-id">{{ resendIn }}</bdi></span>
       </div>
+      <div v-else class="lg__timer">
+        <Button variant="ghost" size="sm" :loading="loading" @click="requestCode">ارسال دوباره کد</Button>
+      </div>
+      <Notice v-if="error" tone="err" role="alert">{{ error }}</Notice>
+      <Notice v-if="devHint" tone="info">محیط توسعه: پیامک واقعی فرستاده نمی‌شود. کد را از صندوق پیامک آزمایشی (<bdi dir="ltr">/api/dev/sms-inbox</bdi>) بردارید.</Notice>
     </template>
     <TextField
       v-else
@@ -87,10 +168,11 @@ function verifyCode() {
       label="شماره موبایل"
       dir="ltr"
       :success="phoneValid"
+      :error="error || undefined"
       :input-props="{ type: 'tel', inputmode: 'numeric', autocomplete: 'tel', name: 'phone' }"
     />
 
-    <Notice v-if="fx.hasCart" tone="info">سبد شما ({{ faDigits(fx.cartRows) }} ردیف) حفظ می‌شود.</Notice>
+    <Notice v-if="sample?.hasCart" tone="info">سبد شما ({{ faDigits(sample.cartRows) }} ردیف) حفظ می‌شود.</Notice>
     <div class="lg__grow"></div>
 
     <Button v-if="isOtp" variant="primary" size="lg" block icon-end="arrow-left" :loading="loading" @click="verifyCode">ورود</Button>
@@ -98,28 +180,33 @@ function verifyCode() {
 
     <p v-if="isOtp" class="lg__legal">این شماره، شماره ثابت حساب شما می‌شود و بعداً قابل تغییر نیست.</p>
     <p v-else class="lg__legal">
-      ورود فقط با شماره موبایل و کد یک‌بارمصرف است. با ورود، <a class="lg__link" href="#">قوانین بیکسی‌شاپ</a> را می‌پذیرید.
+      ورود فقط با شماره موبایل و کد یک‌بارمصرف است. با ورود، <RouterLink class="lg__link" to="/legal/terms">قوانین بیکسی‌شاپ</RouterLink> را می‌پذیرید.
     </p>
   </main>
 
-  <main v-else-if="fx" class="lgd">
+  <main v-else class="lgd">
     <section class="lgd__card">
       <div class="lgd__form">
         <div class="lgd__head">
           <h1 class="lgd__title">{{ isOtp ? 'کد تأیید را وارد کنید' : 'ورود به بیکسی‌شاپ' }}</h1>
           <p v-if="isOtp" class="lg__lead">
-            کد {{ faDigits(codeLength) }} رقمی به <bdi class="bx-id lg__phone">{{ fx.phone }}</bdi> فرستاده شد.
-            <RouterLink class="lg__link" :to="{ name: 'login' }">تغییر شماره</RouterLink>
+            کد {{ faDigits(codeLength) }} رقمی به <bdi class="bx-id lg__phone">{{ shownPhone }}</bdi> فرستاده شد.
+            <RouterLink class="lg__link" :to="{ name: 'login', query: { next: route.query.next } }">تغییر شماره</RouterLink>
           </p>
           <p v-else class="lg__lead">شماره موبایلتان را وارد کنید تا کد تأیید برایتان پیامک شود. حساب جدید هم با همین مرحله ساخته می‌شود.</p>
         </div>
 
         <template v-if="isOtp">
           <OtpInput v-model:value="code" :length="codeLength" :disabled="loading" />
-          <div class="lg__timer lgd__timer">
+          <div v-if="sample || left > 0" class="lg__timer lgd__timer">
             <Icon name="clock" :size="16" />
-            <span>ارسال دوباره کد تا <bdi class="bx-id">{{ fx.resendIn }}</bdi></span>
+            <span>ارسال دوباره کد تا <bdi class="bx-id">{{ resendIn }}</bdi></span>
           </div>
+          <div v-else class="lg__timer lgd__timer">
+            <Button variant="ghost" size="sm" :loading="loading" @click="requestCode">ارسال دوباره کد</Button>
+          </div>
+          <Notice v-if="error" tone="err" role="alert">{{ error }}</Notice>
+          <Notice v-if="devHint" tone="info">محیط توسعه: پیامک واقعی فرستاده نمی‌شود. کد را از صندوق پیامک آزمایشی (<bdi dir="ltr">/api/dev/sms-inbox</bdi>) بردارید.</Notice>
           <Button variant="primary" size="lg" block icon-end="arrow-left" :loading="loading" @click="verifyCode">ورود</Button>
           <p class="lgd__legal">ورود فقط با شماره موبایل و کد یک‌بارمصرف است. این شماره، شماره ثابت حساب شما می‌شود و بعداً قابل تغییر نیست.</p>
         </template>
@@ -129,22 +216,22 @@ function verifyCode() {
             label="شماره موبایل"
             dir="ltr"
             :success="phoneValid"
+      :error="error || undefined"
             :input-props="{ type: 'tel', inputmode: 'numeric', autocomplete: 'tel', name: 'phone' }"
           />
           <Button variant="primary" size="lg" block icon-end="arrow-left" :loading="loading" @click="requestCode">دریافت کد تأیید</Button>
           <p class="lgd__legal">
-            ورود فقط با شماره موبایل و کد یک‌بارمصرف است. با ورود، <a class="lg__link" href="#">قوانین بیکسی‌شاپ</a> را می‌پذیرید.
+            ورود فقط با شماره موبایل و کد یک‌بارمصرف است. با ورود، <RouterLink class="lg__link" to="/legal/terms">قوانین بیکسی‌شاپ</RouterLink> را می‌پذیرید.
           </p>
         </template>
       </div>
       <div class="lgd__side">
         <img class="lgd__art" :src="art" alt="" />
-        <Notice v-if="fx.hasCart" tone="info">سبد شما ({{ faDigits(fx.cartRows) }} ردیف) حفظ می‌شود.</Notice>
+        <Notice v-if="sample?.hasCart" tone="info">سبد شما ({{ faDigits(sample.cartRows) }} ردیف) حفظ می‌شود.</Notice>
       </div>
     </section>
   </main>
 
-  <ScreenPending v-else />
 </template>
 
 <style scoped>

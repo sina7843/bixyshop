@@ -33,7 +33,7 @@ const pageLabels: [string, string][] = [
   ['/admin', 'داشبورد'],
 ]
 const page = computed(() => pageLabels.find(([p]) => route.path === p || route.path.startsWith(p + '/'))?.[1] ?? 'این صفحه')
-const role = computed(() => staff?.roleShort ?? fx.value?.roleShort)
+const role = computed(() => staff.value?.roleShort ?? fx.value?.roleShort)
 
 const requesting = ref(false)
 function requestAccess() {

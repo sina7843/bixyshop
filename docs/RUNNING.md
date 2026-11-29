@@ -1,0 +1,86 @@
+# Running BixyShop locally (fresh start)
+
+Everything here uses deterministic mocks. No real SMS, payment, KYC or supplier calls exist, and a
+mock-backed run is never evidence of readiness for real money.
+
+## 1. Prerequisites
+- Node.js 24 (`node -v`) and npm 11.
+- Docker Desktop (or Docker Engine) with Compose v2 (`docker compose version`).
+- Free ports: 3100 (web dev), 4100 (api dev), 55440 (dev db), 55441 (test db), 8180 (compose web; change with `WEB_PORT`).
+
+## 2. Install
+```sh
+npm install          # from the repo root; installs all workspaces (apps/web, apps/api, packages/shared)
+```
+
+## 3. Create your `.env` (you do this by hand)
+Copy `.env.example` to `.env` in the repo root yourself. Claude Code never reads or creates `.env`.
+The example values are development placeholders; they work locally and the api refuses to start with
+them when `NODE_ENV=production`. For real deployments generate secrets:
+```sh
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"   # SESSION_SECRET, OTP_PEPPER
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"      # MFA_ENCRYPTION_KEY
+```
+To log in locally with the mock SMS, set `DEV_INBOX_ENABLED=true` and pick your own `MOCK_INBOX_PIN`.
+
+## 4. Local development (api and web on the host)
+```sh
+docker compose -f compose.yaml -f compose.dev.yml up -d db   # Postgres on 127.0.0.1:55440 only
+npm run db:migrate                                          # applies apps/api/drizzle/*.sql
+npm run admin:provision -w @bixyshop/api -- --phone 09121234567 --name "نام مدیر"
+npm run dev                                                 # web http://localhost:3100, api http://localhost:4100
+```
+- The api reads the root `.env` (`--env-file-if-exists`); Vite proxies `/api` to the api.
+- Provisioning creates or promotes that phone to `super_admin` (no passwords). Log in with OTP, then
+  enroll TOTP on the first staff login. It refuses a second super_admin unless you pass `--additional`.
+- Mock OTP codes: `GET /api/dev/sms-inbox?phone=0912...` with header `x-mock-inbox-pin: <MOCK_INBOX_PIN>`
+  (only when `DEV_INBOX_ENABLED=true` and `NODE_ENV` is not production; 404 otherwise).
+
+## 5. Tests and checks
+```sh
+npm run test:db:up      # disposable Postgres container bixyshop-testdb on 127.0.0.1:55441 (tmpfs)
+npm run typecheck
+npm test                # vitest in every workspace; api tests need the test db
+npm run build
+docker compose -f compose.yaml config --quiet
+npm run test:db:down    # removes the test container
+```
+Test env values are set inside `apps/api/vitest.config.ts`; tests do not read `.env`.
+
+## 6. Full stack in containers (Compose)
+```sh
+docker compose up -d --build        # db -> migrate (one-shot) -> api (healthy) -> web
+docker compose ps                   # migrate shows "Exited (0)"; api, db, web healthy
+```
+- Open http://localhost:8180 (published on 127.0.0.1 only). nginx serves the built SPA and proxies `/api` to the api.
+- `db` has **no host port** in `compose.yaml`. Add `-f compose.dev.yml` only on your own machine.
+- Compose reads `${...}` values from the shell or the root `.env`. It always builds `DATABASE_URL` from
+  `POSTGRES_USER`/`POSTGRES_PASSWORD`/`POSTGRES_DB` (defaults `bixy`), and sets `HOST=0.0.0.0` and
+  `TRUST_PROXY=true` for the api, so the dev values in `.env` for those do not apply.
+- The api's allowed Origin is `http://localhost:${WEB_PORT}` (default 8180), not the 3100 dev server.
+  Override with `COMPOSE_PUBLIC_ORIGIN`. Keep `POSTGRES_PASSWORD` URL-safe.
+- Provision an admin inside the stack:
+  `docker compose exec api npm run admin:provision -- --phone 09121234567 --name "نام مدیر"`
+- Stop: `docker compose down` (keeps the `db-data` volume). `down -v` deletes the database; only do that on purpose.
+- The images run with `NODE_ENV=development` from compose because the only SMS provider is the mock and
+  production refuses it. Run bare, the api image defaults to production and fails closed.
+
+## 7. Manual QA (mock)
+1. Browse `/` and a game page anonymously.
+2. Log in with a phone number: request the code, read it from the dev inbox, verify.
+3. As that customer, call `GET /api/admin/me`: expect 403.
+4. Log in as the provisioned admin: enroll TOTP (any authenticator app), reach `/admin`.
+5. Log out; `/account` and `/admin` redirect to login.
+6. Check RTL in a 375px-wide viewport and with keyboard-only navigation.
+
+## 8. Troubleshooting
+| Symptom | Fix |
+|---|---|
+| `Invalid configuration: ...` on api start | A variable is missing in `.env` (names are listed, values never). Compare with `.env.example`. |
+| `Unsafe configuration` | `NODE_ENV=production` with mock SMS, dev inbox, placeholder secrets or http origin. Expected; it is a gate. |
+| api tests: global setup cannot connect | `npm run test:db:up`, and check nothing else holds 55441. |
+| `npm run dev` api: ECONNREFUSED 127.0.0.1:55440 | Start the dev db with `compose.dev.yml` (step 4). |
+| `403 CSRF_FAILED` in the compose stack | You opened the site on a different host/port than `PUBLIC_ORIGIN`; set `WEB_PORT` or `COMPOSE_PUBLIC_ORIGIN`. |
+| `migrate` exited non-zero | `docker compose logs migrate`; the db credentials in `.env` changed after the volume was created (the volume keeps the first password). |
+| Port already allocated | Change `WEB_PORT`, or stop whatever holds 55440/55441. |
+| Dev inbox 404 | `DEV_INBOX_ENABLED=true` is required, and the `x-mock-inbox-pin` header must match. |

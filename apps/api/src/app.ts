@@ -1,0 +1,95 @@
+import { randomUUID } from 'node:crypto'
+import Fastify, { type FastifyInstance } from 'fastify'
+import cookie from '@fastify/cookie'
+import helmet from '@fastify/helmet'
+import type { Config } from './config'
+import { createDb, type Db } from './db/client'
+import { hashIp } from './core/crypto'
+import { csrfGuard } from './core/csrf'
+import { registerErrorHandling } from './core/errors'
+import { LOG_REDACT_PATHS, logCensor } from './core/redact'
+import { SESSION_COOKIE } from './core/cookies'
+import { loadSession, type SessionContext } from './core/sessions'
+import { MockSmsProvider, type SmsProvider } from './core/sms'
+import { healthRoutes } from './routes/health'
+import { authRoutes } from './modules/auth'
+import { accountRoutes } from './modules/account'
+import { staffRoutes } from './modules/staff'
+import { adminRoutes } from './modules/admin'
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    config: Config
+    db: Db
+    sms: SmsProvider
+  }
+  interface FastifyRequest {
+    /** Live session or null (set by the global session loader). */
+    session: SessionContext | null
+    /** Keyed hash of the client IP; full IPs are never stored. */
+    readonly ipHash: string | null
+  }
+}
+
+export interface BuildAppOptions {
+  /** Inject a database (tests); otherwise one is created from DATABASE_URL and closed with the app. */
+  db?: Db
+  sms?: SmsProvider
+}
+
+/** Builds the API without listening (use `app.inject` in tests). Feature modules register routes on the result. */
+export async function buildApp(config: Config, opts: BuildAppOptions = {}): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger: {
+      level: config.NODE_ENV === 'test' ? 'silent' : config.LOG_LEVEL,
+      redact: { paths: LOG_REDACT_PATHS, censor: logCensor },
+    },
+    genReqId: () => randomUUID(),
+    requestIdHeader: false, // never trust a client-supplied id
+    trustProxy: config.TRUST_PROXY,
+    bodyLimit: 64 * 1024,
+  })
+
+  let db = opts.db
+  if (!db) {
+    const created = createDb(config.DATABASE_URL)
+    db = created.db
+    app.addHook('onClose', async () => created.pool.end())
+  }
+  app.decorate('config', config)
+  app.decorate('db', db)
+  app.decorate('sms', opts.sms ?? new MockSmsProvider(db))
+  app.decorateRequest('session', null)
+  app.decorateRequest('ipHash', {
+    getter(this: { ip: string; server: FastifyInstance }) {
+      return hashIp(this.server.config.SESSION_SECRET, this.ip)
+    },
+  })
+
+  registerErrorHandling(app)
+  await app.register(helmet, { contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } } })
+  await app.register(cookie)
+
+  app.addHook('onRequest', async (req, reply) => {
+    reply.header('x-request-id', req.id)
+    reply.header('cache-control', 'no-store')
+    req.session = await loadSession(app.db, req.cookies[SESSION_COOKIE])
+  })
+  app.addHook('onRequest', csrfGuard)
+
+  app.addHook('onReady', async () => {
+    try {
+      await app.sms.reportHealth()
+    } catch (err) {
+      app.log.warn({ err }, 'could not record provider health')
+    }
+  })
+
+  await app.register(healthRoutes)
+  // Feature modules (src/modules/*) register their route plugins here.
+  await app.register(authRoutes)
+  await app.register(accountRoutes)
+  await app.register(staffRoutes)
+  await app.register(adminRoutes)
+  return app
+}

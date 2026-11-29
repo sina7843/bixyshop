@@ -1,0 +1,7 @@
+# Local development only: publishes the database on loopback so `npm run dev` (api on the host)
+# can reach it at 127.0.0.1:55440. Never use this override on a shared or public host.
+#   docker compose -f compose.yaml -f compose.dev.yml up -d db
+services:
+  db:
+    ports:
+      - "127.0.0.1:55440:5432"

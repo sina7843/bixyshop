@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
+import { designSession, loadSession, safeNext } from '@/lib/session'
 
 // Routes follow the design handoff (pages/pages.json, routeSuggestion). One page file per route;
 // a page that covers several design screens (login steps, payment results) switches on its query.
@@ -26,6 +27,11 @@ const routes: RouteRecordRaw[] = [
       { path: 'blog', name: 'blog', component: () => import('@/pages/store/BlogPage.vue') },
       { path: 'blog/:articleSlug', name: 'article', component: () => import('@/pages/store/ArticlePage.vue') },
       { path: 'contact', name: 'contact', component: () => import('@/pages/store/ContactPage.vue') },
+      // Staff second step after the OTP login (not designed yet, see the page).
+      { path: 'auth/mfa', name: 'staff-mfa', component: () => import('@/pages/auth/StaffMfaPage.vue') },
+      // Legal and help placeholders: draft pages until the texts are approved (DECISIONS item 7).
+      { path: 'legal/:doc(terms|privacy|refund|delivery)', name: 'legal', component: () => import('@/pages/legal/DraftPage.vue') },
+      { path: 'help', name: 'help', component: () => import('@/pages/legal/DraftPage.vue') },
       // Order detail keeps the plain store shell (breadcrumb instead of the panel chrome).
       { path: 'account/orders/:orderId', name: 'account-order', component: () => import('@/pages/account/OrderDetailPage.vue') },
       {
@@ -80,4 +86,22 @@ export const router = createRouter({
   history: createWebHistory(),
   routes,
   scrollBehavior: (to) => (to.hash ? { el: to.hash } : { top: 0 }),
+})
+
+// Guards shape navigation only; every /api/account and /api/admin call is enforced by the server.
+// /account needs a session; /admin needs a staff session with MFA passed. `?fixture=design` (QA) skips them.
+router.beforeEach(async (to) => {
+  if (designSession) return
+  const isAccount = to.path === '/account' || to.path.startsWith('/account/')
+  const isAdmin = to.path === '/admin' || to.path.startsWith('/admin/')
+  if (!isAccount && !isAdmin && to.name !== 'staff-mfa' && to.name !== 'login') return
+
+  const user = await loadSession()
+  const pendingMfa = !!user?.isStaff && !user.mfaVerified
+  if (to.name === 'login') return user && !pendingMfa ? safeNext(to.query.next) : undefined
+  if (!user) return { name: 'login', query: { next: to.fullPath } }
+  if (to.name === 'staff-mfa') return pendingMfa ? undefined : safeNext(to.query.next, user.isStaff ? '/admin' : '/account')
+  // A signed-in customer has no panel to log into: back to the store, not to a login loop.
+  if (isAdmin && !user.isStaff) return { name: 'home' }
+  if (isAdmin && pendingMfa) return { name: 'staff-mfa', query: { next: to.fullPath } }
 })
