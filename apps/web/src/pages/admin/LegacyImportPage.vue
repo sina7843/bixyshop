@@ -6,6 +6,7 @@ import { Button, Checkbox, Icon, Notice, Pagination, ProgressSteps, Select, Stat
 import { useScreenData } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
+import { isIranMobile } from '@bixyshop/shared'
 
 const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-legacy-import').default>('s5-admin-legacy-import')
 
@@ -48,9 +49,11 @@ function pickFile() {
   notConnected('LegacyImportPage:pickFile')
 }
 function addManual() {
-  manualError.value = manual.phone.replace(/\D/g, '').length === 11 ? '' : 'شماره کامل نیست.'
+  // C12: the shared normaliser accepts Persian/Arabic digits, spaces and +98 (same rule as the login).
+  manualError.value = isIranMobile(manual.phone) ? '' : 'شماره کامل نیست.'
   if (manualError.value) return
   // API: POST /admin/customers/import/manual (phone, name, verification level)
+  notConnected('LegacyImportPage:addManual')
 }
 </script>
 
