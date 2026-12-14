@@ -43,7 +43,7 @@ const article = (articleSlug: string) => ({ name: 'article', params: { articleSl
       </div>
     </section>
 
-    <section class="sec">
+    <section v-if="fx.games.length" class="sec">
       <div class="sec__head">
         <h2 class="sec__title">پرفروش‌ها</h2>
         <RouterLink :to="{ name: 'games' }" class="sec__more">{{ view.allGames }}</RouterLink>
@@ -53,7 +53,8 @@ const article = (articleSlug: string) => ({ name: 'article', params: { articleSl
       </div>
     </section>
 
-    <section id="offers" class="sec">
+    <!-- C3: no orphan headings: a section renders only with items. -->
+    <section v-if="view.offers.length" id="offers" class="sec">
       <h2 class="sec__title">پیشنهاد ویژه</h2>
       <div class="offers">
         <div v-for="o in view.offers" :key="o.title" class="offer">
@@ -79,7 +80,7 @@ const article = (articleSlug: string) => ({ name: 'article', params: { articleSl
       </div>
     </section>
 
-    <section class="sec">
+    <section v-if="view.articles.length" class="sec">
       <div class="sec__head">
         <h2 class="sec__title">از بلاگ</h2>
         <RouterLink :to="{ name: 'blog' }" class="sec__more">همه مقاله‌ها</RouterLink>
