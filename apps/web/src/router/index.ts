@@ -21,6 +21,7 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/layouts/StoreLayout.vue'),
     children: [
       { path: '', name: 'home', component: () => import('@/pages/store/HomePage.vue') },
+      { path: 'games', name: 'games', component: () => import('@/pages/store/GamesPage.vue') },
       { path: 'games/:gameSlug', name: 'game', component: () => import('@/pages/store/GamePage.vue') },
       { path: 'cart', name: 'cart', component: () => import('@/pages/store/CartPage.vue') },
       { path: 'login', name: 'login', component: () => import('@/pages/store/LoginPage.vue') },
