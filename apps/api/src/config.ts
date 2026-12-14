@@ -2,6 +2,33 @@ import { z } from 'zod'
 
 const bool = (def: 'true' | 'false') => z.stringbool().default(def === 'true')
 
+/**
+ * One origin or a comma-separated list, each normalised to `new URL(v).origin` (trailing slash, case and default
+ * port folded). A value with a path, query or fragment is refused: an origin never has one.
+ */
+const originList = z.string().transform((v, ctx) => {
+  const out: string[] = []
+  for (const raw of v.split(',').map((x) => x.trim()).filter(Boolean)) {
+    let u: URL
+    try {
+      u = new URL(raw)
+    } catch {
+      ctx.addIssue({ code: 'custom', message: 'must be an http(s) origin, e.g. https://bixyshop.ir' })
+      return z.NEVER
+    }
+    if (!/^https?:$/.test(u.protocol) || (u.pathname !== '/' && u.pathname !== '') || u.search || u.hash || u.username) {
+      ctx.addIssue({ code: 'custom', message: 'must be an origin only (scheme://host[:port]), without a path' })
+      return z.NEVER
+    }
+    out.push(u.origin)
+  }
+  if (!out.length) {
+    ctx.addIssue({ code: 'custom', message: 'needs at least one origin' })
+    return z.NEVER
+  }
+  return out
+})
+
 const envSchema = z.object({
   // staging = a hosted pre-launch deployment (e.g. Coolify): production hardening, but the mock SMS provider
   // and the pin-protected dev inbox stay allowed because no SMS vendor is approved yet. It never sells anything.
@@ -19,7 +46,8 @@ const envSchema = z.object({
     .string()
     .refine((v) => Buffer.from(v, 'base64').length === 32, 'must be 32 bytes, base64-encoded'),
   COOKIE_SECURE: bool('false'),
-  PUBLIC_ORIGIN: z.url(),
+  /** Allowed browser origins (CSRF Origin check); the first is the canonical one. */
+  PUBLIC_ORIGIN: originList,
   SMS_PROVIDER: z.enum(['mock']).default('mock'),
   DEV_INBOX_ENABLED: bool('false'),
   MOCK_INBOX_PIN: z.string().min(8).optional(),
@@ -51,7 +79,7 @@ function productionProblems(c: Config): string[] {
     p.push('LIVE_* and PRODUCTION_CHECKOUT_ENABLED must stay false in staging')
   }
   if (!c.COOKIE_SECURE) p.push('COOKIE_SECURE must be true in production and staging')
-  if (!c.PUBLIC_ORIGIN.startsWith('https://')) p.push('PUBLIC_ORIGIN must be https in production and staging')
+  if (!c.PUBLIC_ORIGIN.every((o) => o.startsWith('https://'))) p.push('PUBLIC_ORIGIN must be https in production and staging')
   for (const k of ['SESSION_SECRET', 'OTP_PEPPER', 'MOCK_INBOX_PIN'] as const) {
     if (c[k] && PLACEHOLDER.test(c[k])) p.push(`${k} is a placeholder value`)
   }

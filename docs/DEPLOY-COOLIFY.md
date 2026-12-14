@@ -45,7 +45,7 @@ Optional:
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `PUBLIC_ORIGIN` | `SERVICE_URL_WEB` | Exact https origin of the site. Set it if the generated URL is not the domain users open. |
+| `PUBLIC_ORIGIN` | `SERVICE_URL_WEB` | Exact https origin of the site (no path; a trailing slash is folded away). Comma-separate several origins, e.g. the generated URL and the custom domain. Set it if the generated URL is not the domain users open. |
 | `WEB_BUILD_MODE` | `production` | `staging` keeps the design's sample data on screens whose API is not built yet (amounts are labelled sample). `production` compiles all sample data out. |
 | `DEV_INBOX_ENABLED` | `true` | With mock SMS this is the only way to read one-time codes. Requires header `x-mock-inbox-pin: <SERVICE_PASSWORD_INBOXPIN>`. |
 | `LOG_LEVEL` | `info` | |

@@ -119,6 +119,23 @@ describe('CSRF', () => {
     expect(foreign.statusCode).toBe(403)
   })
 
+  it('F-08: PUBLIC_ORIGIN is normalised (trailing slash) and may list several origins', async () => {
+    expect(testConfig({ PUBLIC_ORIGIN: 'https://Bixyshop.ir/' }).PUBLIC_ORIGIN).toEqual(['https://bixyshop.ir'])
+    expect(testConfig({ PUBLIC_ORIGIN: 'https://bixyshop.ir:443' }).PUBLIC_ORIGIN).toEqual(['https://bixyshop.ir'])
+    expect(() => testConfig({ PUBLIC_ORIGIN: 'https://bixyshop.ir/shop' })).toThrow(/PUBLIC_ORIGIN/)
+    expect(() => testConfig({ PUBLIC_ORIGIN: 'not a url' })).toThrow(/PUBLIC_ORIGIN/)
+    const two = await makeApp({ PUBLIC_ORIGIN: 'http://localhost:5180/, https://staging.bixyshop.ir' })
+    two.post('/t/echo2', async () => ({ ok: true }))
+    try {
+      for (const origin of ['http://localhost:5180', 'https://staging.bixyshop.ir']) {
+        expect((await two.inject({ method: 'POST', url: '/t/echo2', headers: { origin }, payload: {} })).statusCode).toBe(200)
+      }
+      expect((await two.inject({ method: 'POST', url: '/t/echo2', headers: { origin: 'https://evil.example' }, payload: {} })).json().errorCode).toBe('CSRF_FAILED')
+    } finally {
+      await two.close()
+    }
+  })
+
   it('rejects a foreign Origin even without a session', async () => {
     const res = await app.inject({ method: 'POST', url: '/t/echo', headers: { origin: 'https://evil.example' } })
     expect(res.statusCode).toBe(403)
