@@ -5,9 +5,10 @@ export default {
   cartCount: 3,
   subtitle: '۳ ردیف، یک پرداخت. هر ردیف یک بسته برای یک اکانت است.',
   rows: [
-    { id: 1, game: 'PUBG Mobile', pkg: '325 یوسی', cover, fields: [{ label: 'آی‌دی بازی', value: '5123456789', ltr: true }], price: 639120 },
+    { id: 1, slug: 'pubg-mobile', game: 'PUBG Mobile', pkg: '325 یوسی', cover, fields: [{ label: 'آی‌دی بازی', value: '5123456789', ltr: true }], price: 639120 },
     {
       id: 2,
+      slug: 'pubg-mobile',
       game: 'PUBG Mobile',
       pkg: '325 یوسی',
       cover,
@@ -16,7 +17,7 @@ export default {
       oldPrice: 639120,
       priceChanged: true,
     },
-    { id: 3, game: 'Free Fire', pkg: '520 الماس', cover, fields: [{ label: 'آی‌دی بازی', value: '884120931', ltr: true }], price: 412300 },
+    { id: 3, slug: 'free-fire', game: 'Free Fire', pkg: '520 الماس', cover, fields: [{ label: 'آی‌دی بازی', value: '884120931', ltr: true }], price: 412300 },
   ],
   coupon: { value: 'BIXY50', state: 'applied' as const, message: '۵۰٬۰۰۰ تومان از جمع سبد کم شد (نمونه).' },
   verification: { status: 'l2' as const, text: 'لازم: سطح ۲ (نمونه)، سطح شما کافی است' },

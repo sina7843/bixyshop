@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Button, BuyBar, CartRow, CouponField, Icon, Notice, OrderSummary, PaymentMethod, VerificationChip } from '@/ds'
 import type { PaymentMethodValue } from '@/ds/PaymentMethod.vue'
@@ -29,6 +29,12 @@ watch(
 )
 
 const cover = (path: string) => (theme.value === 'dark' && asset(path.replace('.png', '-dark.png'))) || asset(path)
+
+// C13: «افزودن بسته برای اکانت دیگر» opens the package step of the cart's latest game.
+const addMoreTo = computed(() => {
+  const slug = fx.value?.rows.at(-1)?.slug
+  return slug ? { name: 'game', params: { gameSlug: slug }, hash: '#packages' } : { name: 'games' }
+})
 
 function editRow(_id: number) {
   // API: none here; opens the row's game page with its package and account preselected (needs the row's game slug from the cart API)
@@ -80,7 +86,7 @@ function pay() {
         />
         <div v-if="isDesktop" class="cart-add">
           <Icon name="plus" :size="18" />
-          <RouterLink to="/" class="cart-add__link">افزودن بسته برای اکانت دیگر</RouterLink>
+          <RouterLink :to="addMoreTo" class="cart-add__link">افزودن بسته برای اکانت دیگر</RouterLink>
         </div>
       </section>
 
