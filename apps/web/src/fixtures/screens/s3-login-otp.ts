@@ -2,7 +2,7 @@
 export default {
   phone: '0912 345 6789',
   code: '482',
-  codeLength: 5,
+  codeLength: 6,
   resendIn: '01:45',
   hasCart: true,
   cartRows: 3,

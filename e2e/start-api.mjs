@@ -28,7 +28,7 @@ export const E2E_ENV = {
   SMS_PROVIDER: 'mock',
   DEV_INBOX_ENABLED: 'true',
   MOCK_INBOX_PIN: 'e2e-inbox-pin-1234',
-  OTP_LENGTH: '5',
+  OTP_LENGTH: '6',
   OTP_TTL_SECONDS: '120',
   OTP_RESEND_SECONDS: '60',
 }

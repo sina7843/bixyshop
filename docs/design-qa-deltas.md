@@ -1,0 +1,16 @@
+# Design QA deltas (QA fix pack 2026-12-12)
+
+Screens whose pixels change on purpose, and new screens or sheets. `npm run qa:design` may fail only on the
+variants listed here; any other failure is a regression. The designer re-exports or approves each line.
+
+## Changed screens
+
+| Screen (variants) | Task | What changed |
+|---|---|---|
+| `s3-checkout-verify-account-cap--mobile-light` | S-11 | Fails before any change (1.02 %, max 1.00 %): its reference PNG is taller than the board. Known reference issue; no layout change, no waiver. |
+| `s3-login-otp` (all 4: mobile/desktop × light/dark) | F-06 | OTP length 5 → 6 (launch-grade codes): the code row shows 6 boxes instead of 5 (fixture `codeLength: 6`). Still under the 1 % gate (mobile-light 0.95 %). |
+
+## New UI
+
+| Screen or sheet | Task | Where (`?fixture=design`) |
+|---|---|---|

@@ -8,7 +8,7 @@ async function inboxCode(page: Page, phone: string): Promise<string> {
   const r = await page.request.get(`/api/dev/sms-inbox?phone=${phone}`, { headers: { 'x-mock-inbox-pin': E2E_ENV.MOCK_INBOX_PIN } })
   expect(r.status()).toBe(200)
   const body: string = (await r.json()).message.body
-  return body.match(/\d{5}/)![0]
+  return body.match(/\b\d{5,6}\b/)![0]
 }
 
 async function otpLogin(page: Page, phone: string, next: string) {

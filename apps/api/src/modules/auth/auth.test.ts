@@ -33,7 +33,7 @@ async function inboxCode(phone: string) {
   const res = await app.inject({ method: 'GET', url: `/api/dev/sms-inbox?phone=${encodeURIComponent(phone)}`, headers: { 'x-mock-inbox-pin': PIN } })
   expect(res.statusCode).toBe(200)
   const body = res.json().message.body as string
-  return body.match(/\d{5}/)![0]
+  return body.match(/\b\d{5,6}\b/)![0]
 }
 
 const verify = (payload: { challengeId: string; phone: string; code: string }, headers: Record<string, string> = {}) =>
@@ -56,7 +56,8 @@ describe('POST /api/auth/otp/request', () => {
     const res = await requestOtp('09121234567')
     expect(res.statusCode).toBe(202)
     const body = res.json()
-    expect(body).toMatchObject({ expiresIn: 120, resendIn: 60, length: 5 })
+    expect(body).toMatchObject({ expiresIn: 120, resendIn: 60, length: 6 })
+    expect(await inboxCode(PHONE)).toMatch(/^\d{6}$/)
     const [ch] = await testDb.select().from(otpChallenges).where(eq(otpChallenges.id, body.challengeId))
     expect(ch!.phoneE164).toBe(PHONE)
     const code = await inboxCode(PHONE)
@@ -176,7 +177,7 @@ describe('POST /api/auth/otp/verify', () => {
   it('rejects a wrong code with OTP_INVALID and counts the attempt', async () => {
     const r = await requestOtp(PHONE)
     const code = await inboxCode(PHONE)
-    const wrong = code === '00000' ? '11111' : '00000'
+    const wrong = code === '000000' ? '111111' : '000000'
     const res = await verify({ challengeId: r.json().challengeId, phone: PHONE, code: wrong })
     expect(res.statusCode).toBe(401)
     expect(res.json()).toMatchObject({ errorCode: 'OTP_INVALID', details: { attemptsLeft: 4 } })
@@ -191,7 +192,7 @@ describe('POST /api/auth/otp/verify', () => {
     const r = await requestOtp(PHONE)
     const challengeId = r.json().challengeId
     const code = await inboxCode(PHONE)
-    const wrong = code === '00000' ? '11111' : '00000'
+    const wrong = code === '000000' ? '111111' : '000000'
     for (let i = 0; i < 5; i++) expect((await verify({ challengeId, phone: PHONE, code: wrong })).json().errorCode).toBe('OTP_INVALID')
     const res = await verify({ challengeId, phone: PHONE, code })
     expect(res.statusCode).toBe(401)
@@ -331,6 +332,57 @@ describe('me, logout, profile', () => {
   it('profile requires a session', async () => {
     const res = await app.inject({ method: 'PATCH', url: '/api/account/profile', payload: { displayName: 'x' } })
     expect(res.statusCode).toBe(401)
+  })
+})
+
+describe('F-06 launch-grade OTP limits', () => {
+  it('15 wrong codes in 24 h lock the phone for 24 h (audited, RATE_LIMITED with retryAfter)', async () => {
+    const t0 = Date.parse('2026-11-23T10:00:05Z')
+    setClock(t0)
+    const statuses: number[] = []
+    for (let i = 0; i < 3; i++) {
+      vi.setSystemTime(new Date(t0 + i * 3600_000)) // a fresh hour for the send caps
+      const r = await requestOtp(PHONE, `10.7.0.${i}`)
+      for (let k = 0; k < 5; k++) {
+        const res = await verify({ challengeId: r.json().challengeId, phone: PHONE, code: '000000' === (await inboxCode(PHONE)) ? '111111' : '000000' }, {})
+        statuses.push(res.statusCode)
+      }
+    }
+    expect(statuses.slice(0, 14).every((s) => s === 401)).toBe(true)
+    expect(statuses[14]).toBe(429)
+    const locked = await testDb.select().from(auditEvents).where(eq(auditEvents.action, 'auth.otp.locked'))
+    expect(locked).toHaveLength(1)
+    expect(locked[0]!.metadata).toMatchObject({ phone: '0912***4567', failures: 15 })
+    // sign-in for that phone is refused for 24 h, other phones are not
+    vi.setSystemTime(new Date(t0 + 3 * 3600_000))
+    const req = await requestOtp(PHONE, '10.7.1.1')
+    expect(req.statusCode).toBe(429)
+    expect(req.json().retryAfter).toBeGreaterThan(20 * 3600)
+    expect((await requestOtp('09351234567', '10.7.1.1')).statusCode).toBe(202)
+    vi.setSystemTime(new Date(t0 + 2 * 3600_000 + 24 * 3600_000 + 1000))
+    expect((await requestOtp(PHONE, '10.7.1.2')).statusCode).toBe(202)
+  })
+
+  it('global SMS budget: over SMS_HOURLY_BUDGET new sends are refused and one error is logged per hour', async () => {
+    const small = await makeApp({ SMS_HOURLY_BUDGET: '2' })
+    const errors: unknown[] = []
+    small.addHook('onRequest', async (req) => {
+      const orig = req.log.error.bind(req.log)
+      req.log.error = ((...a: unknown[]) => (errors.push(a), orig(...(a as [string])))) as typeof req.log.error
+    })
+    try {
+      const send = (phone: string) => small.inject({ method: 'POST', url: '/api/auth/otp/request', payload: { phone }, remoteAddress: `10.8.0.${phone.slice(-1)}` })
+      expect((await send('09350000001')).statusCode).toBe(202)
+      expect((await send('09350000002')).statusCode).toBe(202)
+      const over = await send('09350000003')
+      expect(over.statusCode).toBe(429)
+      expect(over.json().retryAfter).toBeGreaterThan(0)
+      expect((await send('09350000004')).statusCode).toBe(429)
+      expect(await testDb.select().from(smsOutbox)).toHaveLength(2)
+      expect(errors).toHaveLength(1)
+    } finally {
+      await small.close()
+    }
   })
 })
 

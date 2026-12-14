@@ -22,7 +22,6 @@ export default defineConfig({
       SMS_PROVIDER: 'mock',
       DEV_INBOX_ENABLED: 'true',
       MOCK_INBOX_PIN: 'test-inbox-pin-1234',
-      OTP_LENGTH: '5',
       OTP_TTL_SECONDS: '120',
       OTP_RESEND_SECONDS: '60',
     },

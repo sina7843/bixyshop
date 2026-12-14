@@ -7,7 +7,7 @@ import { otpRequestBody } from '@bixyshop/shared'
 import { loadConfig } from '../src/config'
 import { writeAudit } from '../src/core/audit'
 import { requirePermission, requireStaff, requireAuth } from '../src/core/auth-hooks'
-import { sha256Hex } from '../src/core/crypto'
+import { hashIp, ipKey, sha256Hex } from '../src/core/crypto'
 import { csrfTokenFor } from '../src/core/csrf'
 import { AppError } from '../src/core/errors'
 import { hitRateLimit, enforceRateLimit } from '../src/core/rate-limit'
@@ -290,6 +290,37 @@ describe('error format', () => {
   })
 })
 
+describe('F-06 IP keys', () => {
+  it('keys IPv6 by its /64 prefix and IPv4 (also IPv4-mapped) by the address', () => {
+    expect(ipKey('2001:db8:abcd:12:1::5')).toBe('2001:db8:abcd:12::/64')
+    expect(ipKey('2001:0db8:abcd:0012:ffff:1:2:3')).toBe('2001:db8:abcd:12::/64')
+    expect(ipKey('2001:db8::1')).toBe('2001:db8:0:0::/64')
+    expect(ipKey('fe80::1%eth0')).toBe('fe80:0:0:0::/64')
+    expect(ipKey('::ffff:10.1.2.3')).toBe('10.1.2.3')
+    expect(ipKey('10.1.2.3')).toBe('10.1.2.3')
+    const s = 'k'.repeat(32)
+    expect(hashIp(s, '2001:db8:abcd:12::1')).toBe(hashIp(s, '2001:db8:abcd:12:ffff::9'))
+    expect(hashIp(s, '2001:db8:abcd:12::1')).not.toBe(hashIp(s, '2001:db8:abcd:13::1'))
+    expect(hashIp(s, '10.0.0.1')).not.toBe(hashIp(s, '10.0.0.2'))
+  })
+
+  it('per-IP limits treat a whole IPv6 /64 as one client', async () => {
+    const app = await makeApp()
+    try {
+      for (let i = 0; i < 20; i++) {
+        const r = await app.inject({ method: 'POST', url: '/api/auth/otp/request', payload: { phone: `0912000${String(i).padStart(4, '0')}` }, remoteAddress: `2001:db8:1:2::${(i + 1).toString(16)}` })
+        expect(r.statusCode).toBe(202)
+      }
+      const over = await app.inject({ method: 'POST', url: '/api/auth/otp/request', payload: { phone: '09129999999' }, remoteAddress: '2001:db8:1:2:aaaa::1' })
+      expect(over.statusCode).toBe(429)
+      const other = await app.inject({ method: 'POST', url: '/api/auth/otp/request', payload: { phone: '09129999999' }, remoteAddress: '2001:db8:1:3::1' })
+      expect(other.statusCode).toBe(202)
+    } finally {
+      await app.close()
+    }
+  })
+})
+
 describe('config', () => {
   const prod = {
     ...process.env,
@@ -310,6 +341,12 @@ describe('config', () => {
     expect(() => loadConfig({ ...prod, DEV_INBOX_ENABLED: 'true' })).toThrow(/DEV_INBOX_ENABLED/)
     expect(() => loadConfig({ ...prod, COOKIE_SECURE: 'false' })).toThrow(/COOKIE_SECURE/)
     expect(() => loadConfig({ ...prod, SESSION_SECRET: 'insecure-dev-only-session-secret-0000000' })).toThrow(/SESSION_SECRET/)
+  })
+  it('F-06: OTP_LENGTH defaults to 6 and must be at least 6 outside tests', () => {
+    expect(loadConfig({ ...process.env, OTP_LENGTH: undefined }).OTP_LENGTH).toBe(6)
+    expect(() => loadConfig({ ...process.env, NODE_ENV: 'development', OTP_LENGTH: '5' })).toThrow(/OTP_LENGTH/)
+    expect(loadConfig({ ...process.env, NODE_ENV: 'development', OTP_LENGTH: '6' }).OTP_LENGTH).toBe(6)
+    expect(testConfig({ OTP_LENGTH: '5' }).OTP_LENGTH).toBe(5) // NODE_ENV=test may use shorter codes
   })
   it('rejects short secrets and a bad MFA key', () => {
     expect(() => testConfig({ SESSION_SECRET: 'short' })).toThrow(/SESSION_SECRET/)

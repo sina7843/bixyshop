@@ -51,7 +51,7 @@ watch(
 // Persian, Arabic or Latin digits; 09…, +98…, 0098… or 9…, spaces allowed. The server validates again.
 const phoneE164 = computed(() => normalizeIranMobile(phone.value))
 const phoneValid = computed(() => phoneE164.value !== null)
-const codeLength = computed(() => sample.value?.codeLength ?? challenge.value?.length ?? 5)
+const codeLength = computed(() => sample.value?.codeLength ?? challenge.value?.length ?? 6)
 const shownPhone = computed(() => sample.value?.phone ?? (challenge.value ? displayPhone(challenge.value.phone) : ''))
 
 // Resend countdown, from a deadline so a throttled background tab still shows the right time.

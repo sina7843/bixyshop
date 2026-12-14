@@ -20,7 +20,7 @@ export const phoneSchema = z
 const digitCode = (pattern: RegExp) =>
   z.string().trim().max(16).transform(toLatinDigits).pipe(z.string().regex(pattern))
 
-// OTP length is configurable (OTP_LENGTH, default 5), so the schema accepts 4–8 digits; the server checks the exact length.
+// OTP length is configurable (OTP_LENGTH, default 6, minimum 6 outside tests), so the schema accepts 4–8 digits; the server checks the exact length.
 export const otpCodeSchema = digitCode(/^\d{4,8}$/)
 export const totpCodeSchema = digitCode(/^\d{6}$/)
 

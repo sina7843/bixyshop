@@ -9,7 +9,7 @@ import { csrfTokenFor } from '../../core/csrf'
 import { AppError } from '../../core/errors'
 import { hitRateLimit, isFirstRejection, refundRateLimit } from '../../core/rate-limit'
 import { loadSession, revokeSession, rotateSession, type SessionContext } from '../../core/sessions'
-import { otpChallenges, smsOutbox, userRoles, users } from '../../db/schema'
+import { otpChallenges, rateLimitCounters, smsOutbox, userRoles, users } from '../../db/schema'
 
 /** Wrong guesses allowed per challenge (every verify call spends one). */
 export const OTP_MAX_ATTEMPTS = 5
@@ -21,6 +21,10 @@ const PHONE_HOURLY_LIMIT = 10
 const IP_HOURLY_LIMIT = 20
 /** otp/verify calls per IP hash per 10 minutes (F-05): bounds guessing and audit growth. */
 export const VERIFY_IP_LIMIT = { limit: 30, windowSeconds: 600 }
+/** Wrong OTP codes per phone in a rolling 24 h before the phone's sign-in is locked for 24 h (F-06). */
+export const OTP_DAILY_FAILURE_LIMIT = 15
+const DAY_MS = 24 * 3600_000
+const lockKey = (phone: string) => `otp:lock:${phone}`
 /** Live challenges kept per phone: a newer request doesn't kill a code the owner already received. */
 export const OTP_LIVE_CHALLENGES = 3
 /** Wrong dev-inbox PINs per IP per hour (successes are refunded). */
@@ -58,12 +62,28 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     throw new AppError('RATE_LIMITED', { retryAfter: r.retryAfter })
   }
 
+  /** Seconds left on the phone's 24 h sign-in lock, or 0. The lock is a rate_limit_counters row started at lock time. */
+  async function phoneLockLeft(phone: string, now: Date): Promise<number> {
+    const [row] = await db
+      .select({ at: rateLimitCounters.windowStart })
+      .from(rateLimitCounters)
+      .where(and(eq(rateLimitCounters.key, lockKey(phone)), gt(rateLimitCounters.windowStart, new Date(now.getTime() - DAY_MS))))
+      .orderBy(desc(rateLimitCounters.windowStart))
+      .limit(1)
+    return row ? Math.max(1, Math.ceil((row.at.getTime() + DAY_MS - now.getTime()) / 1000)) : 0
+  }
+  async function assertPhoneUnlocked(phone: string, now: Date) {
+    const left = await phoneLockLeft(phone, now)
+    if (left) throw new AppError('RATE_LIMITED', { retryAfter: left })
+  }
+
   // Identical response for known and unknown numbers: users are never looked up here.
   app.post('/api/auth/otp/request', async (req, reply) => {
     const { phone } = otpRequestBody.parse(req.body)
     const now = new Date()
 
     await limit(req, `otp:ip:${req.ipHash ?? 'none'}`, { limit: IP_HOURLY_LIMIT, windowSeconds: HOUR }, phone, now)
+    await assertPhoneUnlocked(phone, now)
 
     const [last] = await db
       .select({ createdAt: otpChallenges.createdAt })
@@ -76,6 +96,12 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
 
     await limit(req, `otp:phoneip:${phone}:${req.ipHash ?? 'none'}`, { limit: PHONE_REQUESTER_HOURLY_LIMIT, windowSeconds: HOUR }, phone, now)
     await limit(req, `otp:phone:${phone}`, { limit: PHONE_HOURLY_LIMIT, windowSeconds: HOUR }, phone, now)
+    // Global SMS budget: refuse new sends over it, and log one error per hour (first rejection of the window).
+    const budget = await hitRateLimit(db, 'sms:budget', { limit: config.SMS_HOURLY_BUDGET, windowSeconds: HOUR }, now)
+    if (!budget.allowed) {
+      if (isFirstRejection(budget)) req.log.error({ budget: config.SMS_HOURLY_BUDGET }, 'SMS hourly budget exhausted; refusing OTP sends')
+      throw new AppError('RATE_LIMITED', { retryAfter: budget.retryAfter })
+    }
 
     const challengeId = randomUUID()
     const code = String(randomInt(0, 10 ** config.OTP_LENGTH)).padStart(config.OTP_LENGTH, '0')
@@ -111,6 +137,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     const { challengeId, phone, code } = otpVerifyBody.parse(req.body)
     const now = new Date()
     await limit(req, `otp:verifyip:${req.ipHash ?? 'none'}`, VERIFY_IP_LIMIT, null, now)
+    await assertPhoneUnlocked(phone, now)
     const fail = async (errorCode: 'OTP_INVALID' | 'OTP_EXPIRED' | 'OTP_USED' | 'USER_BLOCKED', details?: unknown) => {
       await writeAudit(db, { action: 'auth.login.failure', targetType: 'phone', metadata: { phone, reason: errorCode }, ipHash: req.ipHash })
       return new AppError(errorCode, details === undefined ? {} : { details })
@@ -145,7 +172,19 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     }
 
     if (!safeEqual(otpHash(config.OTP_PEPPER, ch.id, code), ch.codeHash)) {
-      throw await fail('OTP_INVALID', { attemptsLeft: OTP_MAX_ATTEMPTS - ch.attempts })
+      const err = await fail('OTP_INVALID', { attemptsLeft: OTP_MAX_ATTEMPTS - ch.attempts })
+      // Rolling 24 h wrong-code count for the phone: every attempt spent minus the successful ones.
+      const [{ failures } = { failures: 0 }] = await db
+        .select({ failures: sql<number>`(coalesce(sum(${otpChallenges.attempts}), 0) - count(${otpChallenges.consumedAt}))::int` })
+        .from(otpChallenges)
+        .where(and(eq(otpChallenges.phoneE164, phone), gt(otpChallenges.createdAt, new Date(now.getTime() - DAY_MS))))
+      if (failures >= OTP_DAILY_FAILURE_LIMIT && !(await phoneLockLeft(phone, now))) {
+        // ponytail: two concurrent 15th failures may both write a lock row (harmless duplicate audit row).
+        await db.insert(rateLimitCounters).values({ key: lockKey(phone), windowStart: now, count: 1 }).onConflictDoNothing()
+        await writeAudit(db, { action: 'auth.otp.locked', targetType: 'phone', metadata: { phone, failures, hours: 24 }, ipHash: req.ipHash })
+        throw new AppError('RATE_LIMITED', { retryAfter: DAY_MS / 1000 })
+      }
+      throw err
     }
 
     // Single use: only one concurrent verify can flip consumed_at.

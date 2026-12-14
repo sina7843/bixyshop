@@ -23,9 +23,12 @@ const envSchema = z.object({
   SMS_PROVIDER: z.enum(['mock']).default('mock'),
   DEV_INBOX_ENABLED: bool('false'),
   MOCK_INBOX_PIN: z.string().min(8).optional(),
-  OTP_LENGTH: z.coerce.number().int().min(4).max(8).default(5),
+  // Minimum 6 outside tests (checked in loadConfig).
+  OTP_LENGTH: z.coerce.number().int().min(4).max(8).default(6),
   OTP_TTL_SECONDS: z.coerce.number().int().min(30).max(900).default(120),
   OTP_RESEND_SECONDS: z.coerce.number().int().min(10).max(600).default(60),
+  /** Global cap on OTP SMS sends per hour (cost and abuse ceiling). Over budget, new sends are refused. */
+  SMS_HOURLY_BUDGET: z.coerce.number().int().min(1).default(300),
   LIVE_PAYMENT_ENABLED: bool('false'),
   LIVE_KYC_ENABLED: bool('false'),
   LIVE_SMS_ENABLED: bool('false'),
@@ -69,6 +72,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   const c = parsed.data
   const problems = c.NODE_ENV === 'production' || c.NODE_ENV === 'staging' ? productionProblems(c) : []
   if (c.DEV_INBOX_ENABLED && !c.MOCK_INBOX_PIN) problems.push('MOCK_INBOX_PIN is required when DEV_INBOX_ENABLED=true')
+  if (c.NODE_ENV !== 'test' && c.OTP_LENGTH < 6) problems.push('OTP_LENGTH must be at least 6 outside tests')
   if (problems.length) throw new Error(`Unsafe configuration:\n  ${problems.join('\n  ')}`)
   return c
 }
