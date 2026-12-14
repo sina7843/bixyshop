@@ -12,7 +12,7 @@ import { useScreenData } from '@/fixtures'
 import { api, errorMessage } from '@/lib/api'
 import { designSession, displayPhone, logout, me } from '@/lib/session'
 import { useShell } from '@/lib/shell'
-import { setTheme } from '@/lib/theme'
+import { setTheme, storedThemeChoice, type ThemeChoice } from '@/lib/theme'
 import { isDesktop } from '@/lib/viewport'
 
 const fx = useScreenData<typeof import('@/fixtures/screens/s4-account-profile').default>('s4-account-profile')
@@ -33,7 +33,7 @@ const displayName = ref('')
 const email = ref('')
 const ticketSms = ref(false)
 const offers = ref(false)
-const themeChoice = ref('system')
+const themeChoice = ref<string>(storedThemeChoice())
 const saving = ref(false)
 const message = ref<{ tone: 'ok' | 'err'; text: string } | null>(null)
 
@@ -54,7 +54,7 @@ watch([sample, me], syncFields, { immediate: true })
 
 // The theme is a device preference: it applies at once, the rest waits for «ذخیره تغییرات».
 function onTheme(value: string) {
-  setTheme(value === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : value === 'dark' ? 'dark' : 'light')
+  setTheme(value as ThemeChoice)
 }
 
 async function save() {

@@ -51,7 +51,28 @@ test('customer logs in with the mock SMS code, edits profile, is refused admin A
   await page.goto('/admin')
   await expect(page).not.toHaveURL(/\/admin/)
 
+  // F-10: «مثل دستگاه» follows the device live and is still the choice after a reload; «تیره» sticks too.
   await page.goto('/account/profile')
+  const html = page.locator('html')
+  const pick = (label: string) => page.getByRole('radiogroup', { name: 'پوسته' }).getByRole('radio', { name: label })
+  await expect(page).toHaveURL(/\/account\/profile$/)
+  await expect(pick('مثل دستگاه')).toBeVisible()
+  await page.emulateMedia({ colorScheme: 'light' })
+  await pick('مثل دستگاه').click()
+  await expect(html).toHaveAttribute('data-theme', 'light')
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect(html).toHaveAttribute('data-theme', 'dark')
+  await page.reload()
+  await expect(pick('مثل دستگاه')).toHaveAttribute('aria-checked', 'true')
+  await expect(html).toHaveAttribute('data-theme', 'dark')
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expect(html).toHaveAttribute('data-theme', 'light')
+  await pick('تیره').click()
+  await page.reload()
+  await expect(pick('تیره')).toHaveAttribute('aria-checked', 'true')
+  await expect(html).toHaveAttribute('data-theme', 'dark') // device is light; the stored choice wins
+  await pick('مثل دستگاه').click()
+
   await page.getByRole('button', { name: 'خروج از حساب' }).click()
   await expect.poll(async () => (await (await page.request.get('/api/auth/me')).json()).user).toBeNull()
   await page.goto('/account/profile')

@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>بیکسی‌شاپ</title>
 <script>
-// Theme before first paint: remembered choice, otherwise the system preference. Only flips data-theme.
-try { document.documentElement.dataset.theme = localStorage.getItem('bixy-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') } catch (e) {}
+// Theme before first paint: remembered light/dark; 'system' or nothing = the device preference (src/lib/theme.ts
+// follows device changes live). Only flips data-theme. Its CSP hash is computed at image build (apps/web/Dockerfile).
+try { var t = localStorage.getItem('bixy-theme'); document.documentElement.dataset.theme = t === 'light' || t === 'dark' ? t : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light' } catch (e) {}
 </script>
 </head>
 <body>
