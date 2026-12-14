@@ -14,6 +14,9 @@ watchEffect(() => {
   if (fx.value) for (const m of [...fx.value.future, ...fx.value.active]) on[m.name] ??= m.on
 })
 
+// C8: a module whose rules are not defined yet cannot be switched on (the server keeps it off too).
+const rulesDefined = (rules: { value: string }[]) => rules.every((r) => r.value !== 'تعریف نشده')
+
 const saving = ref(false)
 function save() {
   // API: PUT /admin/settings/modules (on/off per module); the server keeps modules without rules off
@@ -40,12 +43,19 @@ function save() {
             <b>{{ f.name }}</b>
             <span>{{ f.desc }}</span>
           </div>
-          <Switch v-model:checked="on[f.name]" :aria-label="`روشن بودن ${f.name}`" />
+          <Switch
+            v-model:checked="on[f.name]"
+            :aria-label="`روشن بودن ${f.name}`"
+            :disabled="!rulesDefined(f.rules)"
+            :aria-describedby="rulesDefined(f.rules) ? undefined : `mod-reason-${f.icon}`"
+          />
         </div>
         <div class="mod-card__chips">
-          <StatusChip tone="neutral" size="sm" icon="x-circle">خاموش</StatusChip>
-          <StatusChip tone="warn" size="sm" icon="clock">قواعد تعریف نشده</StatusChip>
+          <StatusChip v-if="on[f.name]" tone="ok" size="sm" icon="check-circle">روشن</StatusChip>
+          <StatusChip v-else tone="neutral" size="sm" icon="x-circle">خاموش</StatusChip>
+          <StatusChip v-if="!rulesDefined(f.rules)" tone="warn" size="sm" icon="clock">قواعد تعریف نشده</StatusChip>
         </div>
+        <span v-if="!rulesDefined(f.rules)" :id="`mod-reason-${f.icon}`" class="mod-card__reason">قواعد این بخش هنوز تعریف نشده است.</span>
         <KeyValueList @copy="copied" v-if="isDesktop" :items="f.rules" />
         <span class="mod-card__note">{{ f.note }}</span>
       </section>
@@ -256,4 +266,5 @@ function save() {
     font-size: 12px;
   }
 }
+.mod-card__reason { font-size: 12.5px; line-height: 20px; color: var(--fg-2); }
 </style>
