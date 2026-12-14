@@ -73,10 +73,20 @@ test('customer logs in with the mock SMS code, edits profile, is refused admin A
   await expect(html).toHaveAttribute('data-theme', 'dark') // device is light; the stored choice wins
   await pick('مثل دستگاه').click()
 
+  // C11 + S-01: the store header follows the real session; the mobile «منو» offers «حساب من».
+  await page.goto('/')
+  await page.getByRole('button', { name: 'منو' }).click()
+  await expect(page.getByRole('dialog', { name: 'منو' }).getByRole('link', { name: 'حساب من' })).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  await page.goto('/account/profile')
   await page.getByRole('button', { name: 'خروج از حساب' }).click()
   await expect.poll(async () => (await (await page.request.get('/api/auth/me')).json()).user).toBeNull()
   await page.goto('/account/profile')
   await expect(page).toHaveURL(/\/login\?next=/)
+  await page.goto('/')
+  await page.getByRole('button', { name: 'منو' }).click()
+  await expect(page.getByRole('dialog', { name: 'منو' }).getByRole('link', { name: 'ورود یا ثبت‌نام' })).toBeVisible()
 })
 
 test('staff logs in, must enroll TOTP, then reaches the admin panel', async ({ page }) => {

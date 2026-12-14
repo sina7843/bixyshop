@@ -14,3 +14,4 @@ variants listed here; any other failure is a regression. The designer re-exports
 
 | Screen or sheet | Task | Where (`?fixture=design`) |
 |---|---|---|
+| Store mobile menu sheet «منو» | S-01 | `/?fixture=design&open=menu` (mobile width) |
