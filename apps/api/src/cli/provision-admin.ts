@@ -8,7 +8,7 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { eq, sql } from 'drizzle-orm'
-import { maskPhone, normalizeIranMobile } from '@bixyshop/shared'
+import { displayNameSchema, maskPhone, normalizeIranMobile } from '@bixyshop/shared'
 import { createDb, type Db, type DbLike } from '../db/client'
 import { staffMfa, userRoles, users } from '../db/schema'
 import { writeAudit } from '../core/audit'
@@ -37,8 +37,9 @@ export async function enrollmentCodeFor(tx: DbLike, userId: string, source: stri
 export async function provisionAdmin(db: Db, input: { phone: string; name: string; additional?: boolean }): Promise<ProvisionResult> {
   const phone = normalizeIranMobile(input.phone)
   if (!phone) throw new ProvisionError('invalid Iranian mobile number')
-  const name = input.name.trim()
-  if (!name || name.length > 60) throw new ProvisionError('--name must be 1-60 characters')
+  const parsed = displayNameSchema.safeParse(input.name)
+  if (!parsed.success) throw new ProvisionError('--name must be 1-60 characters, without control or bidi characters')
+  const name = parsed.data
   const phoneMasked = maskPhone(phone)
 
   return db.transaction(async (tx) => {

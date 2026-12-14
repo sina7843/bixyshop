@@ -1,6 +1,7 @@
 export const ERROR_CODES = [
   'VALIDATION_FAILED',
   'INVALID_PHONE',
+  'INVALID_DISPLAY_NAME',
   'RATE_LIMITED',
   'OTP_INVALID',
   'OTP_EXPIRED',
@@ -24,6 +25,7 @@ export type ErrorCode = (typeof ERROR_CODES)[number]
 export const ERROR_MESSAGES_FA: Record<ErrorCode, string> = {
   VALIDATION_FAILED: 'اطلاعات واردشده را بررسی کنید.',
   INVALID_PHONE: 'شماره موبایل ایرانی معتبر وارد کنید، مثل ۰۹۱۲۱۲۳۴۵۶۷.',
+  INVALID_DISPLAY_NAME: 'نام فقط می‌تواند حروف، فاصله و نیم‌فاصله داشته باشد.',
   RATE_LIMITED: 'تعداد درخواست‌ها زیاد است. کمی بعد دوباره امتحان کنید.',
   OTP_INVALID: 'کد واردشده درست نیست.',
   OTP_EXPIRED: 'کد منقضی شده است. کد تازه بگیرید.',

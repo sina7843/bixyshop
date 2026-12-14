@@ -49,7 +49,18 @@ export type SessionUser = z.infer<typeof sessionUserSchema>
 export const otpVerifyResponse = z.object({ user: sessionUserSchema, csrfToken: z.string(), mfaRequired: z.boolean() })
 export const meResponse = z.object({ user: sessionUserSchema.nullable(), csrfToken: z.string().nullable() })
 
-export const profileUpdateBody = z.strictObject({ displayName: z.string().trim().min(1).max(60) })
+/** Control characters, and format characters except ZWNJ U+200C (covers ZWSP and the bidi controls U+202A–202E, U+2066–2069). */
+const BAD_NAME_CHAR = /(?!\u200c)[\p{Cc}\p{Cf}]/u
+/** Display name: trimmed, 1–60 chars, NFC; bad characters → issue with message 'INVALID_DISPLAY_NAME'. */
+export const displayNameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(60)
+  .refine((v) => !BAD_NAME_CHAR.test(v), { message: 'INVALID_DISPLAY_NAME' })
+  .transform((v) => v.normalize('NFC'))
+
+export const profileUpdateBody = z.strictObject({ displayName: displayNameSchema })
 export const profileUpdateResponse = z.object({ user: sessionUserSchema })
 
 /** First enrollment needs the one-time code the operator got from the provisioning CLI. */

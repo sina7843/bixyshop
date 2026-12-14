@@ -333,6 +333,13 @@ describe('me, logout, profile', () => {
     expect(await testDb.select().from(auditEvents).where(eq(auditEvents.action, 'account.profile.update'))).toHaveLength(1)
   })
 
+  it('F-13: a display name with a bidi override is refused with INVALID_DISPLAY_NAME and the Persian copy', async () => {
+    const { headers } = await loginAs(['customer'])
+    const res = await app.inject({ method: 'PATCH', url: '/api/account/profile', payload: { displayName: 'سارا‮یدمحم' }, headers })
+    expect(res.statusCode).toBe(422)
+    expect(res.json()).toMatchObject({ errorCode: 'INVALID_DISPLAY_NAME', messageFa: 'نام فقط می‌تواند حروف، فاصله و نیم‌فاصله داشته باشد.' })
+  })
+
   it('profile cannot change the phone number', async () => {
     const { headers, user } = await loginAs(['customer'])
     const res = await app.inject({ method: 'PATCH', url: '/api/account/profile', payload: { displayName: 'x', phone: '09350000000' }, headers })

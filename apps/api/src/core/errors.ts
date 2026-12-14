@@ -5,6 +5,7 @@ import { loggableError } from './redact'
 const STATUS: Partial<Record<ErrorCode, number>> = {
   VALIDATION_FAILED: 422,
   INVALID_PHONE: 422,
+  INVALID_DISPLAY_NAME: 422,
   RATE_LIMITED: 429,
   OTP_INVALID: 401,
   OTP_EXPIRED: 401,
@@ -60,7 +61,9 @@ export function registerErrorHandling(app: FastifyInstance): void {
       return reply.status(err.statusCode).send(body(err.errorCode, req.id, extra))
     }
     if (isZodError(err)) {
-      const code: ErrorCode = err.issues.some((i) => i.message === 'INVALID_PHONE') ? 'INVALID_PHONE' : 'VALIDATION_FAILED'
+      // A schema may name its own error code as the issue message (INVALID_PHONE, INVALID_DISPLAY_NAME).
+      const named = err.issues.find((i) => i.message === 'INVALID_PHONE' || i.message === 'INVALID_DISPLAY_NAME')
+      const code: ErrorCode = (named?.message as ErrorCode | undefined) ?? 'VALIDATION_FAILED'
       const details = err.issues.map((i) => ({ path: i.path.map(String).join('.'), code: i.code, message: i.message }))
       return reply.status(422).send(body(code, req.id, { details }))
     }

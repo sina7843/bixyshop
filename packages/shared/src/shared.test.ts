@@ -10,6 +10,7 @@ import {
   normalizeIranMobile,
   otpCodeSchema,
   otpRequestBody,
+  profileUpdateBody,
   permissionsFor,
 } from './index'
 
@@ -99,5 +100,28 @@ describe('error messages', () => {
       expect(m).toBeTruthy()
       expect(m).not.toMatch(/لطفاً|لطفا|!/)
     }
+  })
+})
+
+describe('F-13 display names', () => {
+  const parse = (displayName: string) => profileUpdateBody.safeParse({ displayName })
+  it('accepts a name with ZWNJ and normalises to NFC', () => {
+    expect(parse('سارا محمدی').data).toEqual({ displayName: 'سارا محمدی' })
+    expect(parse('  نیم‌فاصله  ').data?.displayName).toBe('نیم‌فاصله')
+    expect(parse('Café').data?.displayName).toBe('Café')
+  })
+  it.each([
+    ['RLO', 'سارا‮یدمحم'],
+    ['ZWSP', 'سارا​محمدی'],
+    ['LRI', 'سارا⁦x'],
+    ['NUL / control', 'سارا\u0000'],
+    ['newline', 'سارا\nمحمدی'],
+  ])('rejects %s with INVALID_DISPLAY_NAME', (_label, name) => {
+    const r = parse(name)
+    expect(r.success).toBe(false)
+    expect(r.error?.issues[0]?.message).toBe('INVALID_DISPLAY_NAME')
+  })
+  it('has the Persian copy', () => {
+    expect(ERROR_MESSAGES_FA.INVALID_DISPLAY_NAME).toBe('نام فقط می‌تواند حروف، فاصله و نیم‌فاصله داشته باشد.')
   })
 })
