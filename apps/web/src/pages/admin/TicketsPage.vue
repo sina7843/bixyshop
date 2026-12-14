@@ -76,7 +76,7 @@ function closeTicket() {
             <b class="tk-subject">{{ fx.ticket.subject }}</b>
             <span class="tk-sub">{{ fx.ticket.customer }}، سفارش <bdi class="bx-id">#{{ fx.ticket.orderRef }}</bdi></span>
           </div>
-          <Select v-model:value="assignee" size="sm" :options="fx.assignees" />
+          <Select v-model:value="assignee" size="sm" :options="fx.assignees" aria-label="مسئول تیکت" />
           <Button variant="ghost" size="sm" icon="check-circle" :loading="closing" @click="closeTicket">بستن تیکت</Button>
         </header>
         <div class="tk-thread">
@@ -132,7 +132,7 @@ function closeTicket() {
       <div class="tk-m-status">
         <StatusChip :tone="fx.ticket.status.tone" size="sm" :icon="false">{{ fx.ticket.status.label }}</StatusChip>
         <div class="tk-grow"></div>
-        <Select v-model:value="assignee" size="sm" :options="fx.assignees" />
+        <Select v-model:value="assignee" size="sm" :options="fx.assignees" aria-label="مسئول تیکت" />
       </div>
 
       <div class="tk-m-thread">
