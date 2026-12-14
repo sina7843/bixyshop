@@ -2,19 +2,22 @@
 // Shared admin / colleague panel shell: desktop PanelSidebar, mobile top bar + TabBar.
 // A page whose permission the signed-in colleague lacks is replaced by the no-access state
 // (UI gating only: the server rejects unpermitted actions). The page renders its own <main class="adm-page">.
-import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import NavSheet, { type NavSheetItem } from '@/components/NavSheet.vue'
+import { fixturesOn } from '@/fixtures'
 import IconButton from '@/ds/IconButton.vue'
 import PanelSidebar, { type PanelSidebarSection } from '@/ds/PanelSidebar.vue'
 import TabBar, { type TabBarItem } from '@/ds/TabBar.vue'
 import { asset } from '@/lib/assets'
 import type { CustomerAction } from '@bixyshop/shared'
-import { adminBadges, can, canCustomer, staff, type AdminPermission } from '@/lib/session'
+import { adminBadges, can, canCustomer, logout, staff, type AdminPermission } from '@/lib/session'
 import { shell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
 import NoAccessView from '@/pages/admin/NoAccessView.vue'
 
 const route = useRoute()
+const router = useRouter()
 const logo = asset('Logos/bixy-fa-horizontal.svg')
 const logoDark = asset('Logos/bixy-fa-horizontal-on-dark.svg')
 const symbol = asset('Logos/bixy-symbol-orange.svg')
@@ -116,10 +119,33 @@ const tabs = computed<TabBarItem[]>(
       { icon: 'receipt', label: 'سفارش‌ها', to: '/admin/orders' },
       { icon: 'layers', label: 'صف', to: '/admin/queue', badge: adminBadges.queue || undefined },
       { icon: 'chat', label: 'تیکت‌ها', to: '/admin/tickets', badge: adminBadges.tickets || undefined },
-      // ponytail: «بیشتر» has no designed menu yet; it opens the dashboard until the mobile menu is designed.
-      { icon: 'menu', label: 'بیشتر', to: '/admin' },
+      // No destination: a button that opens the «بیشتر» sheet (S-05).
+      { icon: 'menu', label: 'بیشتر' },
     ],
 )
+
+// S-05: «بیشتر» lists every permitted sidebar section the tab bar lacks, then «خروج» (S-06). `?open=more` for review.
+const moreOpen = ref(fixturesOn && route.query.open === 'more')
+const moreSections = computed<{ title?: string; items: NavSheetItem[] }[]>(() => {
+  const inTabs = new Set(tabs.value.map((t) => t.to).filter(Boolean))
+  return [
+    ...sections.value
+      .map((s) => ({ title: s.title, items: s.items.filter((i) => !i.locked && !inTabs.has(i.to as string)).map((i) => ({ icon: i.icon, label: i.label, to: i.to, active: i.active, badge: i.badge })) }))
+      .filter((s) => s.items.length),
+    { items: [{ icon: 'logout', label: 'خروج' }] },
+  ]
+})
+const onTabPress = (n: number) => {
+  const t = tabs.value[n]
+  if (t && !t.to && !t.href) moreOpen.value = true
+}
+
+// S-06: POST /api/auth/logout (CSRF header from the session), then the login page.
+async function signOut() {
+  moreOpen.value = false
+  await logout()
+  await router.push({ name: 'login' })
+}
 const tabFromRoute = computed(() => {
   if (denied.value) return 4
   const p = route.path
@@ -160,8 +186,9 @@ const activeTab = computed(() => (typeof shell.value.tab === 'number' && shell.v
       <div class="adm__grow" />
       <div v-if="shell.tab !== false || denied" class="adm__bottom">
         <div id="bx-bottom-slot" />
-        <TabBar :items="tabs" :active="activeTab" />
+        <TabBar :items="tabs" :active="activeTab" @press="onTabPress" />
       </div>
+      <NavSheet v-if="moreOpen" title="بیشتر" :sections="moreSections" @close="moreOpen = false" @action="signOut" />
     </template>
   </div>
 </template>

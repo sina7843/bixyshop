@@ -27,9 +27,11 @@ withDefaults(defineProps<{ items?: TabBarItem[] }>(), {
 
 /** Index of the current destination. Pages driven by the router bind it one-way from the route. */
 const active = defineModel<number>('active', { default: 0 })
-const emit = defineEmits<{ change: [index: number] }>()
+// `press` fires on every tap; an item without `to`/`href` is a button (e.g. the admin «بیشتر» menu, S-05).
+const emit = defineEmits<{ change: [index: number]; press: [index: number] }>()
 
 function select(n: number) {
+  emit('press', n)
   if (n === active.value) return
   active.value = n
   emit('change', n)
@@ -38,11 +40,11 @@ function select(n: number) {
 
 <template>
   <nav class="bx-tabbar" aria-label="ناوبری اصلی">
-    <BxLink
+    <component
+      :is="item.to || item.href ? BxLink : 'button'"
       v-for="(item, n) in items"
       :key="n"
-      :to="item.to"
-      :href="item.href"
+      v-bind="item.to || item.href ? { to: item.to, href: item.href } : { type: 'button' }"
       :class="['bx-tabbar__item', n === active && 'is-on']"
       :aria-current="n === active ? 'page' : undefined"
       @click="select(n)"
@@ -52,6 +54,6 @@ function select(n: number) {
         <span v-if="item.badge" class="bx-tabbar__badge">{{ faDigits(item.badge) }}</span>
       </span>
       <span class="bx-tabbar__label">{{ item.label }}</span>
-    </BxLink>
+    </component>
   </nav>
 </template>

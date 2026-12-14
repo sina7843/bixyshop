@@ -28,10 +28,11 @@ export default {
       { orderId: '1040', row: 1, of: 1, game: 'Free Fire', service: '', pkg: '520 الماس', account: '772300118', payment: 'confirmed', verification: 'none', fulfillment: 'progress', owner: 'رضا', ago: 'همین الان', state: 'taken' },
     ],
     tabBar: [
-      { icon: 'layers', label: 'صف', badge: 9 },
-      { icon: 'receipt', label: 'سفارش‌ها' },
-      { icon: 'shield', label: 'احراز', badge: 3 },
-      { icon: 'chat', label: 'پشتیبانی', badge: 4 },
+      { icon: 'layers', label: 'صف', badge: 9, to: '/admin/queue' },
+      { icon: 'receipt', label: 'سفارش‌ها', to: '/admin/orders' },
+      { icon: 'shield', label: 'احراز', badge: 3, to: '/admin/verification' },
+      { icon: 'chat', label: 'پشتیبانی', badge: 4, to: '/admin/tickets' },
+      // No destination: the «بیشتر» button opens the admin menu sheet (S-05).
       { icon: 'menu', label: 'بیشتر' },
     ],
   },

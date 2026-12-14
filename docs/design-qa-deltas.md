@@ -18,3 +18,4 @@ variants listed here; any other failure is a regression. The designer re-exports
 | Store search (Modal desktop, full-height BottomSheet mobile) | S-02 | `/?fixture=design&open=search` |
 | Search results page `/search` | S-02 | `/search?q=pubg&fixture=design`, empty: `/search?q=zzz&fixture=design` |
 | Games directory `/games` | S-03 | `/games?fixture=design`, `/games?fixture=design&category=gift-cards` |
+| Admin mobile «بیشتر» sheet | S-05 | `/admin?fixture=design&open=more` (below 1200 px) |
