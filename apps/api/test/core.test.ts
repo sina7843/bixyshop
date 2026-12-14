@@ -312,7 +312,7 @@ describe('error format', () => {
     log.error({ err: loggableError(err) }, 'unhandled error')
     log.error({ err: Object.assign(new Error('dup'), { detail: `Key (phone_e164)=(${u.phoneE164}) already exists.`, params: [u.phoneE164] }) }, 'raw pg')
     const out = lines.join('\n')
-    expect(out).toContain('insert into \\"users\\"')
+    expect(out).not.toContain('insert into') // U-01: no query text either
     expect(out).toContain('23505')
     expect(out).not.toContain(u.phoneE164.slice(3))
   })

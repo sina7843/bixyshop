@@ -38,14 +38,24 @@ export const LOG_REDACT_PATHS = [
   ...['params', 'detail'].flatMap((k) => [`err.${k}`, `err.cause.${k}`]),
 ]
 
+/** A query error: drizzle's wrapper (query + params) or a pg DatabaseError (severity), directly or as the cause. */
+const isDbError = (e: object): boolean => 'params' in e || 'query' in e || 'severity' in e
+
 /**
- * Drizzle's DrizzleQueryError puts the bound params into its message and stack ("params: +98912…"),
- * which redact paths can't reach. Log the SQL text and the driver's error code/message instead.
+ * pino `err` serializer (also used explicitly). Query errors carry bound values (phones, OTP text, hashes) in
+ * their message, stack, params, detail and even the driver's message ("invalid input syntax …: \"value\""),
+ * which redact paths can't reach: keep only the name and the error codes (U-01). Other errors keep
+ * message and stack.
  */
 export function loggableError(err: unknown): unknown {
-  if (!(err instanceof Error) || !('params' in err) || !('query' in err)) return err
-  const cause = err.cause as { code?: unknown; message?: unknown } | undefined
-  return { type: err.name, query: err.query, causeCode: cause?.code, causeMessage: cause?.message }
+  if (!(err instanceof Error)) return err
+  const cause = err.cause as ({ code?: unknown } & object) | undefined
+  const code = (err as { code?: unknown }).code
+  if (isDbError(err) || (cause && typeof cause === 'object' && isDbError(cause))) {
+    // `sqlState`, not `code`: the redact paths censor any `*.code` (OTP codes).
+    return { type: err.name, ...(code !== undefined ? { sqlState: code } : {}), causeCode: cause?.code }
+  }
+  return { type: err.name, message: err.message, stack: err.stack, ...(code !== undefined ? { sqlState: code } : {}) }
 }
 
 export function logCensor(value: unknown, path: string[]): unknown {

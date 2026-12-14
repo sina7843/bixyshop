@@ -35,15 +35,19 @@ export interface BuildAppOptions {
   /** Inject a database (tests); otherwise one is created from DATABASE_URL and closed with the app. */
   db?: Db
   sms?: SmsProvider
+  /** Tests: capture the JSON log lines (level info) instead of the silent test logger. */
+  logStream?: { write(line: string): void }
 }
 
 /** Builds the API without listening (use `app.inject` in tests). Feature modules register routes on the result. */
 export async function buildApp(config: Config, opts: BuildAppOptions = {}): Promise<FastifyInstance> {
   const app = Fastify({
     logger: {
-      level: config.NODE_ENV === 'test' ? 'silent' : config.LOG_LEVEL,
+      level: opts.logStream ? 'info' : config.NODE_ENV === 'test' ? 'silent' : config.LOG_LEVEL,
       redact: { paths: LOG_REDACT_PATHS, censor: logCensor },
-      serializers: { req: logReq },
+      // err: query errors keep only name + codes (U-01); the typing wants message/stack, which they drop on purpose.
+      serializers: { req: logReq, err: (e: Error) => loggableError(e) as never },
+      ...(opts.logStream ? { stream: opts.logStream } : {}),
     },
     genReqId: () => randomUUID(),
     requestIdHeader: false, // never trust a client-supplied id

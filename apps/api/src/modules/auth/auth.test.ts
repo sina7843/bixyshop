@@ -6,7 +6,10 @@ import { auditEvents, otpChallenges, rateLimitCounters, sessions, smsOutbox, use
 import { pruneHousekeeping } from '../../core/prune'
 import { sha256Hex } from '../../core/crypto'
 import { logReq } from '../../core/redact'
-import { createUser, loginAs, makeApp, testDb } from '../../../test/helpers'
+import { MockSmsProvider } from '../../core/sms'
+import { buildApp } from '../../app'
+import { drizzle } from 'drizzle-orm/node-postgres'
+import { createUser, loginAs, makeApp, testConfig, testDb } from '../../../test/helpers'
 
 const PIN = process.env.MOCK_INBOX_PIN!
 const ORIGIN = process.env.PUBLIC_ORIGIN!
@@ -380,6 +383,26 @@ describe('F-06 launch-grade OTP limits', () => {
     expect((await requestOtp('09351234567', '10.7.1.1')).statusCode).toBe(202)
     vi.setSystemTime(new Date(t0 + 2 * 3600_000 + 24 * 3600_000 + 1000))
     expect((await requestOtp(PHONE, '10.7.1.2')).statusCode).toBe(202)
+  })
+
+  it('U-01: a failed SMS insert is logged without the code digits or the phone', async () => {
+    const lines: string[] = []
+    // A pool whose every query fails like a dropped connection; drizzle wraps it with the SQL and bound params.
+    const dead = drizzle({ query: async () => Promise.reject(Object.assign(new Error('terminating connection due to administrator command'), { code: '57P01', severity: 'FATAL' })) } as never)
+    const broken = await buildApp(testConfig(), { db: testDb, sms: new MockSmsProvider(dead as never), logStream: { write: (l) => void lines.push(l) } })
+    try {
+      const res = await broken.inject({ method: 'POST', url: '/api/auth/otp/request', payload: { phone: '09121239876' }, remoteAddress: '10.6.6.6' })
+      expect(res.statusCode).toBe(500)
+      const errLine = lines.find((l) => l.includes('unhandled error'))!
+      expect(errLine).toBeDefined()
+      const out = lines.join('\n')
+      expect(out).not.toMatch(/9121239876|\+98912/) // phone in any spelling
+      expect(out).not.toMatch(/\b\d{6}\b/) // OTP code (and no other 6-digit run)
+      expect(out).not.toContain('کد ورود')
+      expect(JSON.parse(errLine).err).toEqual({ type: 'Error', causeCode: '57P01' }) // name + codes only: no query text, no params
+    } finally {
+      await broken.close()
+    }
   })
 
   it('global SMS budget: over SMS_HOURLY_BUDGET new sends are refused and one error is logged per hour', async () => {
