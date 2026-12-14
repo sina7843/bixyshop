@@ -3,7 +3,7 @@ const tasks = [
   { icon: 'shield', label: 'احراز منتظر بررسی', count: '۳', to: '/admin/verification' },
   { icon: 'chat', label: 'تیکت بی‌پاسخ', count: '۴', to: '/admin/tickets' },
   { icon: 'alert', label: 'ردیف نیازمند پیگیری', count: '۱', to: '/admin/orders' },
-  { icon: 'refresh', label: 'برگشت وجه منتظر تأیید', count: '۲', to: '/admin/orders' },
+  { icon: 'refresh', label: 'برگشت وجه منتظر تأیید', count: '۲', to: '/admin/wallet' },
 ]
 
 const recent = [
