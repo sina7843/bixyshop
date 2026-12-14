@@ -1,7 +1,9 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { eq } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
-import { auditEvents, otpChallenges, sessions, smsOutbox, userRoles, users } from '../../db/schema'
+import { randomUUID } from 'node:crypto'
+import { auditEvents, otpChallenges, rateLimitCounters, sessions, smsOutbox, userRoles, users } from '../../db/schema'
+import { pruneHousekeeping } from '../../core/prune'
 import { sha256Hex } from '../../core/crypto'
 import { createUser, loginAs, makeApp, testDb } from '../../../test/helpers'
 
@@ -329,6 +331,38 @@ describe('me, logout, profile', () => {
   it('profile requires a session', async () => {
     const res = await app.inject({ method: 'PATCH', url: '/api/account/profile', payload: { displayName: 'x' } })
     expect(res.statusCode).toBe(401)
+  })
+})
+
+describe('F-05 audit growth', () => {
+  const randomVerify = (remoteAddress: string) =>
+    app.inject({ method: 'POST', url: '/api/auth/otp/verify', payload: { challengeId: randomUUID(), phone: PHONE, code: '12345' }, remoteAddress })
+
+  it('100 verify posts with random challenge ids (under the per-IP limit) write 0 audit rows', async () => {
+    const res = await Promise.all(Array.from({ length: 100 }, (_, i) => randomVerify(`10.5.0.${i % 4}`)))
+    expect(new Set(res.map((r) => r.json().errorCode))).toEqual(new Set(['OTP_INVALID']))
+    expect(await testDb.select().from(auditEvents)).toHaveLength(0)
+  })
+
+  it('verify is limited to 30 per IP per 10 minutes; the flood writes 1 audit row per window', async () => {
+    const res = await Promise.all(Array.from({ length: 100 }, () => randomVerify('10.6.0.1')))
+    expect(res.filter((r) => r.statusCode === 401)).toHaveLength(30)
+    expect(res.filter((r) => r.statusCode === 429)).toHaveLength(70)
+    const audits = await testDb.select().from(auditEvents)
+    expect(audits.map((a) => a.action)).toEqual(['auth.rate_limited'])
+    expect(audits[0]!.metadata).toMatchObject({ scope: 'verifyip' })
+    expect((await randomVerify('10.6.0.2')).statusCode).toBe(401) // other IPs unaffected
+  })
+
+  it('prune deletes housekeeping rows older than 7 days, never audit rows', async () => {
+    const old = new Date(Date.now() - 8 * 24 * 3600_000)
+    await testDb.insert(rateLimitCounters).values([{ key: 'old', windowStart: old, count: 1 }, { key: 'new', windowStart: new Date(), count: 1 }])
+    await testDb.insert(otpChallenges).values({ phoneE164: PHONE, codeHash: 'x', expiresAt: old, createdAt: old })
+    await testDb.insert(smsOutbox).values({ phoneE164: PHONE, template: 't', body: 'b', provider: 'mock-sms', status: 's', createdAt: old })
+    await testDb.insert(auditEvents).values({ action: 'x', createdAt: old })
+    expect(await pruneHousekeeping(testDb)).toEqual({ rateLimitCounters: 1, otpChallenges: 1, smsOutbox: 1 })
+    expect(await testDb.select().from(rateLimitCounters)).toHaveLength(1)
+    expect(await testDb.select().from(auditEvents)).toHaveLength(1)
   })
 })
 

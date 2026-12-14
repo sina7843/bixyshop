@@ -19,6 +19,8 @@ const PHONE_REQUESTER_HOURLY_LIMIT = 5
 /** Looser phone-only ceiling across all requesters. */
 const PHONE_HOURLY_LIMIT = 10
 const IP_HOURLY_LIMIT = 20
+/** otp/verify calls per IP hash per 10 minutes (F-05): bounds guessing and audit growth. */
+export const VERIFY_IP_LIMIT = { limit: 30, windowSeconds: 600 }
 /** Live challenges kept per phone: a newer request doesn't kill a code the owner already received. */
 export const OTP_LIVE_CHALLENGES = 3
 /** Wrong dev-inbox PINs per IP per hour (successes are refunded). */
@@ -108,6 +110,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
   app.post('/api/auth/otp/verify', async (req, reply) => {
     const { challengeId, phone, code } = otpVerifyBody.parse(req.body)
     const now = new Date()
+    await limit(req, `otp:verifyip:${req.ipHash ?? 'none'}`, VERIFY_IP_LIMIT, null, now)
     const fail = async (errorCode: 'OTP_INVALID' | 'OTP_EXPIRED' | 'OTP_USED' | 'USER_BLOCKED', details?: unknown) => {
       await writeAudit(db, { action: 'auth.login.failure', targetType: 'phone', metadata: { phone, reason: errorCode }, ipHash: req.ipHash })
       return new AppError(errorCode, details === undefined ? {} : { details })
@@ -132,7 +135,11 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
         .select()
         .from(otpChallenges)
         .where(and(eq(otpChallenges.id, challengeId), eq(otpChallenges.phoneE164, phone)))
-      if (!row) throw await fail('OTP_INVALID')
+      if (!row) {
+        // Unknown (or foreign-phone) challenge id: same answer, but no audit row, so random ids can't grow the table.
+        req.log.debug({ reason: 'unknown_challenge' }, 'otp verify rejected')
+        throw new AppError('OTP_INVALID')
+      }
       if (row.consumedAt) throw await fail('OTP_USED')
       throw await fail('OTP_EXPIRED')
     }

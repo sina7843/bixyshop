@@ -68,6 +68,11 @@ docker compose ps                   # migrate shows "Exited (0)"; api, db, web h
   `POSTGRES_USER`/`POSTGRES_PASSWORD`/`POSTGRES_DB` (defaults `bixy`), and sets `HOST=0.0.0.0` and
   `TRUST_PROXY=true` for the api, so the dev values in `.env` for those do not apply.
 - The api's allowed Origin is `http://localhost:${WEB_PORT}` (default 8180), not the 5180 dev server.
+- nginx limits `/api/auth/` to 10 requests/s per client address (burst 20) and answers the excess with the
+  api's JSON error body (`429 RATE_LIMITED`). The api adds its own per-key limits (OTP verify: 30 per IP per
+  10 minutes) and writes one `auth.rate_limited` audit row per key per window.
+- Housekeeping: the api process prunes `rate_limit_counters`, expired `otp_challenges` and `sms_outbox` rows
+  older than 7 days, at start-up and then hourly (`src/core/prune.ts`). `audit_events` are never deleted.
   Override with `COMPOSE_PUBLIC_ORIGIN`. Keep `POSTGRES_PASSWORD` URL-safe.
 - Provision an admin inside the stack:
   `docker compose exec api npm run admin:provision -- --phone 09121234567 --name "نام مدیر"`
