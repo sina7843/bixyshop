@@ -9,9 +9,11 @@ import { isDesktop } from '@/lib/viewport'
 import { copied, notConnected } from '@/lib/toast'
 import { api, errorMessage } from '@/lib/api'
 import { canCustomer } from '@/lib/session'
+import { useRoute } from 'vue-router'
 
 const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-customers').default>('s5-admin-customers')
 
+const route = useRoute()
 const board = computed(() => (fx.value ? (isDesktop.value ? fx.value.desktop : fx.value.mobile) : null))
 
 // API: GET /admin/customers?chips&query&page — the list is filtered and paged by the server.
@@ -30,7 +32,8 @@ watch(
     if (!b || !fx.value) return
     chips.value = b.chips.map((c) => ({ ...c }))
     page.value = fx.value.page
-    openPhone.value = fx.value.selected.phone
+    // C2: «پرونده مشتری» opens this page for one customer (?phone=…).
+    openPhone.value = typeof route.query.phone === 'string' ? route.query.phone : fx.value.selected.phone
   },
   { immediate: true },
 )
@@ -187,7 +190,7 @@ function blockAccount() {
             </div>
             <KeyValueList @copy="copied" :items="fx.selected.detail" />
             <div class="cus__actions">
-              <Button variant="secondary" size="md" icon="receipt" :to="{ name: 'admin-orders' }">سفارش‌ها</Button>
+              <Button variant="secondary" size="md" icon="receipt" :to="{ name: 'admin-orders', query: { customer: fx.selected.phone } }">سفارش‌ها</Button>
               <Button variant="secondary" size="md" icon="wallet" @click="adjustWallet">اصلاح کیف پول</Button>
               <Button variant="secondary" size="md" icon="shield" @click="changeLevel">تغییر سطح</Button>
               <Button variant="ghost" size="md" icon="lock" @click="blockAccount">مسدود کردن</Button>

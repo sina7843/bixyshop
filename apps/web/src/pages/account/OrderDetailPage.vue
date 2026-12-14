@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 import ScreenPending from '@/components/ScreenPending.vue'
 import { Breadcrumb, Button, DeliveryRow, KeyValueList, Notice, PaymentChip } from '@/ds'
 import { useScreenData } from '@/fixtures'
@@ -32,8 +33,9 @@ const pay = computed(() => {
   ]
 })
 
-// Customers cannot edit or cancel a placed order: the only action is a support request.
-const support = { name: 'account-support' }
+// Customers cannot edit or cancel a placed order: the only action is a support request, which carries the order (C2).
+const route = useRoute()
+const support = computed(() => ({ name: 'account-support-new', query: { order: String(route.params.orderId ?? '') } }))
 </script>
 
 <template>

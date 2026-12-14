@@ -5,11 +5,11 @@ export default {
   tabActive: 0,
   searchPlaceholder: 'موضوع، موبایل یا سفارش',
   tickets: [
-    { subject: 'یوسی اکانت دوم هنوز نرسیده', orderRef: '1042', status: 'open', updated: '۲۵ دقیقه، بی‌پاسخ', unread: true },
-    { subject: 'کد گیفت‌کارت کار نمی‌کند', orderRef: '1041', status: 'open', updated: '۱۲ دقیقه، بی‌پاسخ', unread: true },
-    { subject: 'سؤال درباره سقف خرید', orderRef: undefined, status: 'waiting', updated: 'دیروز، منتظر مشتری', unread: false },
-    { subject: 'تغییر شماره موبایل', orderRef: undefined, status: 'answered', updated: 'دیروز', unread: false },
-  ] as { subject: string; orderRef?: string; status: 'open' | 'answered' | 'waiting' | 'closed'; updated: string; unread: boolean }[],
+    { subject: 'یوسی اکانت دوم هنوز نرسیده', orderRef: '1042', phone: '0912 345 6789', status: 'open', updated: '۲۵ دقیقه، بی‌پاسخ', unread: true },
+    { subject: 'کد گیفت‌کارت کار نمی‌کند', orderRef: '1041', phone: '0935 120 4410', status: 'open', updated: '۱۲ دقیقه، بی‌پاسخ', unread: true },
+    { subject: 'سؤال درباره سقف خرید', orderRef: undefined, phone: '0912 345 6789', status: 'waiting', updated: 'دیروز، منتظر مشتری', unread: false },
+    { subject: 'تغییر شماره موبایل', orderRef: undefined, phone: '0901 778 2290', status: 'answered', updated: 'دیروز', unread: false },
+  ] as { subject: string; orderRef?: string; phone: string; status: 'open' | 'answered' | 'waiting' | 'closed'; updated: string; unread: boolean }[],
   ticket: {
     subject: 'یوسی اکانت دوم هنوز نرسیده',
     customer: 'سارا محمدی',

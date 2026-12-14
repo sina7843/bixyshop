@@ -32,3 +32,10 @@ export function formatToman(n: bigint | number | string | null | undefined): str
   const grouped = faDigits(digits.replace(/\B(?=(\d{3})+(?!\d))/g, '٬'))
   return negative && digits !== '0' ? `\u2212${grouped}` : grouped
 }
+
+/** Same phone, also when one side is masked like «0912 ••• 6789»: compares the first 4 and the last 4 digits. */
+export function samePhone(a: string, b: string): boolean {
+  const da = a.replace(/\D/g, '')
+  const db = b.replace(/\D/g, '')
+  return da.length >= 8 && db.length >= 8 && da.slice(0, 4) === db.slice(0, 4) && da.slice(-4) === db.slice(-4)
+}

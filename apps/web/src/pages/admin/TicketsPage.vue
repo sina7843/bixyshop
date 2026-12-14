@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
+import ContextFilter from '@/components/ContextFilter.vue'
+import { samePhone } from '@/lib/format'
 import ScreenPending from '@/components/ScreenPending.vue'
 import {
   Button,
@@ -32,7 +34,12 @@ const listOpen = ref(false)
 const sending = ref(false)
 const closing = ref(false)
 
-const tickets = computed(() => (fx.value?.tickets ?? []).filter((t) => t.subject.includes(query.value.trim())))
+// C2: «پیام به مشتری» opens the list for one customer (?customer=<phone>).
+const route = useRoute()
+const customer = computed(() => (typeof route.query.customer === 'string' ? route.query.customer : ''))
+const tickets = computed(() =>
+  (fx.value?.tickets ?? []).filter((t) => t.subject.includes(query.value.trim()) && (!customer.value || samePhone(t.phone, customer.value))),
+)
 const noteAuthor = computed(() => (isDesktop.value ? fx.value?.desktop.noteAuthor : fx.value?.mobile.noteAuthor))
 const fieldLabel = computed(() => (mode.value === 'note' ? fx.value!.modes[1].label : 'پاسخ به مشتری'))
 const orderTo = computed(() => `/admin/orders/${fx.value?.ticket.orderRef}`)
@@ -49,6 +56,7 @@ function closeTicket() {
 
 <template>
   <main v-if="fx" class="adm-page">
+    <ContextFilter v-if="customer" text="تیکت‌های مشتری" :value="customer" />
     <div v-if="isDesktop" class="tk-head">
       <h1 class="tk-h1">{{ fx.title }}</h1>
       <Tabs v-model:active="tab" :items="fx.tabsTop" />

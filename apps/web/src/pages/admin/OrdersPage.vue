@@ -1,18 +1,23 @@
 <script setup lang="ts">
 // s5-admin-orders (A01, A02): order list of the admin / colleague panel.
 import { computed, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import ContextFilter from '@/components/ContextFilter.vue'
 import { Button, Checkbox, FilterBar, FulfillmentChip, IconButton, Pagination, PaymentChip, Tabs, VerificationChip } from '@/ds'
 import type { FilterChip } from '@/ds/FilterBar.vue'
 import ScreenPending from '@/components/ScreenPending.vue'
 import { useScreenData } from '@/fixtures'
-import { faDigits, formatToman } from '@/lib/format'
+import { faDigits, formatToman, samePhone } from '@/lib/format'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
 
 const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-orders').default>('s5-admin-orders')
 
 const board = computed(() => (fx.value ? (isDesktop.value ? fx.value.desktop : fx.value.mobile) : null))
-const rows = computed(() => board.value?.rows ?? [])
+// C2: the customers sheet's «سفارش‌ها» opens the list for one customer (?customer=<phone>).
+const route = useRoute()
+const customer = computed(() => (typeof route.query.customer === 'string' ? route.query.customer : ''))
+const rows = computed(() => (board.value?.rows ?? []).filter((r) => !customer.value || samePhone(r.phone, customer.value)))
 
 // API: GET /admin/orders?tab&chips&query&page — the list is filtered and paged by the server.
 const tab = ref(0)
@@ -55,6 +60,7 @@ function exportFile() {
 
 <template>
   <main v-if="fx && board" class="adm-page ord">
+    <ContextFilter v-if="customer" text="سفارش‌های مشتری" :value="customer" />
     <template v-if="isDesktop">
       <div class="ord__head">
         <div class="ord__titles">

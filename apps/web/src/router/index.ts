@@ -47,6 +47,8 @@ const routes: RouteRecordRaw[] = [
           { path: 'verification', name: 'account-verification', component: () => import('@/pages/account/VerificationPage.vue') },
           { path: 'wallet', name: 'account-wallet', component: () => import('@/pages/account/WalletPage.vue') },
           { path: 'support', name: 'account-support', component: () => import('@/pages/account/SupportPage.vue') },
+          // C2: support request with the order (and row) as context; the new-ticket form arrives in F-UI-06.
+          { path: 'support/new', name: 'account-support-new', component: () => import('@/pages/account/SupportPage.vue') },
           { path: 'support/:ticketId', name: 'account-support-chat', component: () => import('@/pages/account/SupportChatPage.vue') },
           { path: 'profile', name: 'account-profile', component: () => import('@/pages/account/ProfilePage.vue') },
         ],

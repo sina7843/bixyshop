@@ -1,9 +1,12 @@
 <script setup lang="ts">
 // s4-account-support (C05): ticket list with open/closed filter, FAQ; desktop shows the open ticket beside the list.
 import { computed, nextTick, ref } from 'vue'
+import { useRoute } from 'vue-router'
+import ContextFilter from '@/components/ContextFilter.vue'
 import ScreenPending from '@/components/ScreenPending.vue'
 import { Accordion, Button, ChatBubble, ChatComposer, Icon, StatusChip, Tabs, TicketItem } from '@/ds'
 import { useScreenData } from '@/fixtures'
+import { faDigits } from '@/lib/format'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
@@ -22,6 +25,15 @@ const tickets = computed(() =>
 
 const faqOpen = ref(0)
 
+// C2: opened from an order («درخواست از پشتیبانی برای این سفارش»): /account/support/new?order=1042&row=2.
+const route = useRoute()
+const orderContext = computed(() => {
+  const o = route.query.order
+  if (typeof o !== 'string' || !/^\d+$/.test(o)) return ''
+  return `#${o}`
+})
+const rowContext = computed(() => (typeof route.query.row === 'string' && /^\d+$/.test(route.query.row) ? `، ردیف ${faDigits(route.query.row)}` : ''))
+
 const draft = ref('')
 function send(text: string) {
   // API: POST /account/tickets/:ticketId/messages — nothing is sent yet, so the text stays in the field.
@@ -37,6 +49,7 @@ function newTicket() {
 
 <template>
   <main v-if="fx" class="acct-page">
+    <ContextFilter v-if="orderContext" text="درخواست پشتیبانی برای سفارش" :value="orderContext" :suffix="rowContext" :all-to="{ name: 'account-support' }" />
     <div v-if="isDesktop" class="sup-head">
       <h1 class="sup-title">پشتیبانی</h1>
       <Button variant="primary" size="md" icon="plus" @click="newTicket">تیکت جدید</Button>

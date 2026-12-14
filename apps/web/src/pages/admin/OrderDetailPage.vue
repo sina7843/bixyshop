@@ -14,7 +14,7 @@ export interface DeliveryRowItem {
 
 <script setup lang="ts">
 // s5-admin-order-detail (A02, A11): one order with its rows, per-row actions, payment, internal note and history.
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import ScreenPending from '@/components/ScreenPending.vue'
 import { Button, DeliveryRow, FulfillmentChip, Icon, IconButton, KeyValueList, OrderSummary, PaymentChip, ProgressSteps } from '@/ds'
@@ -27,6 +27,8 @@ const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-order-detail
 
 // Key of the action waiting for the server, e.g. "done-2". Results come from the API, never faked here.
 const busy = ref<string | null>(null)
+// C2: the customer's phone (the «موبایل» row) carries the context to tickets and the customer file.
+const customerPhone = computed(() => String(fx.value?.customer.find((i) => i.label === 'موبایل')?.value ?? ''))
 
 function act(action: 'done' | 'followup' | 'refund' | 'assign', row: number) {
   // API: POST /admin/orders/:orderId/rows/:row/{done|followup|refund|assign} (server checks permission and state)
@@ -52,7 +54,7 @@ function act(action: 'done' | 'followup' | 'refund' | 'assign', row: number) {
         <IconButton @click="notConnected('OrderDetailPage:اقدام‌های بیشتر')" v-else icon="dots" label="اقدام‌های بیشتر" variant="ghost" />
       </div>
       <div v-if="isDesktop" class="od-tools">
-        <Button variant="ghost" size="sm" icon="chat" :to="{ name: 'admin-tickets' }">پیام به مشتری</Button>
+        <Button variant="ghost" size="sm" icon="chat" :to="{ name: 'admin-tickets', query: { customer: customerPhone } }">پیام به مشتری</Button>
         <!-- API: POST /admin/orders/:orderId/notes -->
         <Button variant="secondary" size="sm" icon="edit" :loading="busy === 'note'" @click="busy = 'note'">یادداشت داخلی</Button>
       </div>
@@ -91,7 +93,7 @@ function act(action: 'done' | 'followup' | 'refund' | 'assign', row: number) {
         <section class="od-card od-customer">
           <div class="od-card__head">
             <h2 class="od-h2">مشتری</h2>
-            <RouterLink class="od-profile" :to="{ name: 'admin-customers' }">{{ isDesktop ? 'پرونده مشتری' : 'پرونده' }}</RouterLink>
+            <RouterLink class="od-profile" :to="{ name: 'admin-customers', query: { phone: customerPhone } }">{{ isDesktop ? 'پرونده مشتری' : 'پرونده' }}</RouterLink>
           </div>
           <KeyValueList @copy="copied" :items="fx.customer" />
         </section>
