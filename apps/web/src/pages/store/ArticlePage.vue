@@ -27,7 +27,8 @@ const crumbs = computed(() => [
       <StatusChip tone="brand" :icon="false" size="sm">{{ fx.category }}</StatusChip>
       <h1 class="post__title">{{ fx.title }}</h1>
       <p class="post__meta">{{ fx.meta }}</p>
-      <img class="post__image" :src="asset(fx.image)" alt="">
+      <!-- C7: the cover box renders only when the article has a cover. -->
+      <img v-if="fx.image" class="post__image" :src="asset(fx.image)" alt="">
       <template v-for="(block, i) in fx.body" :key="i">
         <h2 v-if="block.type === 'h2'" class="post__h2">{{ block.text }}</h2>
         <Notice v-else-if="block.type === 'notice'" :tone="block.tone" :title="block.title">{{ block.text }}</Notice>
