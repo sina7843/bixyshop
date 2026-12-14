@@ -12,6 +12,9 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=../../.env src/db/migrate.ts",
     "admin:provision": "tsx --env-file-if-exists=../../.env src/cli/provision-admin.ts",
+    "admin:revoke-role": "tsx --env-file-if-exists=../../.env src/cli/staff-admin.ts revoke-role",
+    "admin:block": "tsx --env-file-if-exists=../../.env src/cli/staff-admin.ts block",
+    "admin:reset-mfa": "tsx --env-file-if-exists=../../.env src/cli/staff-admin.ts reset-mfa",
     "test:db:up": "node scripts/testdb.mjs up",
     "test:db:down": "node scripts/testdb.mjs down"
   },

@@ -10,6 +10,7 @@ import { auditEvents, mfaEnrollmentCodes, sessions, staffMfa, userRoles, users }
 import { adminPhone } from '../src/modules/admin'
 import { MFA_PENDING_MS, checkCode, decryptSecret, encryptSecret, issueEnrollmentCode, matchTotp } from '../src/modules/staff/mfa'
 import { main } from '../src/cli/provision-admin'
+import { main as staffAdmin } from '../src/cli/staff-admin'
 import { createUser, loginAs, makeApp, testDb } from './helpers'
 
 const KEY = process.env.MFA_ENCRYPTION_KEY!
@@ -352,5 +353,58 @@ describe('admin provisioning CLI', () => {
     const blocked = await createUser(['customer'], { status: 'blocked' })
     expect((await run('--phone', blocked.phoneE164, '--name', 'X')).code).toBe(1)
     expect(await superAdmins()).toHaveLength(0)
+  })
+})
+
+describe('F-17 staff admin CLI', () => {
+  const run = async (...argv: string[]) => {
+    const out: string[] = []
+    const code = await staffAdmin(argv, { db: testDb, log: (s) => out.push(s), error: (s) => out.push(s) })
+    return { code, out: out.join('\n') }
+  }
+  const auditFor = async (action: string, userId: string) =>
+    testDb.select().from(auditEvents).where(eq(auditEvents.action, action)).then((rows) => rows.filter((r) => r.targetId === userId))
+
+  it('revoke-role removes one role, audits it and ends every session', async () => {
+    const { user, session } = await loginAs(['customer', 'support_agent', 'fulfillment_operator'])
+    const r = await run('revoke-role', '--phone', user.phoneE164, '--role', 'support_agent')
+    expect(r.code).toBe(0)
+    expect(r.out).not.toContain(user.phoneE164.slice(3))
+    const roles = (await testDb.select().from(userRoles).where(eq(userRoles.userId, user.id))).map((x) => x.role).sort()
+    expect(roles).toEqual(['customer', 'fulfillment_operator'])
+    expect(await loadSession(testDb, session.token)).toBeNull()
+    const [a] = await auditFor('admin.role.change', user.id)
+    expect(a!.metadata).toMatchObject({ change: 'revoke', role: 'support_agent', source: 'cli' })
+    expect((await run('revoke-role', '--phone', user.phoneE164, '--role', 'support_agent')).code).toBe(1) // not held
+    expect((await run('revoke-role', '--phone', user.phoneE164, '--role', 'customer')).code).toBe(1)
+    expect((await run('revoke-role', '--phone', user.phoneE164)).code).toBe(2)
+  })
+
+  it('block sets the user blocked, audits it and ends every session', async () => {
+    const { user, session } = await loginAs(['super_admin'])
+    expect((await run('block', '--phone', user.phoneE164)).code).toBe(0)
+    const [u] = await testDb.select().from(users).where(eq(users.id, user.id))
+    expect(u!.status).toBe('blocked')
+    expect(await loadSession(testDb, session.token)).toBeNull()
+    expect(await auditFor('admin.user.block', user.id)).toHaveLength(1)
+    expect((await run('block', '--phone', user.phoneE164)).code).toBe(1) // already blocked
+    expect((await run('block', '--phone', '09359999999')).code).toBe(1) // unknown phone
+  })
+
+  it('reset-mfa clears the authenticator, issues a new enrollment code that works, audits and ends sessions', async () => {
+    const a = await enrolledStaff()
+    const r = await run('reset-mfa', '--phone', a.user.phoneE164)
+    expect(r.code).toBe(0)
+    const code = r.out.match(/enrollment code \(valid 24 h, single use\): ([A-Z2-9]{12})/)![1]!
+    expect(await testDb.select().from(staffMfa).where(eq(staffMfa.userId, a.user.id))).toHaveLength(0)
+    expect(await loadSession(testDb, a.session.token)).toBeNull()
+    expect(await auditFor('auth.mfa.reset', a.user.id)).toHaveLength(1)
+    expect(await auditFor('auth.mfa.enroll.code_issued', a.user.id)).toHaveLength(1)
+    const fresh = await createSession(testDb, { userId: a.user.id, kind: 'staff' })
+    const csrf = csrfTokenFor(process.env.SESSION_SECRET!, fresh.id)
+    const h = { cookie: `${SESSION_COOKIE}=${fresh.token}; bx_csrf=${csrf}`, 'x-csrf-token': csrf, origin: process.env.PUBLIC_ORIGIN! }
+    expect((await post('/api/auth/mfa/enroll/start', h, { enrollmentCode: code })).statusCode).toBe(200)
+    const customer = await createUser(['customer'])
+    expect((await run('reset-mfa', '--phone', customer.phoneE164)).code).toBe(1) // not staff
   })
 })

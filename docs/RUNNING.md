@@ -85,6 +85,12 @@ docker compose ps                   # migrate shows "Exited (0)"; api, db, web h
   Override with `COMPOSE_PUBLIC_ORIGIN`. Keep `POSTGRES_PASSWORD` URL-safe.
 - Provision an admin inside the stack:
   `docker compose exec api npm run admin:provision -- --phone 09121234567 --name "نام مدیر"`
+- Staff admin commands (F-17; each writes an audit event and ends all of that user's sessions):
+  - `docker compose exec api npm run admin:revoke-role -- --phone 09121234567 --role support_agent` (audit `admin.role.change`, change `revoke`)
+  - `docker compose exec api npm run admin:block -- --phone 09121234567` (audit `admin.user.block`; the user can't sign in)
+  - `docker compose exec api npm run admin:reset-mfa -- --phone 09121234567` (audit `auth.mfa.reset`; clears the
+    authenticator and prints a new one-time enrollment code for the next sign-in)
+  Exit codes: 0 done, 1 refused (unknown phone, role not held, already blocked, not staff), 2 usage.
 - Stop: `docker compose down` (keeps the `db-data` volume). `down -v` deletes the database; only do that on purpose.
 - The images run with `NODE_ENV=development` from compose because the only SMS provider is the mock and
   production refuses it. Run bare, the api image defaults to production and fails closed.

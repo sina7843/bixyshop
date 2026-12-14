@@ -66,6 +66,7 @@ No money tables yet. Never store raw OTP codes, raw session tokens, raw TOTP sec
 - `src/modules/admin` (`adminRoutes`): `GET /api/admin/me` → `{ user: SessionUser }`; `GET /api/admin/users` → `adminUsersResponse`, newest 200 users. Phone is local `09…` for viewers with the `customers` permission, otherwise masked `0912***6789`.
 - `grantRole(db, { userId, role, actorUserId, source })` (`src/modules/staff/roles.ts`) is the only code that grants roles. It also revokes all of that user's sessions and writes `admin.role.change`. There is no HTTP endpoint for it.
 - `admin:provision` (`src/cli/provision-admin.ts`, `main(argv, { db, log, error })`, exit codes 0 ok / 1 refused or failed / 2 usage). It needs only `DATABASE_URL`. Re-running for an existing super_admin changes nothing. Blocked users are refused. It prints the masked phone only.
+- `admin:revoke-role --phone --role`, `admin:block --phone`, `admin:reset-mfa --phone` (`src/cli/staff-admin.ts`, same `main` shape and exit codes, F-17): each writes an audit event (`admin.role.change` revoke / `admin.user.block` / `auth.mfa.reset`) and revokes all of the user's sessions; `reset-mfa` deletes the `staff_mfa` row and prints a new one-time enrollment code.
 
 ## Web integration (apps/web)
 - `src/lib/api.ts`: fetch wrapper, `credentials: 'include'`, sends `x-csrf-token`, maps error JSON. `src/lib/session.ts` keeps today's exports but loads the real session from `/api/auth/me`; design fixtures still win when `?fixture=design` is present (QA contract). Without a session the panels fail closed.
