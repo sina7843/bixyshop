@@ -16,7 +16,8 @@ x-api-env: &api-env
   # nginx overwrites X-Forwarded-For with the real client address, so trusting it is safe here.
   TRUST_PROXY: "true"
   # Built from the POSTGRES_* values; the dev DATABASE_URL in .env (127.0.0.1:55440) is ignored on purpose.
-  # Keep POSTGRES_PASSWORD URL-safe (letters, digits, - _).
+  # Keep POSTGRES_PASSWORD and APP_DB_PASSWORD URL-safe (letters, digits, - _). This is the owner (migrate);
+  # the api service overrides it with the non-owner role bixy_app (F-07).
   DATABASE_URL: postgres://${POSTGRES_USER:-bixy}:${POSTGRES_PASSWORD:-bixy}@db:5432/${POSTGRES_DB:-bixy}
   SESSION_SECRET: ${SESSION_SECRET:-insecure-dev-only-session-secret-change-me-0000}
   OTP_PEPPER: ${OTP_PEPPER:-insecure-dev-only-otp-pepper-change-me-00000000}
@@ -60,7 +61,10 @@ services:
     build: { context: ., dockerfile: apps/api/Dockerfile }
     image: bixyshop-api:local
     command: ["node", "--import", "tsx", "src/db/migrate.ts"]
-    environment: *api-env
+    environment:
+      <<: *api-env
+      # migrate gives bixy_app LOGIN with this password; the api connects with it.
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-bixy_app_local}
     depends_on:
       db: { condition: service_healthy }
     restart: "no"
@@ -68,7 +72,10 @@ services:
   api:
     build: { context: ., dockerfile: apps/api/Dockerfile }
     image: bixyshop-api:local
-    environment: *api-env
+    environment:
+      <<: *api-env
+      # Not the owner: no TRUNCATE, no DDL, only SELECT + INSERT on audit_events (migration 0003).
+      DATABASE_URL: postgres://bixy_app:${APP_DB_PASSWORD:-bixy_app_local}@db:5432/${POSTGRES_DB:-bixy}
     depends_on:
       migrate: { condition: service_completed_successfully }
     healthcheck:

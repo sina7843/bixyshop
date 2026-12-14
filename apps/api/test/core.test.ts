@@ -15,6 +15,7 @@ import { LOG_REDACT_PATHS, logCensor, loggableError, redact } from '../src/core/
 import { pino } from 'pino'
 import { createSession, loadSession, revokeSession, rotateSession, SESSION_POLICY } from '../src/core/sessions'
 import { MockSmsProvider } from '../src/core/sms'
+import { createDb, setAppRolePassword } from '../src/db/client'
 import { auditEvents, providerHealth, sessions, smsOutbox, users } from '../src/db/schema'
 import { createUser, loginAs, makeApp, testConfig, testDb } from './helpers'
 
@@ -228,6 +229,29 @@ describe('audit', () => {
     await writeAudit(testDb, { action: 'x' })
     await expect(testDb.execute(sql`update audit_events set action = 'y'`)).rejects.toThrow()
     await expect(testDb.execute(sql`delete from audit_events`)).rejects.toThrow()
+    await expect(testDb.execute(sql`truncate audit_events`)).rejects.toMatchObject({ cause: { message: 'audit_events is append-only' } }) // F-07: even the owner
+  })
+
+  it('F-07: as bixy_app, audit_events allows only SELECT + INSERT, other tables full DML, and nothing is owned', async () => {
+    const url = process.env.DATABASE_URL!
+    await setAppRolePassword(url, 'bixy-app-test-only')
+    const app = createDb(url.replace(/\/\/[^@]+@/, '//bixy_app:bixy-app-test-only@'))
+    try {
+      expect((await app.pool.query('select current_user as u')).rows[0].u).toBe('bixy_app')
+      await writeAudit(app.db, { action: 'as.app' })
+      expect(await app.db.select().from(auditEvents)).toHaveLength(1)
+      for (const stmt of [`update audit_events set action = 'y'`, 'delete from audit_events', 'truncate audit_events']) {
+        await expect(app.pool.query(stmt)).rejects.toThrow(/permission denied/)
+      }
+      await expect(app.pool.query('truncate users cascade')).rejects.toThrow(/permission denied/)
+      const [u] = await app.db.insert(users).values({ phoneE164: '+989120000777' }).returning()
+      await app.db.update(users).set({ displayName: 'x' }).where(eq(users.id, u!.id))
+      await app.db.delete(users).where(eq(users.id, u!.id))
+      const owned = await app.pool.query(`select count(*)::int as n from pg_tables where schemaname = 'public' and tableowner = 'bixy_app'`)
+      expect(owned.rows[0].n).toBe(0)
+    } finally {
+      await app.pool.end()
+    }
   })
 
   it('redact leaves ordinary data alone', () => {

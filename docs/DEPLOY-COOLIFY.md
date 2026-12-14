@@ -33,7 +33,10 @@ stays `https://staging.bixyshop.ir`). Leave `db`, `migrate` and `api` without do
 
 Coolify generates and keeps these automatically (no action needed):
 `SERVICE_PASSWORD_POSTGRES`, `SERVICE_PASSWORD_64_SESSION`, `SERVICE_PASSWORD_64_OTPPEPPER`,
-`SERVICE_PASSWORD_INBOXPIN`, `SERVICE_URL_WEB`.
+`SERVICE_PASSWORD_INBOXPIN`, `SERVICE_PASSWORD_APPDB`, `SERVICE_URL_WEB`.
+`SERVICE_PASSWORD_APPDB` is the password of the non-owner database role `bixy_app` that the api connects as
+(F-07); `migrate` runs as the owner and sets it. The api cannot `TRUNCATE`, change the schema, or update or
+delete `audit_events`.
 
 You must set (Environment Variables tab):
 

@@ -22,6 +22,13 @@
       "when": 1797279417074,
       "tag": "0002_mfa_enrollment_codes",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797281010346,
+      "tag": "0003_app_role",
+      "breakpoints": true
     }
   ]
 }

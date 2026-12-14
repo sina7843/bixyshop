@@ -14,7 +14,13 @@ export default async function globalSetup() {
   await client.connect()
   try {
     const { rows } = await client.query(`select tablename from pg_tables where schemaname = 'public'`)
-    if (rows.length) await client.query(`truncate ${rows.map((r: { tablename: string }) => `"${r.tablename}"`).join(', ')} restart identity cascade`)
+    // audit_events refuses TRUNCATE (F-07); replica mode skips that trigger for this throwaway database only.
+    if (rows.length) {
+      await client.query('begin')
+      await client.query('set local session_replication_role = replica')
+      await client.query(`truncate ${rows.map((r: { tablename: string }) => `"${r.tablename}"`).join(', ')} restart identity cascade`)
+      await client.query('commit')
+    }
   } finally {
     await client.end()
   }

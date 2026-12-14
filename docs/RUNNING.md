@@ -69,6 +69,10 @@ docker compose ps                   # migrate shows "Exited (0)"; api, db, web h
 - Compose reads `${...}` values from the shell or the root `.env`. It always builds `DATABASE_URL` from
   `POSTGRES_USER`/`POSTGRES_PASSWORD`/`POSTGRES_DB` (defaults `bixy`), and sets `HOST=0.0.0.0` and
   `TRUST_PROXY=true` for the api, so the dev values in `.env` for those do not apply.
+- Database roles (F-07): `migrate` runs as the owner (`POSTGRES_USER`) and gives the non-owner role `bixy_app`
+  LOGIN with `APP_DB_PASSWORD` (default `bixy_app_local`, keep it URL-safe). The api connects as `bixy_app`: full
+  DML on app tables, only `SELECT, INSERT` on `audit_events`, no `TRUNCATE`, no DDL. A `BEFORE TRUNCATE` trigger
+  stops even the owner from truncating `audit_events`. Tests and host development may keep the owner URL.
 - The api's allowed Origin is `http://localhost:${WEB_PORT}` (default 8180), not the 5180 dev server.
 - nginx limits `/api/auth/` to 10 requests/s per client address (burst 20) and answers the excess with the
   api's JSON error body (`429 RATE_LIMITED`). The api adds its own per-key limits (OTP verify: 30 per IP per

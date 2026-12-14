@@ -24,4 +24,18 @@ export async function runMigrations(databaseUrl: string): Promise<void> {
   }
 }
 
+/** The role the api connects as (migration 0003): no ownership, only SELECT + INSERT on audit_events. */
+export const APP_DB_ROLE = 'bixy_app'
+
+/** Gives the app role LOGIN with this password (F-07). Run as the owner, after the migrations. */
+export async function setAppRolePassword(databaseUrl: string, password: string): Promise<void> {
+  const client = new pg.Client({ connectionString: databaseUrl })
+  await client.connect()
+  try {
+    await client.query(`ALTER ROLE ${APP_DB_ROLE} WITH LOGIN PASSWORD ${client.escapeLiteral(password)}`)
+  } finally {
+    await client.end()
+  }
+}
+
 export { schema }

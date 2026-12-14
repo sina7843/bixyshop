@@ -114,7 +114,7 @@ describe('MFA enrollment and verification', () => {
     }
     const code = await issueEnrollmentCode(testDb, user.id)
     expect(code).toMatch(/^[A-Z2-9]{12}$/)
-    expect((await post('/api/auth/mfa/enroll/start', headers, { enrollmentCode: 'X' + code.slice(1) })).statusCode).toBe(403)
+    expect((await post('/api/auth/mfa/enroll/start', headers, { enrollmentCode: (code[0] === 'X' ? 'Y' : 'X') + code.slice(1) })).statusCode).toBe(403)
     expect(await testDb.select().from(staffMfa)).toHaveLength(0)
     expect(JSON.stringify(await testDb.select().from(mfaEnrollmentCodes))).not.toContain(code) // stored hashed
 
