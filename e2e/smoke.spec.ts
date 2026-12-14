@@ -1,0 +1,85 @@
+import { expect, test, type Page } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+import { generate } from 'otplib'
+import { STAFF_PHONE } from './global-setup'
+import { E2E_ENV } from './start-api.mjs'
+
+async function inboxCode(page: Page, phone: string): Promise<string> {
+  const r = await page.request.get(`/api/dev/sms-inbox?phone=${phone}`, { headers: { 'x-mock-inbox-pin': E2E_ENV.MOCK_INBOX_PIN } })
+  expect(r.status()).toBe(200)
+  const body: string = (await r.json()).message.body
+  return body.match(/\d{5}/)![0]
+}
+
+async function otpLogin(page: Page, phone: string, next: string) {
+  await page.goto(`/login?next=${encodeURIComponent(next)}`)
+  await page.getByLabel('شماره موبایل').fill(phone)
+  await page.getByRole('button', { name: 'دریافت کد تأیید' }).click()
+  await expect(page.getByRole('heading', { name: 'کد تأیید را وارد کنید' })).toBeVisible()
+  const code = await inboxCode(page, phone)
+  await page.getByRole('group', { name: 'کد تأیید' }).locator('input').first().pressSequentially(code)
+  await page.getByRole('button', { name: 'ورود', exact: true }).click()
+}
+
+test('anonymous visitor browses home and a game page in Persian RTL', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fa')
+  await page.locator('a[href^="/games/"]').first().click()
+  await expect(page).toHaveURL(/\/games\//)
+  await expect(page.locator('h1').first()).toBeVisible()
+  // anonymous panels fail closed
+  await page.goto('/account/profile')
+  await expect(page).toHaveURL(/\/login\?next=/)
+  expect((await page.request.get('/api/admin/me')).status()).toBe(401)
+})
+
+test('customer logs in with the mock SMS code, edits profile, is refused admin APIs, logs out', async ({ page }) => {
+  await otpLogin(page, '09121234567', '/account/profile')
+  await expect(page).toHaveURL(/\/account\/profile$/)
+  await page.getByLabel('نام و نام خانوادگی').fill('سارا Smith')
+  await page.getByRole('button', { name: 'ذخیره تغییرات' }).click()
+  await expect(page.getByText('تغییرات ذخیره شد.')).toBeVisible()
+  const me = await (await page.request.get('/api/auth/me')).json()
+  expect(me.user).toMatchObject({ phone: '+989121234567', displayName: 'سارا Smith', isStaff: false })
+
+  for (const path of ['/api/admin/me', '/api/admin/users']) {
+    const r = await page.request.get(path)
+    expect(r.status(), path).toBe(403)
+    expect((await r.json()).errorCode).toBe('FORBIDDEN')
+  }
+  await page.goto('/admin')
+  await expect(page).not.toHaveURL(/\/admin/)
+
+  await page.goto('/account/profile')
+  await page.getByRole('button', { name: 'خروج از حساب' }).click()
+  await expect.poll(async () => (await (await page.request.get('/api/auth/me')).json()).user).toBeNull()
+  await page.goto('/account/profile')
+  await expect(page).toHaveURL(/\/login\?next=/)
+})
+
+test('staff logs in, must enroll TOTP, then reaches the admin panel', async ({ page }) => {
+  await otpLogin(page, STAFF_PHONE, '/admin')
+  await expect(page).toHaveURL(/\/auth\/mfa/)
+  expect((await page.request.get('/api/admin/me')).status()).toBe(403) // MFA_REQUIRED until TOTP passes
+
+  await page.getByRole('button', { name: 'فعال‌سازی ورود دومرحله‌ای' }).click()
+  const secret = await page.getByLabel('کلید').inputValue()
+  expect(secret).toMatch(/^[A-Z2-7]{16,}$/)
+  await page.getByRole('group', { name: 'کد ورود دومرحله‌ای' }).locator('input').first().pressSequentially(await generate({ secret }))
+  await page.getByRole('button', { name: 'تأیید کد' }).click()
+
+  await expect(page).toHaveURL(/\/admin\/?$/)
+  await expect(page.getByRole('heading', { name: 'داشبورد' })).toBeVisible()
+  expect((await page.request.get('/api/admin/users')).status()).toBe(200)
+})
+
+for (const path of ['/', '/login']) {
+  test(`accessibility: no serious axe violations on ${path}`, async ({ page }) => {
+    await page.goto(path)
+    await expect(page.locator('main').first()).toBeVisible()
+    const { violations } = await new AxeBuilder({ page }).analyze()
+    const bad = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
+    expect(bad.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([])
+  })
+}

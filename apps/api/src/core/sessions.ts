@@ -89,10 +89,6 @@ export async function touchSession(db: DbLike, s: { id: string; kind: SessionKin
   return idleExpiresAt
 }
 
-export async function markSessionMfaVerified(db: DbLike, id: string, now = new Date()): Promise<void> {
-  await db.update(sessions).set({ mfaVerifiedAt: now }).where(eq(sessions.id, id))
-}
-
 /** Resolves a raw cookie token to a live session (not revoked, not idle/absolute expired, user active), touching it. */
 export async function loadSession(db: DbLike, token: string | undefined, now = new Date()): Promise<SessionContext | null> {
   if (!token || token.length > 128) return null

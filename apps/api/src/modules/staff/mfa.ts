@@ -3,9 +3,9 @@ import { and, eq, isNull, lt, or } from 'drizzle-orm'
 import { generateSecret, generateURI, verify } from 'otplib'
 import { maskPhone } from '@bixyshop/shared'
 import type { DbLike } from '../../db/client'
-import { rateLimitCounters, staffMfa } from '../../db/schema'
+import { staffMfa } from '../../db/schema'
 import { AppError } from '../../core/errors'
-import { hitRateLimit } from '../../core/rate-limit'
+import { hitRateLimit, isFirstRejection, refundRateLimit } from '../../core/rate-limit'
 import { writeAudit } from '../../core/audit'
 
 /** TOTP 30 s / 6 digits / SHA-1 (authenticator-app defaults); ±30 s = ±1 step. */
@@ -56,19 +56,10 @@ export async function startEnrollment(db: DbLike, keyB64: string, user: { id: st
   return { otpauthUrl, secretBase32 }
 }
 
-async function recentFailures(db: DbLike, userId: string, nowMs: number) {
-  const windowMs = MFA_FAILURE_LIMIT.windowSeconds * 1000
-  const windowStart = new Date(Math.floor(nowMs / windowMs) * windowMs) // same fixed window as hitRateLimit
-  const [row] = await db
-    .select({ count: rateLimitCounters.count })
-    .from(rateLimitCounters)
-    .where(and(eq(rateLimitCounters.key, failKey(userId)), eq(rateLimitCounters.windowStart, windowStart)))
-  return { count: row?.count ?? 0, retryAfter: Math.max(1, Math.ceil((windowStart.getTime() + windowMs - nowMs) / 1000)) }
-}
-
 /**
  * Checks a TOTP code for `mode` ('confirm' = pending enrollment, 'verify' = enrolled).
- * Throttled before checking; the used step is claimed atomically so a code can't be replayed, even concurrently.
+ * Every attempt is counted atomically before the code is checked (and refunded on success), so concurrent
+ * guesses can't slip past the limit; the used step is claimed atomically so a code can't be replayed.
  */
 export async function checkCode(
   db: DbLike,
@@ -82,10 +73,13 @@ export async function checkCode(
   if (mode === 'confirm' && row?.enrolledAt) throw new AppError('MFA_ALREADY_ENROLLED')
   if (!row || (mode === 'verify' && !row.enrolledAt)) throw new AppError('MFA_NOT_ENROLLED')
 
-  const fails = await recentFailures(db, ctx.userId, nowMs)
-  if (fails.count >= MFA_FAILURE_LIMIT.limit) {
-    await writeAudit(db, { actorUserId: ctx.userId, action: 'auth.rate_limited', targetType: 'user', targetId: ctx.userId, metadata: { scope: 'mfa', mode }, ipHash: ctx.ipHash })
-    throw new AppError('RATE_LIMITED', { retryAfter: fails.retryAfter })
+  const now = new Date(nowMs)
+  const r = await hitRateLimit(db, failKey(ctx.userId), MFA_FAILURE_LIMIT, now)
+  if (!r.allowed) {
+    if (isFirstRejection(r)) {
+      await writeAudit(db, { actorUserId: ctx.userId, action: 'auth.rate_limited', targetType: 'user', targetId: ctx.userId, metadata: { scope: 'mfa', mode }, ipHash: ctx.ipHash })
+    }
+    throw new AppError('RATE_LIMITED', { retryAfter: r.retryAfter })
   }
 
   const step = await matchTotp(decryptSecret(keyB64, ctx.userId, row.totpSecretEnc), code, row.lastUsedStep, nowMs)
@@ -99,9 +93,7 @@ export async function checkCode(
         .returning({ userId: staffMfa.userId })
     ).length > 0
 
-  if (!claimed) {
-    await hitRateLimit(db, failKey(ctx.userId), MFA_FAILURE_LIMIT, new Date(nowMs))
-    await writeAudit(db, { actorUserId: ctx.userId, action: 'auth.mfa.verify.failure', targetType: 'user', targetId: ctx.userId, metadata: { mode }, ipHash: ctx.ipHash })
-    throw new AppError('MFA_INVALID')
-  }
+  if (claimed) return refundRateLimit(db, failKey(ctx.userId), MFA_FAILURE_LIMIT, now) // only failures spend the budget
+  await writeAudit(db, { actorUserId: ctx.userId, action: 'auth.mfa.verify.failure', targetType: 'user', targetId: ctx.userId, metadata: { mode }, ipHash: ctx.ipHash })
+  throw new AppError('MFA_INVALID')
 }

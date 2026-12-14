@@ -37,8 +37,8 @@ const themeChoice = ref('system')
 const saving = ref(false)
 const message = ref<{ tone: 'ok' | 'err'; text: string } | null>(null)
 
-function reset() {
-  message.value = null
+// The watcher must not clear `message`: a successful save replaces `me`, which would wipe «تغییرات ذخیره شد».
+function syncFields() {
   if (sample.value) {
     email.value = sample.value.email
     ticketSms.value = sample.value.ticketSms
@@ -46,7 +46,11 @@ function reset() {
     themeChoice.value = sample.value.theme
   } else displayName.value = me.value?.displayName ?? ''
 }
-watch([sample, me], reset, { immediate: true })
+function reset() {
+  message.value = null
+  syncFields()
+}
+watch([sample, me], syncFields, { immediate: true })
 
 // The theme is a device preference: it applies at once, the rest waits for «ذخیره تغییرات».
 function onTheme(value: string) {
@@ -54,8 +58,8 @@ function onTheme(value: string) {
 }
 
 async function save() {
-  saving.value = true
   if (designSession) return
+  saving.value = true
   message.value = null
   try {
     const r = await api<{ user: SessionUser }>('/api/account/profile', { method: 'PATCH', body: { displayName: displayName.value.trim() } })

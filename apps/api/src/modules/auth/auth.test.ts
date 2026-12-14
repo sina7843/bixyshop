@@ -311,6 +311,20 @@ describe('dev SMS inbox', () => {
     expect(wrong.statusCode).toBe(404)
   })
 
+  it('throttles wrong PINs per IP (even in parallel), audits them, and right PINs do not spend the budget', async () => {
+    const get = (pin: string, remoteAddress = '10.9.9.9') =>
+      app.inject({ method: 'GET', url: `/api/dev/sms-inbox?phone=${PHONE}`, headers: { 'x-mock-inbox-pin': pin }, remoteAddress })
+    for (let i = 0; i < 12; i++) expect((await get(PIN)).statusCode).toBe(200)
+    const codes = (await Promise.all(Array.from({ length: 15 }, (_, i) => get(`wrong-pin-${i}-xx`)))).map((r) => r.statusCode)
+    expect(codes.filter((c) => c === 404)).toHaveLength(10)
+    expect(codes.filter((c) => c === 429)).toHaveLength(5)
+    expect((await get(PIN)).statusCode).toBe(429) // locked out for this IP, even with the right PIN
+    expect((await get(PIN, '10.9.9.10')).statusCode).toBe(200)
+    const actions = (await testDb.select({ a: auditEvents.action }).from(auditEvents)).map((r) => r.a)
+    expect(actions.filter((a) => a === 'dev_inbox.pin.failure')).toHaveLength(10)
+    expect(actions.filter((a) => a === 'auth.rate_limited')).toHaveLength(1)
+  })
+
   it('returns null when nothing was sent to that phone', async () => {
     const res = await app.inject({ method: 'GET', url: '/api/dev/sms-inbox?phone=09350000000', headers: { 'x-mock-inbox-pin': PIN } })
     expect(res.json()).toEqual({ message: null })

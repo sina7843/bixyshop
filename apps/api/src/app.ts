@@ -7,7 +7,7 @@ import { createDb, type Db } from './db/client'
 import { hashIp } from './core/crypto'
 import { csrfGuard } from './core/csrf'
 import { registerErrorHandling } from './core/errors'
-import { LOG_REDACT_PATHS, logCensor } from './core/redact'
+import { LOG_REDACT_PATHS, logCensor, loggableError } from './core/redact'
 import { SESSION_COOKIE } from './core/cookies'
 import { loadSession, type SessionContext } from './core/sessions'
 import { MockSmsProvider, type SmsProvider } from './core/sms'
@@ -81,7 +81,7 @@ export async function buildApp(config: Config, opts: BuildAppOptions = {}): Prom
     try {
       await app.sms.reportHealth()
     } catch (err) {
-      app.log.warn({ err }, 'could not record provider health')
+      app.log.warn({ err: loggableError(err) }, 'could not record provider health')
     }
   })
 

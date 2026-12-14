@@ -76,6 +76,12 @@ curl -H "x-mock-inbox-pin: <SERVICE_PASSWORD_INBOXPIN>" "https://<domain>/api/de
 On first staff sign-in the site asks you to enroll an authenticator app (TOTP); it is required for
 every admin session. A second super admin needs `--additional`.
 
+**Enroll TOTP right after provisioning.** While the dev inbox is on, anyone holding the inbox pin can
+read any phone's sign-in code, and until the admin has confirmed TOTP, a pre-MFA staff session is enough
+to start enrollment. So provision, sign in and confirm the authenticator in one sitting, and keep
+`SERVICE_PASSWORD_INBOXPIN` private. Wrong pins are audited (`dev_inbox.pin.failure`) and limited to 10
+per IP per hour.
+
 ## 6. Backups
 
 Enable **Scheduled Backups** on the `db` service (Coolify → service → Backups) with an S3 target.

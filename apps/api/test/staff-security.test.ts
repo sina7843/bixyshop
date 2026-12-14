@@ -8,7 +8,7 @@ import { csrfTokenFor } from '../src/core/csrf'
 import { SESSION_COOKIE } from '../src/core/cookies'
 import { auditEvents, sessions, staffMfa, userRoles, users } from '../src/db/schema'
 import { adminPhone } from '../src/modules/admin'
-import { decryptSecret, encryptSecret, matchTotp } from '../src/modules/staff/mfa'
+import { checkCode, decryptSecret, encryptSecret, matchTotp } from '../src/modules/staff/mfa'
 import { main } from '../src/cli/provision-admin'
 import { createUser, loginAs, makeApp, testDb } from './helpers'
 
@@ -23,6 +23,12 @@ afterAll(async () => app.close())
 const post = (url: string, headers: Record<string, string>, payload?: unknown) => app.inject({ method: 'POST', url, headers, payload: payload ?? {} })
 const totp = (secret: string, offsetSeconds = 0) => generate({ secret, epoch: Math.floor(Date.now() / 1000) + offsetSeconds })
 const wrong = (code: string) => String((Number(code) + 500_000) % 1_000_000).padStart(6, '0')
+/** Headers for the session a successful MFA response rotated to. */
+const rotated = (res: Awaited<ReturnType<typeof post>>) => {
+  const token = res.cookies.find((c) => c.name === SESSION_COOKIE)!.value
+  const csrf: string = res.json().csrfToken
+  return { token, headers: { cookie: `${SESSION_COOKIE}=${token}; bx_csrf=${csrf}`, 'x-csrf-token': csrf, origin: process.env.PUBLIC_ORIGIN! } }
+}
 const auditActions = async () => (await testDb.select({ a: auditEvents.action }).from(auditEvents)).map((r) => r.a)
 
 /** Staff user with a confirmed TOTP enrollment (secret known to the test) on a session without MFA yet. */
@@ -82,14 +88,18 @@ describe('MFA enrollment and verification', () => {
     const code = await totp(secretBase32)
     const confirm = await post('/api/auth/mfa/enroll/confirm', headers, { code })
     expect(confirm.statusCode).toBe(200)
-    expect((await loadSession(testDb, session.token))!.mfaVerifiedAt).not.toBeNull()
-    expect((await app.inject({ url: '/api/admin/me', headers })).statusCode).toBe(200)
+    // session rotated: the pre-MFA id is dead, the new one is MFA-verified
+    expect(await loadSession(testDb, session.token)).toBeNull()
+    expect((await app.inject({ url: '/api/admin/me', headers })).statusCode).toBe(401)
+    const next = rotated(confirm)
+    expect((await loadSession(testDb, next.token))!.mfaVerifiedAt).not.toBeNull()
+    expect((await app.inject({ url: '/api/admin/me', headers: next.headers })).statusCode).toBe(200)
 
-    const replay = await post('/api/auth/mfa/verify', headers, { code })
+    const replay = await post('/api/auth/mfa/verify', next.headers, { code })
     expect(replay.statusCode).toBe(401)
     expect(replay.json().errorCode).toBe('MFA_INVALID')
-    expect((await post('/api/auth/mfa/enroll/start', headers)).json().errorCode).toBe('MFA_ALREADY_ENROLLED')
-    expect((await post('/api/auth/mfa/enroll/confirm', headers, { code })).json().errorCode).toBe('MFA_ALREADY_ENROLLED')
+    expect((await post('/api/auth/mfa/enroll/start', next.headers)).json().errorCode).toBe('MFA_ALREADY_ENROLLED')
+    expect((await post('/api/auth/mfa/enroll/confirm', next.headers, { code })).json().errorCode).toBe('MFA_ALREADY_ENROLLED')
     expect(await auditActions()).toEqual(expect.arrayContaining(['auth.mfa.enroll.start', 'auth.mfa.enroll.confirm', 'auth.mfa.verify.failure']))
   })
 
@@ -98,7 +108,9 @@ describe('MFA enrollment and verification', () => {
     const code = await totp(a.secret)
     const ok = await post('/api/auth/mfa/verify', a.headers, { code: code.split('').map((d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]).join('') }) // Persian digits accepted
     expect(ok.statusCode).toBe(200)
-    expect((await app.inject({ url: '/api/admin/users', headers: a.headers })).statusCode).toBe(200)
+    expect(ok.json().csrfToken).toEqual(expect.any(String))
+    expect((await app.inject({ url: '/api/admin/users', headers: a.headers })).statusCode).toBe(401) // old id revoked
+    expect((await app.inject({ url: '/api/admin/users', headers: rotated(ok).headers })).statusCode).toBe(200)
 
     const s2 = await createSession(testDb, { userId: a.user.id, kind: 'staff' })
     const csrf = csrfTokenFor(process.env.SESSION_SECRET!, s2.id)
@@ -119,6 +131,28 @@ describe('MFA enrollment and verification', () => {
     expect(blocked.json().errorCode).toBe('RATE_LIMITED')
     expect(blocked.json().retryAfter).toBeGreaterThan(0)
     expect(await auditActions()).toContain('auth.rate_limited')
+  })
+
+  it('throttle holds under concurrency: 20 parallel wrong codes → at most 5 × 401, rest 429, one lockout audit', async () => {
+    const a = await enrolledStaff()
+    const bad = wrong(await totp(a.secret))
+    const codes = (await Promise.all(Array.from({ length: 20 }, () => post('/api/auth/mfa/verify', a.headers, { code: bad })))).map((r) => r.statusCode)
+    expect(codes.filter((c) => c === 401)).toHaveLength(5)
+    expect(codes.filter((c) => c === 429)).toHaveLength(15)
+    expect((await auditActions()).filter((x) => x === 'auth.rate_limited')).toHaveLength(1)
+  })
+
+  it('successful codes do not spend the failure budget', async () => {
+    const a = await enrolledStaff()
+    const t0 = Math.floor(Date.now() / 900_000) * 900_000 + 15_000 // start of a 15-min window, mid-step
+    for (let i = 0; i < 7; i++) {
+      const t = t0 + i * 30_000
+      await checkCode(testDb, KEY, { userId: a.user.id, ipHash: null }, await generate({ secret: a.secret, epoch: t / 1000 }), 'verify', t)
+    }
+    for (let i = 0; i < 5; i++) {
+      await expect(checkCode(testDb, KEY, { userId: a.user.id, ipHash: null }, '000000', 'verify', t0 + 300_000)).rejects.toMatchObject({ errorCode: 'MFA_INVALID' })
+    }
+    await expect(checkCode(testDb, KEY, { userId: a.user.id, ipHash: null }, '000000', 'verify', t0 + 300_000)).rejects.toMatchObject({ errorCode: 'RATE_LIMITED' })
   })
 
   it('rejects malformed codes, anonymous callers, customers and staff roles on customer sessions', async () => {

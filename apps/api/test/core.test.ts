@@ -11,10 +11,11 @@ import { sha256Hex } from '../src/core/crypto'
 import { csrfTokenFor } from '../src/core/csrf'
 import { AppError } from '../src/core/errors'
 import { hitRateLimit, enforceRateLimit } from '../src/core/rate-limit'
-import { redact } from '../src/core/redact'
+import { LOG_REDACT_PATHS, logCensor, loggableError, redact } from '../src/core/redact'
+import { pino } from 'pino'
 import { createSession, loadSession, revokeSession, rotateSession, SESSION_POLICY } from '../src/core/sessions'
 import { MockSmsProvider } from '../src/core/sms'
-import { auditEvents, providerHealth, sessions, smsOutbox } from '../src/db/schema'
+import { auditEvents, providerHealth, sessions, smsOutbox, users } from '../src/db/schema'
 import { createUser, loginAs, makeApp, testConfig, testDb } from './helpers'
 
 let app: FastifyInstance
@@ -259,6 +260,20 @@ describe('error format', () => {
     expect(res.statusCode).toBe(500)
     expect(res.json().errorCode).toBe('INTERNAL_ERROR')
     expect(res.body).not.toContain('secret internals')
+  })
+
+  it('a failed query is logged without its bound values (params, pg detail)', async () => {
+    const u = await createUser(['customer'])
+    const err = await testDb.insert(users).values({ phoneE164: u.phoneE164 }).then(() => null, (e: unknown) => e)
+    expect(String((err as Error).message)).toContain(u.phoneE164) // drizzle embeds params in message and stack
+    const lines: string[] = []
+    const log = pino({ redact: { paths: LOG_REDACT_PATHS, censor: logCensor } }, { write: (s: string) => void lines.push(s) })
+    log.error({ err: loggableError(err) }, 'unhandled error')
+    log.error({ err: Object.assign(new Error('dup'), { detail: `Key (phone_e164)=(${u.phoneE164}) already exists.`, params: [u.phoneE164] }) }, 'raw pg')
+    const out = lines.join('\n')
+    expect(out).toContain('insert into \\"users\\"')
+    expect(out).toContain('23505')
+    expect(out).not.toContain(u.phoneE164.slice(3))
   })
 
   it('404, malformed JSON and Retry-After', async () => {

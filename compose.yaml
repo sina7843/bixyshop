@@ -81,6 +81,9 @@ services:
     build: { context: ., dockerfile: apps/web/Dockerfile }
     image: bixyshop-web:local
     ports:
+      # Keep this loopback-only. nginx trusts X-Forwarded-For from private ranges (for Coolify/Traefik) and the
+      # api trusts nginx, so if this port is published beyond 127.0.0.1 without a proxy in front that
+      # overwrites X-Forwarded-For, clients can spoof their IP and reset the per-IP limits (OTP, dev inbox pin).
       - "127.0.0.1:${WEB_PORT:-8180}:8080"
     depends_on:
       api: { condition: service_healthy }

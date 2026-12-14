@@ -12,6 +12,7 @@ export type AuditAction =
   | 'auth.mfa.enroll.confirm'
   | 'auth.mfa.verify.success'
   | 'auth.mfa.verify.failure'
+  | 'dev_inbox.pin.failure'
   | 'admin.provision'
   | 'admin.role.change'
   | 'account.profile.update'

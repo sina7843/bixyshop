@@ -34,7 +34,19 @@ export const LOG_REDACT_PATHS = [
   'req.remoteAddress', // full IPs are not kept anywhere; use the request's ipHash when correlation is needed
   'req.remotePort',
   ...['code', 'otp', 'secret', 'password', 'token', 'phone'].flatMap((k) => [k, `*.${k}`]),
+  // Query errors: bound values (phones, hashes, session ids) and pg's "Key (col)=(value)" detail.
+  ...['params', 'detail'].flatMap((k) => [`err.${k}`, `err.cause.${k}`]),
 ]
+
+/**
+ * Drizzle's DrizzleQueryError puts the bound params into its message and stack ("params: +98912…"),
+ * which redact paths can't reach. Log the SQL text and the driver's error code/message instead.
+ */
+export function loggableError(err: unknown): unknown {
+  if (!(err instanceof Error) || !('params' in err) || !('query' in err)) return err
+  const cause = err.cause as { code?: unknown; message?: unknown } | undefined
+  return { type: err.name, query: err.query, causeCode: cause?.code, causeMessage: cause?.message }
+}
 
 export function logCensor(value: unknown, path: string[]): unknown {
   return path.at(-1) === 'phone' && value != null ? maskPhone(String(value)) : REDACTED

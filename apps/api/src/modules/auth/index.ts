@@ -7,7 +7,7 @@ import { clearSessionCookies, setSessionCookies } from '../../core/cookies'
 import { hmacHex, safeEqual } from '../../core/crypto'
 import { csrfTokenFor } from '../../core/csrf'
 import { AppError } from '../../core/errors'
-import { enforceRateLimit } from '../../core/rate-limit'
+import { hitRateLimit, isFirstRejection, refundRateLimit } from '../../core/rate-limit'
 import { loadSession, revokeSession, rotateSession, type SessionContext } from '../../core/sessions'
 import { otpChallenges, smsOutbox, userRoles, users } from '../../db/schema'
 
@@ -16,6 +16,8 @@ export const OTP_MAX_ATTEMPTS = 5
 const HOUR = 3600
 const PHONE_HOURLY_LIMIT = 5
 const IP_HOURLY_LIMIT = 20
+/** Wrong dev-inbox PINs per IP per hour (successes are refunded). */
+export const DEV_INBOX_PIN_LIMIT = { limit: 10, windowSeconds: HOUR }
 
 export function toSessionUser(s: SessionContext): SessionUser {
   const u = s.user
@@ -40,13 +42,13 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
   const { config, db } = app
 
   /** Rate-limit hit that also records the lockout in the audit log. */
-  async function limit(req: FastifyRequest, key: string, opts: { limit: number; windowSeconds: number }, phone: string, now: Date) {
-    try {
-      await enforceRateLimit(db, key, opts, now)
-    } catch (err) {
-      await writeAudit(db, { action: 'auth.rate_limited', targetType: 'phone', metadata: { phone, scope: key.split(':')[1] }, ipHash: req.ipHash })
-      throw err
+  async function limit(req: FastifyRequest, key: string, opts: { limit: number; windowSeconds: number }, phone: string | null, now: Date) {
+    const r = await hitRateLimit(db, key, opts, now)
+    if (r.allowed) return
+    if (isFirstRejection(r)) {
+      await writeAudit(db, { action: 'auth.rate_limited', targetType: phone ? 'phone' : null, metadata: { ...(phone ? { phone } : {}), scope: key.split(':')[1] }, ipHash: req.ipHash })
     }
+    throw new AppError('RATE_LIMITED', { retryAfter: r.retryAfter })
   }
 
   // Identical response for known and unknown numbers: users are never looked up here.
@@ -186,12 +188,21 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     return { ok: true }
   })
 
-  // Dev/test only: the mock SMS "phone". Not registered at all otherwise; wrong or missing PIN looks like 404.
+  // Dev/test only: the mock SMS "phone". Not registered at all otherwise; wrong or missing PIN looks like 404
+  // (audited; 10 wrong per IP per hour, then 429).
   if (config.NODE_ENV !== 'production' && config.DEV_INBOX_ENABLED && config.MOCK_INBOX_PIN) {
     const pin = config.MOCK_INBOX_PIN
     app.get('/api/dev/sms-inbox', async (req) => {
+      // Counted before the compare and refunded on success, so only wrong PINs spend the per-IP budget.
+      const now = new Date()
+      const key = `devinbox:pin:${req.ipHash ?? 'none'}`
+      await limit(req, key, DEV_INBOX_PIN_LIMIT, null, now)
       const header = req.headers['x-mock-inbox-pin']
-      if (typeof header !== 'string' || !safeEqual(header, pin)) throw new AppError('NOT_FOUND')
+      if (typeof header !== 'string' || !safeEqual(header, pin)) {
+        await writeAudit(db, { action: 'dev_inbox.pin.failure', metadata: {}, ipHash: req.ipHash })
+        throw new AppError('NOT_FOUND')
+      }
+      await refundRateLimit(db, key, DEV_INBOX_PIN_LIMIT, now)
       const { phone } = devSmsInboxQuery.parse(req.query)
       const [m] = await db
         .select()

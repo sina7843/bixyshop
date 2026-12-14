@@ -1,5 +1,6 @@
 import type { FastifyError, FastifyInstance } from 'fastify'
 import { ERROR_MESSAGES_FA, type ApiErrorBody, type ErrorCode } from '@bixyshop/shared'
+import { loggableError } from './redact'
 
 const STATUS: Partial<Record<ErrorCode, number>> = {
   VALIDATION_FAILED: 422,
@@ -66,7 +67,7 @@ export function registerErrorHandling(app: FastifyInstance): void {
       // Malformed JSON, unsupported media type, body too large, …
       return reply.status(fe.statusCode).send(body('VALIDATION_FAILED', req.id))
     }
-    req.log.error({ err }, 'unhandled error')
+    req.log.error({ err: loggableError(err) }, 'unhandled error')
     return reply.status(500).send(body('INTERNAL_ERROR', req.id))
   })
 
