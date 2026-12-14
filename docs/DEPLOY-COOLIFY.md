@@ -48,8 +48,9 @@ Optional:
 | `PUBLIC_ORIGIN` | `SERVICE_URL_WEB` | Exact https origin of the site (no path; a trailing slash is folded away). Comma-separate several origins, e.g. the generated URL and the custom domain. Set it if the generated URL is not the domain users open. |
 | `WEB_BUILD_MODE` | `production` | `staging` keeps the design's sample data on screens whose API is not built yet (amounts are labelled sample). `production` compiles all sample data out. |
 | `DEV_INBOX_ENABLED` | `true` | With mock SMS this is the only way to read one-time codes. Requires header `x-mock-inbox-pin: <SERVICE_PASSWORD_INBOXPIN>`. |
+| `DEV_INBOX_ALLOW_STAFF` | `false` | `false`: the dev inbox refuses phones with a staff role (403), so a PIN holder can't sign in as staff. Set `true` only while you sign in as staff yourself, then back to `false`. |
 | `LOG_LEVEL` | `info` | |
-| `OTP_LENGTH`, `OTP_TTL_SECONDS`, `OTP_RESEND_SECONDS` | 5, 120, 60 | |
+| `OTP_LENGTH`, `OTP_TTL_SECONDS`, `OTP_RESEND_SECONDS` | 6, 120, 60 | |
 
 Do not set `LIVE_*` or `PRODUCTION_CHECKOUT_ENABLED`: they are fixed to `false` in the compose file,
 and the API refuses to start in staging if any is true.
@@ -67,7 +68,8 @@ Coolify → `api` service → **Terminal** (or **Execute Command**):
 npm run admin:provision -- --phone 09xxxxxxxxx --name "نام مدیر"
 ```
 
-Then sign in on the site with that number. With mock SMS, read the code from the dev inbox:
+Then sign in on the site with that number. With mock SMS, read the code from the dev inbox (staff phones need
+`DEV_INBOX_ALLOW_STAFF=true` for the time of the sign-in):
 
 ```
 curl -H "x-mock-inbox-pin: <SERVICE_PASSWORD_INBOXPIN>" "https://<domain>/api/dev/sms-inbox?phone=09xxxxxxxxx"

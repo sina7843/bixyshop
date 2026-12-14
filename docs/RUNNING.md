@@ -40,6 +40,8 @@ npm run dev                                                 # web http://localho
   secret can't be swapped silently. Refused starts are audited (`auth.mfa.enroll.refused`).
 - Mock OTP codes: `GET /api/dev/sms-inbox?phone=0912...` with header `x-mock-inbox-pin: <MOCK_INBOX_PIN>`
   (only when `DEV_INBOX_ENABLED=true` and `NODE_ENV` is not production; 404 otherwise).
+  Wrong PINs: 10 per 10 minutes per IP, then 429 (audited). Staff phones are refused (403, audited `dev_inbox.staff.refused`)
+  unless `DEV_INBOX_ALLOW_STAFF=true`; set it in your local override only. The request log drops the query of `/api/dev/` URLs.
 
 ## 5. Tests and checks
 ```sh

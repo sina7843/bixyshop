@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto'
-import { and, desc, eq, gt, inArray, isNull, lt, sql } from 'drizzle-orm'
+import { and, desc, eq, gt, inArray, isNull, lt, ne, sql } from 'drizzle-orm'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { devSmsInboxQuery, otpRequestBody, otpVerifyBody, type SessionUser } from '@bixyshop/shared'
 import { writeAudit } from '../../core/audit'
@@ -27,8 +27,8 @@ const DAY_MS = 24 * 3600_000
 const lockKey = (phone: string) => `otp:lock:${phone}`
 /** Live challenges kept per phone: a newer request doesn't kill a code the owner already received. */
 export const OTP_LIVE_CHALLENGES = 3
-/** Wrong dev-inbox PINs per IP per hour (successes are refunded). */
-export const DEV_INBOX_PIN_LIMIT = { limit: 10, windowSeconds: HOUR }
+/** Wrong dev-inbox PINs per IP per 10 minutes (successes are refunded). */
+export const DEV_INBOX_PIN_LIMIT = { limit: 10, windowSeconds: 600 }
 
 export function toSessionUser(s: SessionContext): SessionUser {
   const u = s.user
@@ -262,7 +262,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
   })
 
   // Dev/test only: the mock SMS "phone". Not registered at all otherwise; wrong or missing PIN looks like 404
-  // (audited; 10 wrong per IP per hour, then 429).
+  // (audited; 10 wrong per IP per 10 minutes, then 429). Staff phones are refused unless DEV_INBOX_ALLOW_STAFF.
   if (config.NODE_ENV !== 'production' && config.DEV_INBOX_ENABLED && config.MOCK_INBOX_PIN) {
     const pin = config.MOCK_INBOX_PIN
     app.get('/api/dev/sms-inbox', async (req) => {
@@ -277,6 +277,18 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
       }
       await refundRateLimit(db, key, DEV_INBOX_PIN_LIMIT, now)
       const { phone } = devSmsInboxQuery.parse(req.query)
+      if (!config.DEV_INBOX_ALLOW_STAFF) {
+        const [staff] = await db
+          .select({ id: users.id })
+          .from(users)
+          .innerJoin(userRoles, eq(userRoles.userId, users.id))
+          .where(and(eq(users.phoneE164, phone), ne(userRoles.role, 'customer')))
+          .limit(1)
+        if (staff) {
+          await writeAudit(db, { action: 'dev_inbox.staff.refused', targetType: 'user', targetId: staff.id, metadata: {}, ipHash: req.ipHash })
+          throw new AppError('FORBIDDEN')
+        }
+      }
       const [m] = await db
         .select()
         .from(smsOutbox)

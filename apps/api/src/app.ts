@@ -7,7 +7,7 @@ import { createDb, type Db } from './db/client'
 import { hashIp } from './core/crypto'
 import { csrfGuard } from './core/csrf'
 import { registerErrorHandling } from './core/errors'
-import { LOG_REDACT_PATHS, logCensor, loggableError } from './core/redact'
+import { LOG_REDACT_PATHS, logCensor, loggableError, logReq } from './core/redact'
 import { SESSION_COOKIE } from './core/cookies'
 import { loadSession, type SessionContext } from './core/sessions'
 import { MockSmsProvider, type SmsProvider } from './core/sms'
@@ -43,6 +43,7 @@ export async function buildApp(config: Config, opts: BuildAppOptions = {}): Prom
     logger: {
       level: config.NODE_ENV === 'test' ? 'silent' : config.LOG_LEVEL,
       redact: { paths: LOG_REDACT_PATHS, censor: logCensor },
+      serializers: { req: logReq },
     },
     genReqId: () => randomUUID(),
     requestIdHeader: false, // never trust a client-supplied id

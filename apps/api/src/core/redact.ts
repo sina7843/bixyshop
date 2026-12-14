@@ -51,3 +51,8 @@ export function loggableError(err: unknown): unknown {
 export function logCensor(value: unknown, path: string[]): unknown {
   return path.at(-1) === 'phone' && value != null ? maskPhone(String(value)) : REDACTED
 }
+
+/** Request log serializer: like Fastify's default, but /api/dev/ URLs lose their query (it carries a phone, F-09). */
+export function logReq(req: { method: string; url: string; host?: string }) {
+  return { method: req.method, url: req.url.startsWith('/api/dev/') ? req.url.split('?')[0] : req.url, host: req.host }
+}

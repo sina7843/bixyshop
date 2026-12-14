@@ -51,6 +51,8 @@ const envSchema = z.object({
   SMS_PROVIDER: z.enum(['mock']).default('mock'),
   DEV_INBOX_ENABLED: bool('false'),
   MOCK_INBOX_PIN: z.string().min(8).optional(),
+  /** false: the dev inbox refuses phones that hold a staff role (a PIN holder can't sign in as staff). */
+  DEV_INBOX_ALLOW_STAFF: bool('false'),
   // Minimum 6 outside tests (checked in loadConfig).
   OTP_LENGTH: z.coerce.number().int().min(4).max(8).default(6),
   OTP_TTL_SECONDS: z.coerce.number().int().min(30).max(900).default(120),

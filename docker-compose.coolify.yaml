@@ -30,6 +30,8 @@ x-api-env: &api-env
   SMS_PROVIDER: mock
   DEV_INBOX_ENABLED: ${DEV_INBOX_ENABLED:-true}
   MOCK_INBOX_PIN: ${SERVICE_PASSWORD_INBOXPIN}
+  # false: the inbox refuses staff phones, so a PIN holder can't sign in as staff. Set true only while you sign in yourself.
+  DEV_INBOX_ALLOW_STAFF: ${DEV_INBOX_ALLOW_STAFF:-false}
   OTP_LENGTH: ${OTP_LENGTH:-6}
   OTP_TTL_SECONDS: ${OTP_TTL_SECONDS:-120}
   OTP_RESEND_SECONDS: ${OTP_RESEND_SECONDS:-60}

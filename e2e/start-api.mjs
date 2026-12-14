@@ -28,6 +28,8 @@ export const E2E_ENV = {
   SMS_PROVIDER: 'mock',
   DEV_INBOX_ENABLED: 'true',
   MOCK_INBOX_PIN: 'e2e-inbox-pin-1234',
+  // The staff smoke test reads its login code from the inbox (F-09 refuses staff phones otherwise).
+  DEV_INBOX_ALLOW_STAFF: 'true',
   OTP_LENGTH: '6',
   OTP_TTL_SECONDS: '120',
   OTP_RESEND_SECONDS: '60',

@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { auditEvents, otpChallenges, rateLimitCounters, sessions, smsOutbox, userRoles, users } from '../../db/schema'
 import { pruneHousekeeping } from '../../core/prune'
 import { sha256Hex } from '../../core/crypto'
+import { logReq } from '../../core/redact'
 import { createUser, loginAs, makeApp, testDb } from '../../../test/helpers'
 
 const PIN = process.env.MOCK_INBOX_PIN!
@@ -13,7 +14,8 @@ const PHONE = '+989121234567'
 
 let app: FastifyInstance
 beforeAll(async () => {
-  app = await makeApp()
+  // Staff logins below read their code from the inbox; the F-09 test checks the default (false) on its own app.
+  app = await makeApp({ DEV_INBOX_ALLOW_STAFF: 'true' })
 })
 afterAll(async () => app.close())
 afterEach(() => {
@@ -459,6 +461,42 @@ describe('dev SMS inbox', () => {
     const actions = (await testDb.select({ a: auditEvents.action }).from(auditEvents)).map((r) => r.a)
     expect(actions.filter((a) => a === 'dev_inbox.pin.failure')).toHaveLength(10)
     expect(actions.filter((a) => a === 'auth.rate_limited')).toHaveLength(1)
+  })
+
+  it('F-09: the wrong-PIN budget is 10 per 10 minutes per IP', async () => {
+    setClock('2026-12-15T10:00:05Z')
+    const get = (pin: string) =>
+      app.inject({ method: 'GET', url: `/api/dev/sms-inbox?phone=${PHONE}`, headers: { 'x-mock-inbox-pin': pin }, remoteAddress: '10.9.8.1' })
+    for (let i = 0; i < 10; i++) expect((await get(`wrong-pin-${i}-xx`)).statusCode).toBe(404)
+    expect((await get(PIN)).statusCode).toBe(429)
+    setClock('2026-12-15T10:09:59Z')
+    expect((await get(PIN)).statusCode).toBe(429)
+    setClock('2026-12-15T10:10:01Z')
+    expect((await get(PIN)).statusCode).toBe(200)
+  })
+
+  it('F-09: refuses staff phones unless DEV_INBOX_ALLOW_STAFF=true (audited); customers still work', async () => {
+    const staff = await createUser(['customer', 'support_agent'])
+    const customer = await createUser(['customer'])
+    const get = (a: FastifyInstance, phone: string) =>
+      a.inject({ method: 'GET', url: `/api/dev/sms-inbox?phone=${encodeURIComponent(phone)}`, headers: { 'x-mock-inbox-pin': PIN } })
+    const deny = await makeApp() // default DEV_INBOX_ALLOW_STAFF=false
+    try {
+      const refused = await get(deny, staff.phoneE164)
+      expect(refused.statusCode).toBe(403)
+      expect(refused.json().errorCode).toBe('FORBIDDEN')
+      expect((await get(deny, customer.phoneE164)).statusCode).toBe(200)
+    } finally {
+      await deny.close()
+    }
+    const actions = (await testDb.select({ a: auditEvents.action }).from(auditEvents)).map((r) => r.a)
+    expect(actions).toContain('dev_inbox.staff.refused')
+    expect((await get(app, staff.phoneE164)).statusCode).toBe(200) // allowed
+  })
+
+  it('F-09: the request log drops the query string of /api/dev/ URLs', () => {
+    expect(logReq({ method: 'GET', url: '/api/dev/sms-inbox?phone=09121234567', host: 'x' })).toEqual({ method: 'GET', url: '/api/dev/sms-inbox', host: 'x' })
+    expect(logReq({ method: 'GET', url: '/api/catalog?q=1' }).url).toBe('/api/catalog?q=1')
   })
 
   it('returns null when nothing was sent to that phone', async () => {
