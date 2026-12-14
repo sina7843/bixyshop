@@ -31,8 +31,13 @@ npm run admin:provision -w @bixyshop/api -- --phone 09121234567 --name "نام �
 npm run dev                                                 # web http://localhost:5180, api http://localhost:4100
 ```
 - The api reads the root `.env` (`--env-file-if-exists`); Vite proxies `/api` to the api.
-- Provisioning creates or promotes that phone to `super_admin` (no passwords). Log in with OTP, then
-  enroll TOTP on the first staff login. It refuses a second super_admin unless you pass `--additional`.
+- Provisioning creates or promotes that phone to `super_admin` (no passwords) and prints a one-time
+  **enrollment code** (12 characters, valid 24 h, single use, stored only hashed). Log in with OTP, then
+  enroll TOTP on the first staff login: the page asks for «کد فعال‌سازی» (that code). Without it, completing
+  SMS OTP alone can't bind an authenticator. Re-running the command for an admin who has not enrolled yet
+  issues a fresh code. It refuses a second super_admin unless you pass `--additional`.
+- A second `enroll/start` within 10 minutes of the first is refused (`MFA_ENROLL_PENDING`), so a pending
+  secret can't be swapped silently. Refused starts are audited (`auth.mfa.enroll.refused`).
 - Mock OTP codes: `GET /api/dev/sms-inbox?phone=0912...` with header `x-mock-inbox-pin: <MOCK_INBOX_PIN>`
   (only when `DEV_INBOX_ENABLED=true` and `NODE_ENV` is not production; 404 otherwise).
 

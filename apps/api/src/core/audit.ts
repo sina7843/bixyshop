@@ -10,6 +10,8 @@ export type AuditAction =
   | 'auth.rate_limited'
   | 'auth.mfa.enroll.start'
   | 'auth.mfa.enroll.confirm'
+  | 'auth.mfa.enroll.refused'
+  | 'auth.mfa.enroll.code_issued'
   | 'auth.mfa.verify.success'
   | 'auth.mfa.verify.failure'
   | 'dev_inbox.pin.failure'

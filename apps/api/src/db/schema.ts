@@ -77,7 +77,7 @@ export const rateLimitCounters = pgTable(
   (t) => [primaryKey({ columns: [t.key, t.windowStart] })],
 )
 
-/** enrolled_at is null while enrollment awaits its confirm code. */
+/** enrolled_at is null while enrollment awaits its confirm code; started_at = when that pending secret was issued. */
 export const staffMfa = pgTable('staff_mfa', {
   userId: uuid('user_id')
     .primaryKey()
@@ -85,6 +85,21 @@ export const staffMfa = pgTable('staff_mfa', {
   totpSecretEnc: text('totp_secret_enc').notNull(),
   enrolledAt: tz('enrolled_at'),
   lastUsedStep: bigint('last_used_step', { mode: 'number' }),
+  startedAt: tz('started_at').notNull().defaultNow(),
+})
+
+/**
+ * One-time code an operator hands to a new staff member (provisioning CLI); first TOTP enrollment needs it,
+ * so completing SMS OTP alone can't bind an authenticator. code_hash = SHA-256 of the code (high entropy).
+ */
+export const mfaEnrollmentCodes = pgTable('mfa_enrollment_codes', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  codeHash: text('code_hash').notNull(),
+  expiresAt: tz('expires_at').notNull(),
+  usedAt: tz('used_at'),
+  createdAt: createdAt(),
 })
 
 /** Append-only (UPDATE/DELETE blocked by trigger in migration 0001). */

@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
-import { mfaCodeBody } from '@bixyshop/shared'
+import { mfaCodeBody, mfaEnrollStartBody } from '@bixyshop/shared'
 import { AppError } from '../../core/errors'
 import { writeAudit } from '../../core/audit'
 import { rotateSession } from '../../core/sessions'
@@ -22,7 +22,8 @@ export async function staffRoutes(app: FastifyInstance): Promise<void> {
 
   app.post('/api/auth/mfa/enroll/start', opts, async (req) => {
     const s = req.session!
-    const out = await startEnrollment(app.db, key, s.user)
+    const { enrollmentCode } = mfaEnrollStartBody.parse(req.body ?? {})
+    const out = await startEnrollment(app.db, key, s.user, enrollmentCode, req.ipHash)
     await writeAudit(app.db, { actorUserId: s.user.id, action: 'auth.mfa.enroll.start', targetType: 'user', targetId: s.user.id, ipHash: req.ipHash })
     return out
   })

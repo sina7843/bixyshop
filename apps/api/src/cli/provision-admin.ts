@@ -1,17 +1,19 @@
 /**
  * Initial admin provisioning (local operator command, no passwords):
  *   npm run admin:provision -w @bixyshop/api -- --phone 09121234567 --name "نام" [--additional]
- * Creates or promotes the user to super_admin. They then log in with SMS OTP and enroll TOTP on first login.
+ * Creates or promotes the user to super_admin and prints a one-time enrollment code (24 h). They then log in with
+ * SMS OTP and enroll TOTP on first login, which needs that code. Re-running for a not-yet-enrolled admin issues a new code.
  */
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { eq, sql } from 'drizzle-orm'
 import { maskPhone, normalizeIranMobile } from '@bixyshop/shared'
-import { createDb, type Db } from '../db/client'
-import { userRoles, users } from '../db/schema'
+import { createDb, type Db, type DbLike } from '../db/client'
+import { staffMfa, userRoles, users } from '../db/schema'
 import { writeAudit } from '../core/audit'
 import { grantRole } from '../modules/staff/roles'
+import { issueEnrollmentCode } from '../modules/staff/mfa'
 
 export class ProvisionError extends Error {}
 
@@ -19,6 +21,17 @@ export interface ProvisionResult {
   status: 'created' | 'promoted' | 'unchanged'
   userId: string
   phoneMasked: string
+  /** One-time TOTP enrollment code; null when the user has already enrolled. */
+  enrollmentCode: string | null
+}
+
+/** Issues an enrollment code unless the user already has a confirmed authenticator (audited, code never logged). */
+export async function enrollmentCodeFor(tx: DbLike, userId: string, source: string): Promise<string | null> {
+  const [mfa] = await tx.select({ enrolledAt: staffMfa.enrolledAt }).from(staffMfa).where(eq(staffMfa.userId, userId))
+  if (mfa?.enrolledAt) return null
+  const code = await issueEnrollmentCode(tx, userId)
+  await writeAudit(tx, { actorUserId: null, action: 'auth.mfa.enroll.code_issued', targetType: 'user', targetId: userId, metadata: { source } })
+  return code
 }
 
 export async function provisionAdmin(db: Db, input: { phone: string; name: string; additional?: boolean }): Promise<ProvisionResult> {
@@ -33,7 +46,9 @@ export async function provisionAdmin(db: Db, input: { phone: string; name: strin
     let [user] = await tx.select().from(users).where(eq(users.phoneE164, phone))
     if (user?.status === 'blocked') throw new ProvisionError('this user is blocked; unblock them first')
     const admins = await tx.select({ userId: userRoles.userId }).from(userRoles).where(eq(userRoles.role, 'super_admin'))
-    if (user && admins.some((a) => a.userId === user!.id)) return { status: 'unchanged' as const, userId: user.id, phoneMasked }
+    if (user && admins.some((a) => a.userId === user!.id)) {
+      return { status: 'unchanged' as const, userId: user.id, phoneMasked, enrollmentCode: await enrollmentCodeFor(tx, user.id, 'cli') }
+    }
     if (admins.length && !input.additional) throw new ProvisionError('a super_admin already exists; pass --additional to add another')
 
     const created = !user
@@ -48,13 +63,20 @@ export async function provisionAdmin(db: Db, input: { phone: string; name: strin
       targetId: user!.id,
       metadata: { source: 'cli', created, additional: !!input.additional },
     })
-    return { status: created ? ('created' as const) : ('promoted' as const), userId: user!.id, phoneMasked }
+    const enrollmentCode = await enrollmentCodeFor(tx, user!.id, 'cli')
+    return { status: created ? ('created' as const) : ('promoted' as const), userId: user!.id, phoneMasked, enrollmentCode }
   })
 }
 
 const USAGE = 'usage: npm run admin:provision -w @bixyshop/api -- --phone 09121234567 --name "Name" [--additional]'
 
-/** CLI entry; returns the exit code. Prints masked phone and next steps only (there are no secrets to print). */
+/** Operator-facing lines for a one-time enrollment code (printed once, never logged or stored in clear). */
+export const enrollmentCodeLines = (code: string | null) =>
+  code
+    ? [`One-time enrollment code (valid 24 h, single use): ${code}`, '  Hand it to this person privately; they type it when they enroll their authenticator.']
+    : []
+
+/** CLI entry; returns the exit code. Prints the masked phone, the one-time enrollment code and next steps. */
 export async function main(argv: string[], io: { db?: Db; log?: (s: string) => void; error?: (s: string) => void } = {}): Promise<number> {
   const log = io.log ?? console.log
   const error = io.error ?? console.error
@@ -84,14 +106,16 @@ export async function main(argv: string[], io: { db?: Db; log?: (s: string) => v
   try {
     const r = await provisionAdmin(db, { phone: values.phone, name: values.name, additional: values.additional })
     log(
-      r.status === 'unchanged'
-        ? `${r.phoneMasked} is already a super_admin; nothing changed.`
+      (r.status === 'unchanged'
+        ? [`${r.phoneMasked} is already a super_admin; no role changed.`, ...enrollmentCodeLines(r.enrollmentCode)]
         : [
             `super_admin ${r.status === 'created' ? 'created' : 'granted'} for ${r.phoneMasked} (audit event written).`,
+            ...enrollmentCodeLines(r.enrollmentCode),
             'Next steps:',
             '  1. Sign in on the website with this mobile number (SMS one-time code).',
-            '  2. On first sign-in, enroll an authenticator app (TOTP); it is required for every admin session.',
-          ].join('\n'),
+            '  2. On first sign-in, enroll an authenticator app (TOTP) with the enrollment code; TOTP is required for every admin session.',
+          ]
+      ).join('\n'),
     )
     return 0
   } catch (e) {

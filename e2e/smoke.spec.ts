@@ -63,6 +63,7 @@ test('staff logs in, must enroll TOTP, then reaches the admin panel', async ({ p
   await expect(page).toHaveURL(/\/auth\/mfa/)
   expect((await page.request.get('/api/admin/me')).status()).toBe(403) // MFA_REQUIRED until TOTP passes
 
+  await page.getByLabel('کد فعال‌سازی').fill(process.env.E2E_ENROLLMENT_CODE!)
   await page.getByRole('button', { name: 'فعال‌سازی ورود دومرحله‌ای' }).click()
   const secret = await page.getByLabel('کلید').inputValue()
   expect(secret).toMatch(/^[A-Z2-7]{16,}$/)

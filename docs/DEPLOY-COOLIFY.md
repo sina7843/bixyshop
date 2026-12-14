@@ -73,13 +73,15 @@ Then sign in on the site with that number. With mock SMS, read the code from the
 curl -H "x-mock-inbox-pin: <SERVICE_PASSWORD_INBOXPIN>" "https://<domain>/api/dev/sms-inbox?phone=09xxxxxxxxx"
 ```
 
-On first staff sign-in the site asks you to enroll an authenticator app (TOTP); it is required for
-every admin session. A second super admin needs `--additional`.
+The command prints a one-time **enrollment code** (valid 24 h, single use). On first staff sign-in the
+site asks you to enroll an authenticator app (TOTP) and to type that code in «کد فعال‌سازی»; TOTP is
+required for every admin session. A second super admin needs `--additional`. Lost or expired code: run the
+same command again (it issues a new code while the admin has not enrolled).
 
 **Enroll TOTP right after provisioning.** While the dev inbox is on, anyone holding the inbox pin can
-read any phone's sign-in code, and until the admin has confirmed TOTP, a pre-MFA staff session is enough
-to start enrollment. So provision, sign in and confirm the authenticator in one sitting, and keep
-`SERVICE_PASSWORD_INBOXPIN` private. Wrong pins are audited (`dev_inbox.pin.failure`) and limited to 10
+read any phone's sign-in code. The enrollment code stops them from binding their own authenticator to a
+fresh admin, but still provision, sign in and confirm the authenticator in one sitting, hand the code over
+privately, and keep `SERVICE_PASSWORD_INBOXPIN` private. Wrong pins are audited (`dev_inbox.pin.failure`) and limited to 10
 per IP per hour.
 
 ## 6. Backups

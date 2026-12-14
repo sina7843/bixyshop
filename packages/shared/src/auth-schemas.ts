@@ -52,6 +52,8 @@ export const meResponse = z.object({ user: sessionUserSchema.nullable(), csrfTok
 export const profileUpdateBody = z.strictObject({ displayName: z.string().trim().min(1).max(60) })
 export const profileUpdateResponse = z.object({ user: sessionUserSchema })
 
+/** First enrollment needs the one-time code the operator got from the provisioning CLI. */
+export const mfaEnrollStartBody = z.object({ enrollmentCode: z.string().trim().max(64).optional() })
 export const mfaEnrollStartResponse = z.object({ otpauthUrl: z.string(), secretBase32: z.string() })
 export const mfaCodeBody = z.object({ code: totpCodeSchema })
 export const okResponse = z.object({ ok: z.literal(true) })

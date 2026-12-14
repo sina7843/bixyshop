@@ -18,6 +18,8 @@ const router = useRouter()
 const enrolled = computed(() => !!me.value?.mfaEnrolled)
 const setup = ref<MfaEnrollStartResponse | null>(null)
 const code = ref('')
+/** One-time code from the operator (provisioning CLI); first enrollment needs it (F-02). */
+const enrollmentCode = ref('')
 const busy = ref(false)
 const error = ref('')
 
@@ -35,7 +37,8 @@ async function run(task: () => Promise<void>) {
 }
 
 const startEnroll = () => run(async () => {
-  setup.value = await api<MfaEnrollStartResponse>('/api/auth/mfa/enroll/start', { method: 'POST' })
+  setup.value = await api<MfaEnrollStartResponse>('/api/auth/mfa/enroll/start', { method: 'POST', body: { enrollmentCode: enrollmentCode.value } })
+  enrollmentCode.value = ''
 })
 
 // After enrolling, the session may already count as verified; otherwise the next code is asked for
@@ -70,12 +73,22 @@ async function signOut() {
         <TextField label="پیوند otpauth" :value="setup.otpauthUrl" dir="ltr" read-only multiline :rows="3" />
         <OtpInput v-model:value="code" :length="6" :error="!!error" :disabled="busy" label="کد ورود دومرحله‌ای" />
       </template>
-      <p v-else class="mfa__lead">برای ورود به پنل همکاران، ورود دومرحله‌ای را با یک برنامه احراز هویت فعال کنید.</p>
+      <template v-else>
+        <p class="mfa__lead">برای ورود به پنل همکاران، ورود دومرحله‌ای را با یک برنامه احراز هویت فعال کنید.</p>
+        <TextField
+          v-model:value="enrollmentCode"
+          label="کد فعال‌سازی"
+          help="این کد را مدیر هنگام ساخت حساب به شما داده است."
+          dir="ltr"
+          required
+          :input-props="{ autocomplete: 'one-time-code', autocapitalize: 'characters', spellcheck: 'false', maxlength: 32 }"
+        />
+      </template>
 
       <Notice v-if="error" tone="err" role="alert">{{ error }}</Notice>
 
       <Button v-if="enrolled || setup" variant="primary" size="lg" block :loading="busy" @click="submit">تأیید کد</Button>
-      <Button v-else variant="primary" size="lg" block :loading="busy" @click="startEnroll">فعال‌سازی ورود دومرحله‌ای</Button>
+      <Button v-else variant="primary" size="lg" block :loading="busy" :disabled="!enrollmentCode.trim()" disabled-reason="کد فعال‌سازی را وارد کنید." @click="startEnroll">فعال‌سازی ورود دومرحله‌ای</Button>
       <Button variant="ghost" block icon="logout" @click="signOut">خروج</Button>
     </section>
   </main>

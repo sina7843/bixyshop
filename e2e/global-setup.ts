@@ -18,9 +18,10 @@ export default async function globalSetup() {
   } finally {
     await client.end()
   }
-  execFileSync(process.execPath, ['--import', 'tsx', 'src/cli/provision-admin.ts', '--phone', STAFF_PHONE, '--name', 'مدیر آزمایشی'], {
+  const out = execFileSync(process.execPath, ['--import', 'tsx', 'src/cli/provision-admin.ts', '--phone', STAFF_PHONE, '--name', 'مدیر آزمایشی'], {
     cwd: apiDir,
     env: { ...process.env, DATABASE_URL: E2E_ENV.DATABASE_URL },
-    stdio: 'inherit',
-  })
+  }).toString()
+  // The one-time TOTP enrollment code the operator hands over (F-02); workers read it from the environment.
+  process.env.E2E_ENROLLMENT_CODE = out.match(/enrollment code \(valid 24 h, single use\): (\S+)/)![1]
 }

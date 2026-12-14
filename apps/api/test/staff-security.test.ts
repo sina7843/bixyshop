@@ -6,9 +6,9 @@ import { ROLE_PERMISSIONS } from '@bixyshop/shared'
 import { createSession, loadSession } from '../src/core/sessions'
 import { csrfTokenFor } from '../src/core/csrf'
 import { SESSION_COOKIE } from '../src/core/cookies'
-import { auditEvents, sessions, staffMfa, userRoles, users } from '../src/db/schema'
+import { auditEvents, mfaEnrollmentCodes, sessions, staffMfa, userRoles, users } from '../src/db/schema'
 import { adminPhone } from '../src/modules/admin'
-import { checkCode, decryptSecret, encryptSecret, matchTotp } from '../src/modules/staff/mfa'
+import { MFA_PENDING_MS, checkCode, decryptSecret, encryptSecret, issueEnrollmentCode, matchTotp } from '../src/modules/staff/mfa'
 import { main } from '../src/cli/provision-admin'
 import { createUser, loginAs, makeApp, testDb } from './helpers'
 
@@ -71,7 +71,8 @@ describe('MFA enrollment and verification', () => {
     const { headers, user, session } = await loginAs(['support_agent'], { mfa: false })
     expect((await app.inject({ url: '/api/admin/me', headers })).json().errorCode).toBe('MFA_REQUIRED')
 
-    const start = await post('/api/auth/mfa/enroll/start', headers)
+    const enrollmentCode = await issueEnrollmentCode(testDb, user.id)
+    const start = await post('/api/auth/mfa/enroll/start', headers, { enrollmentCode })
     expect(start.statusCode).toBe(200)
     const { secretBase32, otpauthUrl } = start.json()
     expect(otpauthUrl).toMatch(/^otpauth:\/\/totp\/.*secret=/)
@@ -101,6 +102,57 @@ describe('MFA enrollment and verification', () => {
     expect((await post('/api/auth/mfa/enroll/start', next.headers)).json().errorCode).toBe('MFA_ALREADY_ENROLLED')
     expect((await post('/api/auth/mfa/enroll/confirm', next.headers, { code })).json().errorCode).toBe('MFA_ALREADY_ENROLLED')
     expect(await auditActions()).toEqual(expect.arrayContaining(['auth.mfa.enroll.start', 'auth.mfa.enroll.confirm', 'auth.mfa.verify.failure']))
+  })
+
+  it('F-02: first enrollment needs the one-time code from provisioning; it is single use and expires', async () => {
+    const { headers, user } = await loginAs(['super_admin'], { mfa: false })
+    // no code issued, missing code, wrong code → refused, nothing stored
+    for (const body of [{}, { enrollmentCode: 'WRONGWRONG12' }]) {
+      const r = await post('/api/auth/mfa/enroll/start', headers, body)
+      expect(r.statusCode).toBe(403)
+      expect(r.json().errorCode).toBe('MFA_ENROLL_CODE_INVALID')
+    }
+    const code = await issueEnrollmentCode(testDb, user.id)
+    expect(code).toMatch(/^[A-Z2-9]{12}$/)
+    expect((await post('/api/auth/mfa/enroll/start', headers, { enrollmentCode: 'X' + code.slice(1) })).statusCode).toBe(403)
+    expect(await testDb.select().from(staffMfa)).toHaveLength(0)
+    expect(JSON.stringify(await testDb.select().from(mfaEnrollmentCodes))).not.toContain(code) // stored hashed
+
+    const start = await post('/api/auth/mfa/enroll/start', headers, { enrollmentCode: code.toLowerCase() })
+    expect(start.statusCode).toBe(200)
+    const confirm = await post('/api/auth/mfa/enroll/confirm', headers, { code: await totp(start.json().secretBase32) })
+    expect(confirm.statusCode).toBe(200)
+    const [used] = await testDb.select().from(mfaEnrollmentCodes)
+    expect(used!.usedAt).not.toBeNull()
+    expect((await auditActions()).filter((a) => a === 'auth.mfa.enroll.refused')).toHaveLength(3)
+
+    // expired code
+    const late = await loginAs(['super_admin'], { mfa: false })
+    const lateCode = await issueEnrollmentCode(testDb, late.user.id, new Date(Date.now() - 25 * 3600_000))
+    expect((await post('/api/auth/mfa/enroll/start', late.headers, { enrollmentCode: lateCode })).json().errorCode).toBe('MFA_ENROLL_CODE_INVALID')
+  })
+
+  it('F-02: a pending secret under 10 minutes old cannot be replaced (MFA_ENROLL_PENDING, audited)', async () => {
+    const { headers, user } = await loginAs(['super_admin'], { mfa: false })
+    const enrollmentCode = await issueEnrollmentCode(testDb, user.id)
+    const first = await post('/api/auth/mfa/enroll/start', headers, { enrollmentCode })
+    expect(first.statusCode).toBe(200)
+    const [before] = await testDb.select().from(staffMfa)
+    const again = await post('/api/auth/mfa/enroll/start', headers, { enrollmentCode })
+    expect(again.statusCode).toBe(409)
+    expect(again.json().errorCode).toBe('MFA_ENROLL_PENDING')
+    const [after] = await testDb.select().from(staffMfa)
+    expect(after!.totpSecretEnc).toBe(before!.totpSecretEnc)
+    // concurrent starts: exactly one wins
+    await testDb.update(staffMfa).set({ startedAt: new Date(Date.now() - MFA_PENDING_MS - 1000) })
+    const both = await Promise.all([1, 2, 3].map(() => post('/api/auth/mfa/enroll/start', headers, { enrollmentCode })))
+    expect(both.map((r) => r.statusCode).sort()).toEqual([200, 409, 409])
+    expect(await auditActions()).toContain('auth.mfa.enroll.refused')
+  })
+
+  it('F-02: already-enrolled staff are unaffected (verify needs no enrollment code)', async () => {
+    const a = await enrolledStaff()
+    expect((await post('/api/auth/mfa/verify', a.headers, { code: await totp(a.secret) })).statusCode).toBe(200)
   })
 
   it('verify on a new login marks only that session; a replayed code on another session is rejected', async () => {
@@ -259,6 +311,9 @@ describe('admin provisioning CLI', () => {
     const r = await run('--phone', '۰۹۱۲۱۲۳۶۷۸۹', '--name', 'مدیر')
     expect(r.code).toBe(0)
     expect(r.out).toContain('0912***6789')
+    const printed = r.out.match(/enrollment code \(valid 24 h, single use\): ([A-Z2-9]{12})/)![1]!
+    expect(await auditActions()).toContain('auth.mfa.enroll.code_issued')
+    expect(JSON.stringify(await testDb.select().from(auditEvents))).not.toContain(printed)
     expect(r.out).not.toContain('09121236789')
     expect(r.out).not.toMatch(/password/i)
     const [u] = await testDb.select().from(users).where(eq(users.phoneE164, '+989121236789'))
