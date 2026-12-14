@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import ScreenPending from '@/components/ScreenPending.vue'
+// s4-not-found. Static copy lives here (C1): it renders in production too, where fixtures are compiled out.
 import { Button, EmptyState } from '@/ds'
 import { useScreenData } from '@/fixtures'
 import { asset } from '@/lib/assets'
@@ -13,7 +13,7 @@ useShell(() => ({ nav: null, tab: false, footer: 'none', cartCount: fx.value?.ca
 </script>
 
 <template>
-  <main v-if="fx" class="nf">
+  <main class="nf">
     <h1 class="bx-sr">صفحه پیدا نشد</h1>
     <EmptyState
       :size="isDesktop ? 'lg' : 'md'"
@@ -27,7 +27,6 @@ useShell(() => ({ nav: null, tab: false, footer: 'none', cartCount: fx.value?.ca
       <Button variant="ghost" :size="isDesktop ? 'lg' : 'md'" :block="!isDesktop" icon="search" :to="{ name: 'home' }">جست‌وجوی بازی</Button>
     </div>
   </main>
-  <ScreenPending v-else />
 </template>
 
 <style scoped>

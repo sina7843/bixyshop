@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // s5-admin-no-access (A15): shown by AdminLayout in place of a page the signed-in colleague has no permission for.
+// Static copy lives here (C1): it renders in production too, where fixtures are compiled out; fixtures only
+// supply the board's sample role.
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { Button, EmptyState } from '@/ds'
-import ScreenPending from '@/components/ScreenPending.vue'
 import { useScreenData } from '@/fixtures'
 import { asset } from '@/lib/assets'
 import { staff } from '@/lib/session'
@@ -33,7 +34,11 @@ const pageLabels: [string, string][] = [
   ['/admin', 'داشبورد'],
 ]
 const page = computed(() => pageLabels.find(([p]) => route.path === p || route.path.startsWith(p + '/'))?.[1] ?? 'این صفحه')
-const role = computed(() => staff.value?.roleShort ?? fx.value?.roleShort)
+const role = computed(() => staff.value?.roleShort ?? fx.value?.roleShort ?? null)
+const image = computed(() => fx.value?.image ?? 'States/no-access.png')
+const description = computed(
+  () => `${role.value ? `نقش شما «${role.value}» است. ` : ''}دسترسی هر نقش را مدیر فروشگاه ${isDesktop.value ? 'در «همکاران و دسترسی» ' : ''}تعیین می‌کند.`,
+)
 
 const requesting = ref(false)
 function requestAccess() {
@@ -43,15 +48,15 @@ function requestAccess() {
 </script>
 
 <template>
-  <main v-if="fx" class="adm-page">
+  <main class="adm-page">
     <h1 class="bx-sr">بدون دسترسی</h1>
     <div class="na">
       <div class="na__state">
         <EmptyState
           :size="isDesktop ? 'lg' : 'md'"
-          :image="asset(fx.image)"
+          :image="asset(image)"
           :title="`به «${page}» دسترسی ندارید`"
-          :description="`نقش شما «${role}» است. دسترسی هر نقش را مدیر فروشگاه ${isDesktop ? 'در «همکاران و دسترسی» ' : ''}تعیین می‌کند.`"
+          :description="description"
         />
       </div>
       <div class="na__actions">
@@ -61,7 +66,6 @@ function requestAccess() {
       <span v-if="isDesktop" class="na__note">درخواست شما با نام و زمان برای مدیر فرستاده می‌شود.</span>
     </div>
   </main>
-  <ScreenPending v-else />
 </template>
 
 <style scoped>
