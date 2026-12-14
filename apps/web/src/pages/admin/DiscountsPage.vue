@@ -179,7 +179,7 @@ function create() {
   font-size: 14px;
   font-weight: 800;
   flex-grow: 1;
-  text-align: right;
+  text-align: end; /* LTR phone/code block: the visual right */
 }
 .dsc__item-value {
   font-size: 13px;

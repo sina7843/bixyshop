@@ -320,7 +320,7 @@ function reject() {
   .vf-q__phone {
     font-size: 12px;
     color: var(--fg-3);
-    text-align: right;
+    text-align: end; /* LTR phone/code block: the visual right */
   }
   .vf-q__chips {
     display: flex;

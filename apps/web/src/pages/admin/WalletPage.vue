@@ -192,7 +192,9 @@ h1 { font-size: 20px; line-height: 32px; font-weight: 900; }
   .wal-table th:first-child { border-radius: 0 10px 10px 0; }
   .wal-table th:last-child { border-radius: 10px 0 0 10px; }
   .wal-table td { padding: 10px 12px; border-bottom: 1px solid var(--line); }
-  .wal-table .wal-table__amount { text-align: left; }
+  /* Visual left in both: the RTL header ends there, the LTR amount starts there. */
+  .wal-table th.wal-table__amount { text-align: end; }
+  .wal-table td.wal-table__amount { text-align: start; }
   .wal-table td.wal-table__amount { font-weight: 800; color: var(--fg); }
   .wal-table td.wal-table__amount.is-credit { color: var(--ok); }
   .wal-table__ref { font-weight: 800; }

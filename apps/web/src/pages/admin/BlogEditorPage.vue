@@ -249,7 +249,7 @@ function publish() {
 .be__serp-url {
   font-size: 12px;
   color: var(--ok);
-  text-align: left;
+  text-align: start; /* LTR URL: the visual left */
 }
 .be__serp-title {
   font-size: 15px;

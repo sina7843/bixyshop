@@ -85,7 +85,7 @@ onMounted(() => {
 .acct__head { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .acct__title { display: flex; flex-direction: column; gap: 2px; }
 .acct__title h1 { font-size: 20px; line-height: 32px; font-weight: 900; }
-.acct__title .bx-id { font-size: 13px; color: var(--fg-3); text-align: right; }
+.acct__title .bx-id { font-size: 13px; color: var(--fg-3); text-align: end; }
 /* Page <main> of every panel screen. */
 .acct-page { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 
@@ -95,7 +95,7 @@ onMounted(() => {
   .acct__who { display: flex; align-items: center; gap: 10px; padding-bottom: var(--space-3); border-bottom: 1px solid var(--line); }
   .acct__avatar { width: 44px; height: 44px; border-radius: 50%; background: var(--brand-soft); color: var(--brand-fg); display: grid; place-items: center; flex: none; }
   .acct__id { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; align-items: flex-start; }
-  .acct__id .bx-id { font-size: 14px; font-weight: 800; text-align: right; }
+  .acct__id .bx-id { font-size: 14px; font-weight: 800; text-align: end; }
   .acct__nav { display: flex; flex-direction: column; gap: var(--space-1); }
   .acct__link { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 var(--space-3); border-radius: var(--radius-md); color: var(--fg-2); font-size: 14px; font-weight: 700; text-decoration: none; }
   .acct__link.is-on { background: var(--brand-soft); color: var(--brand-fg); font-weight: 800; }
