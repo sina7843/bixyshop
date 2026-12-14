@@ -7,7 +7,7 @@ variants listed here; any other failure is a regression. The designer re-exports
 
 | Screen (variants) | Task | What changed |
 |---|---|---|
-| `s3-checkout-verify-account-cap--mobile-light` | S-11 | Fails before any change (1.02 %, max 1.00 %): its reference PNG is taller than the board. Known reference issue; no layout change, no waiver. |
+| `s3-checkout-verify-account-cap--mobile-light` | S-11 | Fails before any change (1.02 %, max 1.00 %): its reference PNG is taller than the board. Known reference issue (canvas taller than the board), DECISIONS item 14; no layout change, no waiver. The tab bar sits where it does on cart-cap. |
 | `s3-login-otp` (all 4: mobile/desktop × light/dark) | F-06 | OTP length 5 → 6 (launch-grade codes): the code row shows 6 boxes instead of 5 (fixture `codeLength: 6`). Still under the 1 % gate (mobile-light 0.95 %). |
 
 ## New UI
