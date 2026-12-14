@@ -122,3 +122,45 @@ describe('session', () => {
     expect(normalizeIranMobile('0812345678')).toBeNull()
   })
 })
+
+describe('formatToman (F-04)', () => {
+  let formatToman: typeof import('./format').formatToman
+  beforeAll(async () => {
+    ;({ formatToman } = await import('./format'))
+  })
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('groups with «٬», Persian digits, keeps the sign as U+2212', () => {
+    expect(formatToman(125000)).toBe('۱۲۵٬۰۰۰')
+    expect(formatToman('125000')).toBe('۱۲۵٬۰۰۰')
+    expect(formatToman('-5000')).toBe('−۵٬۰۰۰')
+    expect(formatToman(-5000)).toBe('−۵٬۰۰۰')
+    expect(formatToman(0)).toBe('۰')
+    expect(formatToman('-0')).toBe('۰')
+    expect(formatToman(null)).toBe('')
+  })
+
+  it('accepts Persian and Arabic digits in strings', () => {
+    expect(formatToman('۱۲۵۰۰۰')).toBe('۱۲۵٬۰۰۰')
+    expect(formatToman('١٢٥٠٠٠')).toBe('۱۲۵٬۰۰۰')
+  })
+
+  it('beyond 2^53: bigint and long strings are exact; unsafe numbers are refused', () => {
+    expect(formatToman(2n ** 53n + 1n)).toBe('۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳')
+    expect(formatToman('9007199254740993')).toBe('۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳')
+    expect(() => formatToman(2 ** 53)).toThrow(/whole toman/)
+  })
+
+  it('decimals and text throw in dev (no silent rounding or digit mangling)', () => {
+    for (const bad of ['125000.50', 1234.5, '12a', '', NaN, Infinity, '1,000']) expect(() => formatToman(bad as never)).toThrow(/whole toman/)
+  })
+
+  it('shows «—» for them in production', () => {
+    vi.stubEnv('DEV', false)
+    expect(formatToman('125000.50')).toBe('—')
+    expect(formatToman(1234.5)).toBe('—')
+    expect(formatToman(125000)).toBe('۱۲۵٬۰۰۰')
+  })
+})
