@@ -5,6 +5,7 @@ import { Breadcrumb, Button, Checkbox, Icon, IconButton, Select, StatusChip, Tab
 import { useScreenData } from '@/fixtures'
 import { asset } from '@/lib/assets'
 import { isDesktop } from '@/lib/viewport'
+import { notConnected } from '@/lib/toast'
 
 type Fx = typeof import('@/fixtures/screens/s5-admin-blog-editor').default
 const fx = useScreenData<Fx>('s5-admin-blog-editor')
@@ -21,11 +22,11 @@ const tab = ref(0) // mobile: متن / انتشار / سئو / مرتبط
 const busy = ref<'' | 'save' | 'publish'>('')
 function save() {
   // API: PUT /admin/blog/articles/:articleSlug (draft)
-  busy.value = 'save'
+  notConnected('BlogEditorPage:save')
 }
 function publish() {
   // API: POST /admin/blog/articles/:articleSlug/publish
-  busy.value = 'publish'
+  notConnected('BlogEditorPage:publish')
 }
 </script>
 
@@ -39,7 +40,7 @@ function publish() {
       </div>
       <div v-if="isDesktop" class="be__actions">
         <!-- API: GET /admin/blog/articles/:articleSlug/preview -->
-        <Button variant="ghost" size="sm" icon="eye">پیش‌نمایش</Button>
+        <Button @click="notConnected('BlogEditorPage:پیش‌نمایش')" variant="ghost" size="sm" icon="eye">پیش‌نمایش</Button>
         <Button variant="secondary" size="sm" icon="check" :loading="busy === 'save'" :disabled="busy === 'publish'" @click="save">ذخیره پیش‌نویس</Button>
         <Button variant="primary" size="sm" icon="send" :loading="busy === 'publish'" :disabled="busy === 'save'" @click="publish">انتشار</Button>
       </div>
@@ -53,12 +54,12 @@ function publish() {
         <div class="be__cover">
           <img :src="asset(form.cover)" alt="کاور مقاله" />
           <!-- API: POST /admin/media (cover upload) -->
-          <div class="be__cover-act"><Button variant="secondary" size="sm" icon="image">تغییر کاور</Button></div>
+          <div class="be__cover-act"><Button @click="notConnected('BlogEditorPage:تغییر کاور')" variant="secondary" size="sm" icon="image">تغییر کاور</Button></div>
         </div>
         <div class="be__tools" role="toolbar" aria-label="ابزار متن">
           <template v-for="t in view.tools" :key="t.label">
-            <Button v-if="isDesktop" variant="ghost" size="sm" :icon="t.icon">{{ t.label }}</Button>
-            <IconButton v-else :icon="t.icon" :label="t.label" variant="ghost" />
+            <Button @click="notConnected('BlogEditorPage:' + t.label)" v-if="isDesktop" variant="ghost" size="sm" :icon="t.icon">{{ t.label }}</Button>
+            <IconButton @click="notConnected('BlogEditorPage:' + t.label)" v-else :icon="t.icon" :label="t.label" variant="ghost" />
           </template>
         </div>
         <!-- ponytail: plain contenteditable seeded from the fixture; swap for the real rich-text editor with the blog API -->
@@ -112,7 +113,7 @@ function publish() {
       <div class="be__pair">
         <Button variant="secondary" block icon="check" :loading="busy === 'save'" :disabled="busy === 'publish'" @click="save">ذخیره پیش‌نویس</Button>
         <!-- API: GET /admin/blog/articles/:articleSlug/preview -->
-        <Button variant="ghost" block icon="eye">پیش‌نمایش</Button>
+        <Button @click="notConnected('BlogEditorPage:پیش‌نمایش')" variant="ghost" block icon="eye">پیش‌نمایش</Button>
       </div>
     </template>
   </main>

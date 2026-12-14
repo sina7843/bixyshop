@@ -5,6 +5,7 @@ import ScreenPending from '@/components/ScreenPending.vue'
 import { Button, Icon, IconButton, KeyValueList, Notice, Select, StatusChip, Tabs, TextField, VerificationChip } from '@/ds'
 import { useScreenData } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
+import { copied, notConnected } from '@/lib/toast'
 
 const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-verification').default>('s5-admin-verification')
 const v = computed(() => (fx.value ? (isDesktop.value ? fx.value.desktop : fx.value.mobile) : null))
@@ -17,17 +18,17 @@ const busy = ref<'approve' | 'revise' | 'reject' | null>(null)
 
 function approve() {
   // API: POST /admin/verifications/:id/approve (raises the level, releases the held payment, sends the SMS)
-  busy.value = 'approve'
+  notConnected('VerificationPage:approve')
 }
 function revise() {
   reasonError.value = reason.value ? '' : 'دلیل درخواست اصلاح را انتخاب کنید.'
   if (reasonError.value) return
   // API: POST /admin/verifications/:id/request-changes { reason, message }
-  busy.value = 'revise'
+  notConnected('VerificationPage:revise')
 }
 function reject() {
   // API: POST /admin/verifications/:id/reject { message }
-  busy.value = 'reject'
+  notConnected('VerificationPage:reject')
 }
 </script>
 
@@ -88,7 +89,7 @@ function reject() {
         <div class="vf-cols">
           <section class="vf-card">
             <b class="vf-card__title">اطلاعات ارسالی</b>
-            <KeyValueList :items="fx.fieldsKv" />
+            <KeyValueList @copy="copied" :items="fx.fieldsKv" />
           </section>
           <section class="vf-card">
             <b class="vf-card__title">مدارک</b>

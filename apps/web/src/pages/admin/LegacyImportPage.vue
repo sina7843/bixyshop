@@ -5,6 +5,7 @@ import ScreenPending from '@/components/ScreenPending.vue'
 import { Button, Checkbox, Icon, Notice, Pagination, ProgressSteps, Select, StatusChip, Tabs, TextField } from '@/ds'
 import { useScreenData } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
+import { notConnected } from '@/lib/toast'
 
 const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-legacy-import').default>('s5-admin-legacy-import')
 
@@ -36,13 +37,15 @@ const rows = computed(() => (fx.value ? fx.value.desktop.rows.filter((r) => tab.
 
 function runImport() {
   // API: POST /admin/customers/import/commit (confirmed level mapping, admin name goes to the audit log)
-  importing.value = true
+  notConnected('LegacyImportPage:runImport')
 }
 function downloadReport() {
   // API: GET /admin/customers/import/report (problem rows file)
+  notConnected('LegacyImportPage:downloadReport')
 }
 function pickFile() {
   // API: POST /admin/customers/import/upload (Excel or JSON file)
+  notConnected('LegacyImportPage:pickFile')
 }
 function addManual() {
   manualError.value = manual.phone.replace(/\D/g, '').length === 11 ? '' : 'شماره کامل نیست.'

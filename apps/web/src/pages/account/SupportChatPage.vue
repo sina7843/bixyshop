@@ -5,6 +5,7 @@ import { ChatBubble, ChatComposer, IconButton, StatusChip } from '@/ds'
 import { useScreenData } from '@/fixtures'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
+import { notConnected } from '@/lib/toast'
 
 const fx = useScreenData<typeof import('@/fixtures/screens/s4-account-support-chat').default>('s4-account-support-chat')
 
@@ -19,9 +20,9 @@ const sending = ref(false)
 
 function send(text: string) {
   // API: POST /account/tickets/:ticketId/messages { text }; the new bubble comes from the response.
-  sending.value = true
   // The composer clears itself on send; keep the text until the server has it.
   nextTick(() => (draft.value = text))
+  notConnected('SupportChatPage:send')
 }
 </script>
 

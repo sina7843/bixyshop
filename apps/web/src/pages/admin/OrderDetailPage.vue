@@ -21,6 +21,7 @@ import { Button, DeliveryRow, FulfillmentChip, Icon, IconButton, KeyValueList, O
 import { useScreenData } from '@/fixtures'
 import { faDigits } from '@/lib/format'
 import { isDesktop } from '@/lib/viewport'
+import { copied, notConnected } from '@/lib/toast'
 
 const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-order-detail').default>('s5-admin-order-detail')
 
@@ -30,6 +31,7 @@ const busy = ref<string | null>(null)
 function act(action: 'done' | 'followup' | 'refund' | 'assign', row: number) {
   // API: POST /admin/orders/:orderId/rows/:row/{done|followup|refund|assign} (server checks permission and state)
   busy.value = `${action}-${row}`
+  notConnected('OrderDetailPage:act')
 }
 </script>
 
@@ -47,7 +49,7 @@ function act(action: 'done' | 'followup' | 'refund' | 'assign', row: number) {
           <span class="od-date">ثبت: {{ fx.placedAt }}</span>
         </template>
         <!-- ponytail: the board shows no menu for the mobile dots button; add a sheet when its actions are specified -->
-        <IconButton v-else icon="dots" label="اقدام‌های بیشتر" variant="ghost" />
+        <IconButton @click="notConnected('OrderDetailPage:اقدام‌های بیشتر')" v-else icon="dots" label="اقدام‌های بیشتر" variant="ghost" />
       </div>
       <div v-if="isDesktop" class="od-tools">
         <Button variant="ghost" size="sm" icon="chat" :to="{ name: 'admin-tickets' }">پیام به مشتری</Button>
@@ -91,7 +93,7 @@ function act(action: 'done' | 'followup' | 'refund' | 'assign', row: number) {
             <h2 class="od-h2">مشتری</h2>
             <RouterLink class="od-profile" :to="{ name: 'admin-customers' }">{{ isDesktop ? 'پرونده مشتری' : 'پرونده' }}</RouterLink>
           </div>
-          <KeyValueList :items="fx.customer" />
+          <KeyValueList @copy="copied" :items="fx.customer" />
         </section>
 
         <OrderSummary class="od-summary" title="پرداخت" :lines="fx.lines" :total="fx.total" total-label="پرداخت‌شده" :split="fx.split" />

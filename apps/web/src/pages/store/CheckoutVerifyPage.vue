@@ -8,6 +8,7 @@ import { useScreenData } from '@/fixtures'
 import { formatToman } from '@/lib/format'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
+import { notConnected } from '@/lib/toast'
 
 const route = useRoute()
 const fx = useScreenData<typeof import('@/fixtures/screens/s3-checkout-verify-cart-cap').default>(() =>
@@ -34,7 +35,7 @@ function submit() {
   fileError.value = !fileName.value
   if (fileError.value || fx.value.fields.some((f) => errors[f.key])) return
   // API: POST /verification/submissions (level fields + document image); the server re-checks the caps and the live price.
-  sending.value = true
+  notConnected('CheckoutVerifyPage:submit')
 }
 </script>
 

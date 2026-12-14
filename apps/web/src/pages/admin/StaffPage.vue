@@ -6,6 +6,7 @@ import ScreenPending from '@/components/ScreenPending.vue'
 import { useScreenData } from '@/fixtures'
 import { faDigits } from '@/lib/format'
 import { isDesktop } from '@/lib/viewport'
+import { notConnected } from '@/lib/toast'
 
 type Fx = typeof import('@/fixtures/screens/s5-admin-staff').default
 const fx = useScreenData<Fx>('s5-admin-staff')
@@ -33,22 +34,27 @@ const mobileLocked = computed(() => mobileRole.value === fx.value?.lockedRole)
 
 function invite() {
   // API: POST /admin/staff/invitations — invite form and endpoint are not designed yet.
+  notConnected('StaffPage:invite')
 }
 function staffActions() {
   // API: staff actions menu (deactivate, re-invite) — not designed yet.
+  notConnected('StaffPage:staffActions')
 }
 function addRole() {
   // API: POST /admin/roles — new-role form is not designed yet.
+  notConnected('StaffPage:addRole')
 }
 function changeRole() {
   // API: PATCH /admin/staff/:id { role }
+  notConnected('StaffPage:changeRole')
 }
 function changePerm() {
   // API: PATCH /admin/roles/:role/permissions (desktop saves per cell)
+  notConnected('StaffPage:changePerm')
 }
 function save() {
   // API: PUT /admin/roles/:role/permissions
-  saving.value = true
+  notConnected('StaffPage:save')
 }
 </script>
 

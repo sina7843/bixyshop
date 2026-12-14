@@ -7,6 +7,7 @@ import { useScreenData } from '@/fixtures'
 import { formatToman } from '@/lib/format'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
+import { notConnected } from '@/lib/toast'
 
 const fx = useScreenData<typeof import('@/fixtures/screens/s4-account-verification').default>('s4-account-verification')
 
@@ -25,7 +26,7 @@ function onPick(e: Event) {
 function submit() {
   if (!photo.value) return fileInput.value?.click()
   // API: POST /account/verification (level-2 documents) — the result arrives by SMS; no outcome is faked here.
-  sending.value = true
+  notConnected('VerificationPage:submit')
 }
 </script>
 

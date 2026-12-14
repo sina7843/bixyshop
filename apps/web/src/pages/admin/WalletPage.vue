@@ -5,6 +5,7 @@ import ScreenPending from '@/components/ScreenPending.vue'
 import { BottomSheet, Button, FilterBar, IconButton, Pagination, SegmentedControl, StatCard, StatusChip, Tabs, TextField } from '@/ds'
 import { useScreenData } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
+import { notConnected } from '@/lib/toast'
 
 const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-wallet').default>('s5-admin-wallet')
 const stats = computed(() => (fx.value ? (isDesktop.value ? fx.value.desktop : fx.value.mobile).stats : []))
@@ -37,7 +38,7 @@ function submitAdjust() {
   reasonError.value = form.reason.trim() ? '' : 'دلیل را بنویسید.'
   if (reasonError.value) return
   // API: POST /admin/wallet/adjustments { phone, kind, amount, reason }
-  saving.value = true
+  notConnected('WalletPage:submitAdjust')
 }
 // Desktop: a card beside the table. Mobile: a bottom sheet opened by the edit button.
 const adjustWrap = computed(() =>
@@ -81,7 +82,7 @@ const adjustWrap = computed(() =>
         <div class="wal-tx__bar">
           <Tabs v-model:active="kind" :items="[...fx.kinds]" />
           <!-- API: GET /admin/wallet/transactions/export -->
-          <Button v-if="isDesktop" variant="ghost" size="sm" icon="file">خروجی فایل</Button>
+          <Button @click="notConnected('WalletPage:خروجی فایل')" v-if="isDesktop" variant="ghost" size="sm" icon="file">خروجی فایل</Button>
         </div>
         <template v-if="isDesktop">
           <FilterBar v-model:query="query" search="موبایل، شماره پیگیری یا سفارش" />

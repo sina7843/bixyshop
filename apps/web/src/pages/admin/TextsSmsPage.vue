@@ -5,6 +5,7 @@ import ScreenPending from '@/components/ScreenPending.vue'
 import { Button, StatusChip, Switch, Tabs, TextField } from '@/ds'
 import { useScreenData } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
+import { notConnected } from '@/lib/toast'
 
 const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-texts-sms').default>('s5-admin-texts-sms')
 
@@ -23,12 +24,12 @@ watchEffect(() => {
 const saving = ref(false)
 function save() {
   // API: PUT /admin/sms/templates/:event (text, event switches); the server validates variables and marks the text approved.
-  saving.value = true
+  notConnected('TextsSmsPage:save')
 }
 const testing = ref(false)
 function sendTest() {
   // API: POST /admin/sms/templates/:event/test sends the text to the signed-in admin's phone.
-  testing.value = true
+  notConnected('TextsSmsPage:sendTest')
 }
 // API: GET /admin/sms/templates/:event/preview returns the rendered preview and the length note for the edited text.
 </script>
@@ -113,7 +114,7 @@ function sendTest() {
           <span v-if="isDesktop">همکاران در تیکت با یک کلیک از این‌ها استفاده می‌کنند. متن‌ها نمونه‌اند.</span>
         </div>
         <!-- API: POST /admin/canned-texts opens the new-text form (not designed yet). -->
-        <Button :variant="isDesktop ? 'secondary' : 'ghost'" :size="isDesktop ? 'sm' : 'md'" icon="plus">متن جدید</Button>
+        <Button @click="notConnected('TextsSmsPage:متن جدید')" :variant="isDesktop ? 'secondary' : 'ghost'" :size="isDesktop ? 'sm' : 'md'" icon="plus">متن جدید</Button>
       </div>
       <div class="tx-canned__list">
         <div v-for="c in fx.canned" :key="c.title" class="tx-text">

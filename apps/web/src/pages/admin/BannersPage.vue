@@ -6,6 +6,7 @@ import ScreenPending from '@/components/ScreenPending.vue'
 import { useScreenData } from '@/fixtures'
 import { asset } from '@/lib/assets'
 import { isDesktop } from '@/lib/viewport'
+import { notConnected } from '@/lib/toast'
 
 const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-banners').default>('s5-admin-banners')
 
@@ -17,7 +18,7 @@ const editing = computed(() => fx.value?.banners.find((b) => b.selected) ?? fx.v
 const saving = ref(false)
 function save() {
   // API: PUT /admin/content/banners/:id (form fields, schedule, active flag)
-  saving.value = true
+  notConnected('BannersPage:save')
 }
 </script>
 
@@ -29,8 +30,8 @@ function save() {
         <p v-if="isDesktop" class="bn-lead">ترتیب نمایش با کشیدن عوض می‌شود. متن و دکمه را سایت روی تصویر می‌گذارد.</p>
       </div>
       <!-- API: POST /admin/content/banners (new draft banner) -->
-      <Button v-if="isDesktop" variant="secondary" size="sm" icon="plus">بنر جدید</Button>
-      <IconButton v-else icon="plus" label="بنر جدید" />
+      <Button @click="notConnected('BannersPage:بنر جدید')" v-if="isDesktop" variant="secondary" size="sm" icon="plus">بنر جدید</Button>
+      <IconButton @click="notConnected('BannersPage:بنر جدید')" v-else icon="plus" label="بنر جدید" />
     </div>
 
     <div class="bn-grid">
@@ -79,7 +80,7 @@ function save() {
           </div>
           <div class="bn-actions">
             <!-- API: GET /admin/content/banners/:id/preview -->
-            <Button variant="ghost" size="sm" icon="eye">پیش‌نمایش</Button>
+            <Button @click="notConnected('BannersPage:پیش‌نمایش')" variant="ghost" size="sm" icon="eye">پیش‌نمایش</Button>
             <Button variant="primary" size="sm" icon="check" :loading="saving" @click="save">ذخیره بنر</Button>
           </div>
         </template>

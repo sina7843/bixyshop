@@ -9,6 +9,7 @@ import { useScreenData } from '@/fixtures'
 import { asset } from '@/lib/assets'
 import { staff } from '@/lib/session'
 import { isDesktop } from '@/lib/viewport'
+import { notConnected } from '@/lib/toast'
 
 const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-no-access').default>('s5-admin-no-access')
 const route = useRoute()
@@ -43,7 +44,7 @@ const description = computed(
 const requesting = ref(false)
 function requestAccess() {
   // API: POST access request for this page to the store manager (sent with the colleague's name and time)
-  requesting.value = true
+  notConnected('NoAccessView:requestAccess')
 }
 </script>
 

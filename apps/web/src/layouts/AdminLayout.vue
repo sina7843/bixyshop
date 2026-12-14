@@ -16,6 +16,7 @@ import { adminBadges, can, canCustomer, logout, staff, type AdminPermission } fr
 import { shell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
 import NoAccessView from '@/pages/admin/NoAccessView.vue'
+import { notConnected } from '@/lib/toast'
 
 const route = useRoute()
 const router = useRouter()
@@ -180,8 +181,8 @@ const activeTab = computed(() => (typeof shell.value.tab === 'number' && shell.v
         <b>{{ staff?.panelTitle ?? 'پنل مدیریت' }}</b>
         <span v-if="staff">{{ staff.name }}، {{ staff.roleShort }}</span>
       </div>
-      <IconButton icon="search" label="جست‌وجو" variant="ghost" />
-      <IconButton icon="bell" label="اعلان‌ها" :badge="adminBadges.notifications || undefined" />
+      <IconButton @click="notConnected('AdminLayout:جست‌وجو')" icon="search" label="جست‌وجو" variant="ghost" />
+      <IconButton @click="notConnected('AdminLayout:اعلان‌ها')" icon="bell" label="اعلان‌ها" :badge="adminBadges.notifications || undefined" />
     </header>
     <SampleNotice class="adm__sample" />
     <NoAccessView v-if="denied" />

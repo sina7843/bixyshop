@@ -8,6 +8,7 @@ import { useScreenData } from '@/fixtures'
 import { asset } from '@/lib/assets'
 import { useShell } from '@/lib/shell'
 import { isDesktop, isTablet } from '@/lib/viewport'
+import { notConnected } from '@/lib/toast'
 
 const fx = useScreenData<typeof import('@/fixtures/screens/s2-game').default>('s2-game')
 
@@ -41,6 +42,7 @@ const idOk = computed(() => !!fx.value && gameId.value === fx.value.account.valu
 
 function addToCart() {
   // API: POST /cart/rows { packageId, account fields } — one row = one package for one game account.
+  notConnected('GamePage:addToCart')
 }
 </script>
 

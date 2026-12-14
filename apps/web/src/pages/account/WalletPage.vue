@@ -7,6 +7,7 @@ import { useScreenData } from '@/fixtures'
 import { formatToman } from '@/lib/format'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
+import { notConnected } from '@/lib/toast'
 
 const fx = useScreenData<typeof import('@/fixtures/screens/s4-account-wallet').default>('s4-account-wallet')
 
@@ -43,7 +44,7 @@ const tooLow = computed(() => !!fx.value && Number(digitsOf(amount.value) || 0) 
 function pay() {
   if (tooLow.value) return
   // API: POST /wallet/top-ups { amount } -> redirect to the payment gateway; the server validates the minimum.
-  paying.value = true
+  notConnected('WalletPage:pay')
 }
 
 // API: GET /wallet/transactions?kind=&page= — filter and paging are server-side; until then the loaded page is narrowed locally.

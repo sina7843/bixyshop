@@ -9,6 +9,7 @@ import { useScreenData } from '@/fixtures'
 import { asset } from '@/lib/assets'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
+import { copied, notConnected } from '@/lib/toast'
 
 const fx = useScreenData<typeof import('@/fixtures/screens/s2-colleague-queue').default>('s2-colleague-queue')
 const router = useRouter()
@@ -37,11 +38,11 @@ const chipList = computed<FilterChip[]>({
 // Rows whose claim request is in flight. The server answers mine | taken (first claim wins).
 const claiming = reactive(new Set<string>())
 function claim(id: string) {
-  claiming.add(id) // API: POST /admin/queue/{orderId}/rows/{row}/claim
+  notConnected('QueuePage:claim')
 }
 const refreshing = ref(false)
 function refresh() {
-  refreshing.value = true // API: GET /admin/queue
+  notConnected('QueuePage:refresh')
 }
 
 const orderTo = (orderId: string) => `/admin/orders/${orderId}`
@@ -67,7 +68,7 @@ const rows = computed(() => (fx.value ? visible(fx.value.desktop.rows, (r) => r.
       <b class="q-top__title">{{ fx.mobile.header.title }}</b>
       <span class="q-top__user">{{ fx.mobile.header.user }}</span>
     </div>
-    <IconButton icon="bell" label="اعلان‌ها" :badge="fx.mobile.header.notifications" />
+    <IconButton @click="notConnected('QueuePage:اعلان‌ها')" icon="bell" label="اعلان‌ها" :badge="fx.mobile.header.notifications" />
   </header>
 
   <main v-if="fx" class="adm-page q">
@@ -146,6 +147,7 @@ const rows = computed(() => (fx.value ? visible(fx.value.desktop.rows, (r) => r.
       <Notice tone="warn" :title="fx.mobile.notice.title">{{ fx.mobile.notice.text }}</Notice>
       <div class="q-cards">
         <QueueCard
+          @copy="copied"
           v-for="c in cards"
           :key="`${c.orderId}-${c.row}`"
           :order-id="c.orderId"

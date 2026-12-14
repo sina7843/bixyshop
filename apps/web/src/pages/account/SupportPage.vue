@@ -6,6 +6,7 @@ import { Accordion, Button, ChatBubble, ChatComposer, Icon, StatusChip, Tabs, Ti
 import { useScreenData } from '@/fixtures'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
+import { notConnected } from '@/lib/toast'
 
 const fx = useScreenData<typeof import('@/fixtures/screens/s4-account-support').default>('s4-account-support')
 
@@ -25,10 +26,12 @@ const draft = ref('')
 function send(text: string) {
   // API: POST /account/tickets/:ticketId/messages — nothing is sent yet, so the text stays in the field.
   nextTick(() => (draft.value = text))
+  notConnected('SupportPage:send')
 }
 
 function newTicket() {
   // API: POST /account/tickets — the new-ticket form is not designed yet (specs/open-items.md).
+  notConnected('SupportPage:newTicket')
 }
 </script>
 

@@ -12,6 +12,7 @@ import { asset } from '@/lib/assets'
 import { formatToman } from '@/lib/format'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
+import { notConnected } from '@/lib/toast'
 
 type Status = 'success' | 'failed' | 'unknown' | 'canceled'
 
@@ -56,11 +57,11 @@ useShell(() => ({
 const busy = ref(false)
 function retryPayment() {
   // API: POST /checkout/pay (re-checks prices and required verification, then redirects to the gateway)
-  busy.value = true
+  notConnected('PaymentResultPage:retryPayment')
 }
 function recheck() {
   // API: GET /payments/:id/status (same call the automatic check repeats)
-  busy.value = true
+  notConnected('PaymentResultPage:recheck')
 }
 </script>
 

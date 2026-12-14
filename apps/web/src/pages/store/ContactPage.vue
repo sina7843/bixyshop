@@ -6,6 +6,7 @@ import { useScreenData } from '@/fixtures'
 import { asset } from '@/lib/assets'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
+import { copied, notConnected } from '@/lib/toast'
 
 const fx = useScreenData<typeof import('@/fixtures/screens/s4-contact').default>('s4-contact')
 
@@ -26,11 +27,12 @@ function send() {
   tried.value = true
   if (!contact.value.trim() || !message.value.trim()) return
   // API: POST contact message { name, contact, subject, message }; the sent / failed states come with it.
-  sending.value = true
+  notConnected('ContactPage:send')
 }
 
 function startChat() {
   // API: open the guest/member online chat (provider not chosen yet).
+  notConnected('ContactPage:startChat')
 }
 </script>
 
@@ -53,7 +55,7 @@ function startChat() {
         </section>
 
         <section class="contact__card contact__info" aria-label="اطلاعات تماس">
-          <KeyValueList :items="fx.info" />
+          <KeyValueList @copy="copied" :items="fx.info" />
           <p class="contact__note">برای پیگیری یک سفارش، از «پشتیبانی» در پنل خودتان تیکت بزنید تا شماره سفارش همراهش برود.</p>
         </section>
       </div>

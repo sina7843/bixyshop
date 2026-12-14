@@ -14,3 +14,30 @@ Catalog work that the fix pack built as UI only, so BIXY-02 picks up the backend
 - `/games` (`GamesPage.vue`) shows the category tabs and the game grid from `useCatalog()`; `?category=<slug>` selects
   a tab. Slugs in the sample data: `mobile-games`, `pc-games`, `gift-cards`, `game-currency`. BIXY-02 serves the
   categories (with these slugs or a redirect) and the published games per category.
+
+## Buttons not connected yet (S-09)
+
+These buttons show the Toast «این بخش هنوز به سرور وصل نشده است.» (`notConnected(id)` in `apps/web/src/lib/toast.ts`)
+until this stage wires their API (or phase F of the fix pack opens a form for them). Ids are `Page:action`:
+
+- `ProductsPage:save`
+- `ProductsPage:addGame`
+- `ProductsPage:addPack`
+- `ProductsPage:addField`
+- `ProductsPage:editField`
+- `ProductsPage:upload`
+- `ProductsPage:پیش‌نمایش`
+- `BannersPage:save`
+- `BannersPage:بنر جدید`
+- `BannersPage:پیش‌نمایش`
+- `BlogEditorPage:save`
+- `BlogEditorPage:publish`
+- `BlogEditorPage:پیش‌نمایش`
+- `BlogEditorPage:تغییر کاور`
+- `BlogEditorPage:<toolbar button label>`
+- `TextsSmsPage:save`
+- `TextsSmsPage:sendTest`
+- `TextsSmsPage:متن جدید`
+- `ProfilePage:addId`
+- `ProfilePage:editId`
+- `ProfilePage:removeId`

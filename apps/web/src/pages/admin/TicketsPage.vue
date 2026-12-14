@@ -18,6 +18,7 @@ import {
 } from '@/ds'
 import { useScreenData } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
+import { copied, notConnected } from '@/lib/toast'
 
 const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-tickets').default>('s5-admin-tickets')
 
@@ -38,11 +39,11 @@ const orderTo = computed(() => `/admin/orders/${fx.value?.ticket.orderRef}`)
 
 function send() {
   // API: POST /admin/tickets/:id/messages (reply or internal note, by `mode`)
-  sending.value = true
+  notConnected('TicketsPage:send')
 }
 function closeTicket() {
   // API: POST /admin/tickets/:id/close
-  closing.value = true
+  notConnected('TicketsPage:closeTicket')
 }
 </script>
 
@@ -91,7 +92,7 @@ function closeTicket() {
 
       <aside class="tk-info" aria-label="اطلاعات تیکت">
         <b class="tk-info-h">مشتری</b>
-        <KeyValueList :items="fx.cust" />
+        <KeyValueList @copy="copied" :items="fx.cust" />
         <b class="tk-info-h tk-info-h2">سفارش مرتبط</b>
         <RouterLink class="tk-order" :to="orderTo">
           <b><bdi class="bx-id">#{{ fx.order.ref }}</bdi>، {{ fx.order.rows }}</b>
@@ -118,7 +119,7 @@ function closeTicket() {
           <b class="tk-subject tk-ellipsis">{{ fx.ticket.subject }}</b>
           <span class="tk-sub">{{ fx.ticket.customer }}، <RouterLink class="tk-link" :to="orderTo"><bdi class="bx-id">#{{ fx.ticket.orderRef }}</bdi></RouterLink></span>
         </div>
-        <IconButton icon="dots" label="اقدام‌های بیشتر" variant="ghost" />
+        <IconButton @click="notConnected('TicketsPage:اقدام‌های بیشتر')" icon="dots" label="اقدام‌های بیشتر" variant="ghost" />
       </div>
       <div class="tk-m-status">
         <StatusChip :tone="fx.ticket.status.tone" size="sm" :icon="false">{{ fx.ticket.status.label }}</StatusChip>

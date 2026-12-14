@@ -9,6 +9,7 @@ import { asset } from '@/lib/assets'
 import { useShell } from '@/lib/shell'
 import { theme } from '@/lib/theme'
 import { isDesktop } from '@/lib/viewport'
+import { notConnected } from '@/lib/toast'
 
 const fx = useScreenData<typeof import('@/fixtures/screens/s2-cart').default>('s2-cart')
 
@@ -31,22 +32,27 @@ const cover = (path: string) => (theme.value === 'dark' && asset(path.replace('.
 
 function editRow(_id: number) {
   // API: none here; opens the row's game page with its package and account preselected (needs the row's game slug from the cart API)
+  notConnected('CartPage:editRow')
 }
 function removeRow(_id: number) {
   // API: DELETE /cart/rows/:id, then reload the cart with the server's totals
+  notConnected('CartPage:removeRow')
 }
 function applyCoupon(_code: string) {
   // API: POST /cart/coupon { code }; the server validates and returns state, message and totals
+  notConnected('CartPage:applyCoupon')
 }
 function removeCoupon() {
   // API: DELETE /cart/coupon, then reload the cart with the server's totals
+  notConnected('CartPage:removeCoupon')
 }
 function changeMethod(_value: PaymentMethodValue) {
   // API: PUT /cart/payment-method; the server returns the wallet / gateway split
+  notConnected('CartPage:changeMethod')
 }
 function pay() {
   // API: POST /checkout (server re-prices, checks verification caps, then redirects to the gateway or /checkout/verify)
-  paying.value = true
+  notConnected('CartPage:pay')
 }
 </script>
 

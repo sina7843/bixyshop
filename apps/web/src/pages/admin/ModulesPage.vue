@@ -4,6 +4,7 @@ import { Button, Icon, KeyValueList, Notice, StatusChip, Switch } from '@/ds'
 import ScreenPending from '@/components/ScreenPending.vue'
 import { useScreenData } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
+import { copied, notConnected } from '@/lib/toast'
 
 const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-modules').default>('s5-admin-modules')
 
@@ -16,7 +17,7 @@ watchEffect(() => {
 const saving = ref(false)
 function save() {
   // API: PUT /admin/settings/modules (on/off per module); the server keeps modules without rules off
-  saving.value = true
+  notConnected('ModulesPage:save')
 }
 </script>
 
@@ -45,7 +46,7 @@ function save() {
           <StatusChip tone="neutral" size="sm" icon="x-circle">خاموش</StatusChip>
           <StatusChip tone="warn" size="sm" icon="clock">قواعد تعریف نشده</StatusChip>
         </div>
-        <KeyValueList v-if="isDesktop" :items="f.rules" />
+        <KeyValueList @copy="copied" v-if="isDesktop" :items="f.rules" />
         <span class="mod-card__note">{{ f.note }}</span>
       </section>
     </div>

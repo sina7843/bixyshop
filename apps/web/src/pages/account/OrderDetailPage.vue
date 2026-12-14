@@ -6,6 +6,7 @@ import { useScreenData } from '@/fixtures'
 import { formatToman } from '@/lib/format'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
+import { copied } from '@/lib/toast'
 
 const fx = useScreenData<typeof import('@/fixtures/screens/s3-order-detail').default>('s3-order-detail')
 
@@ -56,7 +57,7 @@ const support = { name: 'account-support' }
       <aside class="od__side">
         <section class="od__card">
           <h2>پرداخت</h2>
-          <KeyValueList :items="pay" />
+          <KeyValueList @copy="copied" :items="pay" />
         </section>
         <section v-if="isDesktop" class="od__card od__card--help">
           <h2>اصلاح یا لغو</h2>

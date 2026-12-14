@@ -6,6 +6,7 @@ import type { FilterChip } from '@/ds/FilterBar.vue'
 import ScreenPending from '@/components/ScreenPending.vue'
 import { useScreenData } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
+import { copied, notConnected } from '@/lib/toast'
 
 const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-customers').default>('s5-admin-customers')
 
@@ -39,12 +40,15 @@ function openCustomer(phone: string) {
 }
 function adjustWallet() {
   // API: POST /admin/customers/:phone/wallet-adjustments { amount, reason } — opens the adjustment form (not drawn on this board).
+  notConnected('CustomersPage:adjustWallet')
 }
 function changeLevel() {
   // API: PATCH /admin/customers/:phone/level { level, reason } — opens the level form (not drawn on this board).
+  notConnected('CustomersPage:changeLevel')
 }
 function blockAccount() {
   // API: POST /admin/customers/:phone/block { reason } — asks for a reason first (not drawn on this board).
+  notConnected('CustomersPage:blockAccount')
 }
 </script>
 
@@ -101,7 +105,7 @@ function blockAccount() {
             </div>
             <VerificationChip :status="fx.selected.ver" size="sm" />
           </div>
-          <KeyValueList :items="fx.selected.detail" />
+          <KeyValueList @copy="copied" :items="fx.selected.detail" />
           <div class="cus__cap">
             <div class="cus__cap-row"><span class="cus__cap-label">مجموع خرید حساب</span><b>{{ board.spentTotal }}</b></div>
             <div class="cus__bar cus__bar--cap"><div :style="{ width: fx.selected.pct }" /></div>
@@ -148,7 +152,7 @@ function blockAccount() {
               <div class="cus__cap-row"><span class="cus__cap-label">مجموع خرید حساب</span><b>{{ board.spentTotal }}</b></div>
               <div class="cus__bar cus__bar--cap"><div :style="{ width: fx.selected.pct }" /></div>
             </div>
-            <KeyValueList :items="fx.selected.detail" />
+            <KeyValueList @copy="copied" :items="fx.selected.detail" />
             <div class="cus__actions">
               <Button variant="secondary" size="md" icon="receipt" :to="{ name: 'admin-orders' }">سفارش‌ها</Button>
               <Button variant="secondary" size="md" icon="wallet" @click="adjustWallet">اصلاح کیف پول</Button>

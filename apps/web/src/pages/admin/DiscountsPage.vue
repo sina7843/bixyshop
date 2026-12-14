@@ -6,6 +6,7 @@ import type { FilterChip } from '@/ds/FilterBar.vue'
 import ScreenPending from '@/components/ScreenPending.vue'
 import { useScreenData } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
+import { notConnected } from '@/lib/toast'
 
 const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-discounts').default>('s5-admin-discounts')
 
@@ -46,7 +47,7 @@ function create() {
   tried.value = true
   if (codeError.value) return
   // API: POST /admin/discounts { ...form } — the server validates and stores the code.
-  saving.value = true
+  notConnected('DiscountsPage:create')
 }
 </script>
 

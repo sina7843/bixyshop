@@ -14,6 +14,7 @@ import { designSession, displayPhone, logout, me } from '@/lib/session'
 import { useShell } from '@/lib/shell'
 import { setTheme, storedThemeChoice, type ThemeChoice } from '@/lib/theme'
 import { isDesktop } from '@/lib/viewport'
+import { notConnected } from '@/lib/toast'
 
 const fx = useScreenData<typeof import('@/fixtures/screens/s4-account-profile').default>('s4-account-profile')
 /** Board sample data, only under `?fixture=design`. */
@@ -73,12 +74,15 @@ async function save() {
 }
 function addId() {
   // API: POST /account/game-ids (form not designed yet: see openQuestions)
+  notConnected('ProfilePage:addId')
 }
 function editId(_id: string) {
   // API: PATCH /account/game-ids/:id
+  notConnected('ProfilePage:editId')
 }
 function removeId(_id: string) {
   // API: DELETE /account/game-ids/:id
+  notConnected('ProfilePage:removeId')
 }
 async function signOut() {
   if (designSession) return

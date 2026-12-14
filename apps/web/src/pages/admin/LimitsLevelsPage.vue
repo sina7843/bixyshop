@@ -5,6 +5,7 @@ import ScreenPending from '@/components/ScreenPending.vue'
 import { Button, Checkbox, Icon, Notice, RadioGroup, SegmentedControl, Select, Switch, TextField, VerificationChip } from '@/ds'
 import { useScreenData } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
+import { notConnected } from '@/lib/toast'
 
 const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-limits-levels').default>('s5-admin-limits-levels')
 
@@ -38,7 +39,7 @@ const shownLevels = computed(() => {
 const saving = ref(false)
 function save() {
   // API: PUT /admin/settings/limits (both cap rules, account-cap window, level names/documents/review method, outage fallback).
-  saving.value = true
+  notConnected('LimitsLevelsPage:save')
 }
 function cancel() {
   // Drops local edits: the watcher reseeds the form from the loaded data.
@@ -92,7 +93,7 @@ function cancel() {
         <h2>سطح‌ها و مدارک</h2>
         <span v-if="isDesktop">مدارک فعلی فرض اولیه‌اند؛ مدیریت آن‌ها را نهایی می‌کند.</span>
       </div>
-      <Button :variant="isDesktop ? 'secondary' : 'ghost'" :size="isDesktop ? 'sm' : 'md'" icon="plus">افزودن سطح</Button>
+      <Button @click="notConnected('LimitsLevelsPage:افزودن سطح')" :variant="isDesktop ? 'secondary' : 'ghost'" :size="isDesktop ? 'sm' : 'md'" icon="plus">افزودن سطح</Button>
     </div>
     <SegmentedControl v-if="!isDesktop" v-model:value="form.tab" :options="[...fx.levelTabs]" label="سطح" />
 
@@ -105,7 +106,7 @@ function cancel() {
         <TextField v-model:value="form.levels[i].name" label="نام سطح" />
         <b class="ll-level__docs">مدارک لازم</b>
         <Checkbox v-for="(d, di) in lv.docs" :key="d.label" v-model:checked="form.levels[i].docs[di]" :label="d.label" :description="d.note" />
-        <Button variant="ghost" :size="isDesktop ? 'sm' : 'md'" icon="plus">افزودن مدرک یا فیلد</Button>
+        <Button @click="notConnected('LimitsLevelsPage:افزودن مدرک یا فیلد')" variant="ghost" :size="isDesktop ? 'sm' : 'md'" icon="plus">افزودن مدرک یا فیلد</Button>
         <Select v-model:value="form.levels[i].method" label="روش بررسی" :options="[...fx.methods]" help="سرویس خودکار: منتظر تأیید فنی" />
       </section>
     </div>

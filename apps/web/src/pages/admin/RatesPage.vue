@@ -5,6 +5,7 @@ import ScreenPending from '@/components/ScreenPending.vue'
 import { Button, Icon, KeyValueList, Select, StatusChip, Switch, formatToman } from '@/ds'
 import { useScreenData } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
+import { copied, notConnected } from '@/lib/toast'
 
 const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-rates').default>('s5-admin-rates')
 
@@ -24,12 +25,12 @@ watchEffect(() => {
 const saving = ref(false)
 function save() {
   // API: PUT /admin/rates (manual flags, group states, combined-margin order); the server recalculates prices.
-  saving.value = true
+  notConnected('RatesPage:save')
 }
 const refreshing = ref<number | null>(null)
 function refresh(i: number) {
   // API: POST /admin/rates/sources/:id/refresh reloads this rate from the rate service.
-  refreshing.value = i
+  notConnected('RatesPage:refresh')
 }
 // API: GET /admin/rates/preview?package=... returns the calculation rows and sale price; no money maths in the browser.
 </script>
@@ -68,7 +69,7 @@ function refresh(i: number) {
         <div class="rt-row">
           <h2 id="rt-groups-h">گروه‌های سود</h2>
           <!-- API: POST /admin/rates/groups opens the new-group form (not designed yet). -->
-          <Button variant="ghost" :size="isDesktop ? 'sm' : 'md'" icon="plus">گروه جدید</Button>
+          <Button @click="notConnected('RatesPage:گروه جدید')" variant="ghost" :size="isDesktop ? 'sm' : 'md'" icon="plus">گروه جدید</Button>
         </div>
 
         <div v-if="isDesktop" class="rt-table" tabindex="0" role="region" aria-label="جدول گروه‌های سود، با اسکرول افقی">
@@ -115,7 +116,7 @@ function refresh(i: number) {
       <section class="rt-card rt-preview" aria-labelledby="rt-preview-h">
         <h2 id="rt-preview-h">پیش‌نمایش قیمت</h2>
         <Select v-model:value="pack" label="بسته" :options="[...fx.packs]" />
-        <KeyValueList :items="[...fx.calc]" />
+        <KeyValueList @copy="copied" :items="[...fx.calc]" />
         <div class="rt-sale">
           <span>قیمت فروش</span>
           <b>{{ formatToman(fx.salePrice) }} <span>تومان</span></b>

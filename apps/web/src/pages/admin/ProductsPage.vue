@@ -6,6 +6,7 @@ import ScreenPending from '@/components/ScreenPending.vue'
 import { useScreenData } from '@/fixtures'
 import { formatToman } from '@/lib/format'
 import { isDesktop } from '@/lib/viewport'
+import { notConnected } from '@/lib/toast'
 
 const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-products').default>('s5-admin-products')
 
@@ -34,22 +35,27 @@ function pickGame(id: string) {
 }
 function save() {
   // API: PUT /admin/products/:gameId { visible, packages[].on, fields, images }
-  saving.value = true
+  notConnected('ProductsPage:save')
 }
 function addGame() {
   // API: POST /admin/products — new game or service (form not drawn on this board).
+  notConnected('ProductsPage:addGame')
 }
 function addPack() {
   // API: POST /admin/products/:gameId/packages (form not drawn on this board).
+  notConnected('ProductsPage:addPack')
 }
 function addField() {
   // API: POST /admin/products/:gameId/fields (form not drawn; field types are an open item).
+  notConnected('ProductsPage:addField')
 }
 function editField(_index: number) {
   // API: PUT /admin/products/:gameId/fields/:fieldId (form not drawn on this board).
+  notConnected('ProductsPage:editField')
 }
 function upload(_kind: 'pack' | 'cover' | 'icon', _index?: number) {
   // API: POST /admin/products/:gameId/images — opens the file picker, uploads on the server.
+  notConnected('ProductsPage:upload')
 }
 </script>
 
@@ -91,7 +97,7 @@ function upload(_kind: 'pack' | 'cover' | 'icon', _index?: number) {
           </div>
           <Switch v-model:checked="visible" label="نمایش در فروشگاه" />
           <template v-if="isDesktop">
-            <Button variant="ghost" size="sm" icon="eye">پیش‌نمایش</Button>
+            <Button @click="notConnected('ProductsPage:پیش‌نمایش')" variant="ghost" size="sm" icon="eye">پیش‌نمایش</Button>
             <Button variant="primary" size="sm" icon="check" :loading="saving" @click="save">ذخیره تغییرات</Button>
           </template>
         </section>

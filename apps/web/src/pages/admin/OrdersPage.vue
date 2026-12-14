@@ -7,6 +7,7 @@ import ScreenPending from '@/components/ScreenPending.vue'
 import { useScreenData } from '@/fixtures'
 import { faDigits, formatToman } from '@/lib/format'
 import { isDesktop } from '@/lib/viewport'
+import { notConnected } from '@/lib/toast'
 
 const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-orders').default>('s5-admin-orders')
 
@@ -44,9 +45,11 @@ function focusFilters() {
 }
 function assign() {
   // API: POST /admin/orders/assign { orderIds, staffId } — opens the colleague picker (not drawn on this board).
+  notConnected('OrdersPage:assign')
 }
 function exportFile() {
   // API: GET /admin/orders/export with the current filters.
+  notConnected('OrdersPage:exportFile')
 }
 </script>
 
