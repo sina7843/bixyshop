@@ -9,7 +9,7 @@ import SearchPanel from '@/components/SearchPanel.vue'
 import BottomSheet from '@/ds/BottomSheet.vue'
 import Button from '@/ds/Button.vue'
 import Modal from '@/ds/Modal.vue'
-import SiteFooter from '@/ds/SiteFooter.vue'
+import SiteFooter, { type SiteFooterColumn } from '@/ds/SiteFooter.vue'
 import SiteHeader, { type SiteHeaderLink } from '@/ds/SiteHeader.vue'
 import TabBar, { type TabBarItem } from '@/ds/TabBar.vue'
 import { asset } from '@/lib/assets'
@@ -30,6 +30,30 @@ const links: (SiteHeaderLink & { icon: string })[] = [
   { label: 'گیفت‌کارت', to: { path: '/games', query: { category: 'gift-cards' } }, icon: 'gift' },
   { label: 'بلاگ', to: '/blog', icon: 'article' },
   { label: 'تماس با ما', to: '/contact', icon: 'phone' },
+]
+
+// S-04: every footer link has its real destination (account links go through the login guard, which keeps `next`).
+const cat = (category: string) => ({ name: 'games', query: { category } })
+const footerColumns: SiteFooterColumn[] = [
+  {
+    title: 'فروشگاه',
+    links: [
+      { label: 'بازی‌های موبایل', to: cat('mobile-games') },
+      { label: 'بازی‌های کامپیوتر', to: cat('pc-games') },
+      { label: 'گیفت‌کارت', to: cat('gift-cards') },
+      { label: 'پیشنهاد ویژه', to: { path: '/', hash: '#offers' } },
+    ],
+  },
+  {
+    title: 'حساب',
+    links: [
+      { label: 'سفارش‌ها', to: '/account/orders' },
+      { label: 'کیف پول', to: '/account/wallet' },
+      { label: 'احراز هویت', to: '/account/verification' },
+      { label: 'پشتیبانی', to: '/account/support' },
+    ],
+  },
+  { title: 'بیکسی‌شاپ', links: [{ label: 'بلاگ', to: '/blog' }, { label: 'تماس با ما', to: '/contact' }] },
 ]
 
 // The cart store arrives with the checkout stage; until then only the design fixtures fill the count.
@@ -104,9 +128,9 @@ const showFooter = computed(() => shell.value.footer === 'both' || (shell.value.
     <NavSheet v-if="menuOpen" title="منو" :sections="menuSections" @close="menuOpen = false" @action="onMenuAction" />
     <RouterView />
     <!-- Board order: on mobile the footer follows the content and the spacer pushes the bottom bar down; on desktop the spacer pushes the footer down. -->
-    <SiteFooter v-if="showFooter && !isDesktop" :logo-src="logo" :logo-src-dark="logoDark" support-to="/account/support" />
+    <SiteFooter v-if="showFooter && !isDesktop" :logo-src="logo" :logo-src-dark="logoDark" :columns="footerColumns" support-to="/account/support" />
     <div class="store__grow" />
-    <SiteFooter v-if="showFooter && isDesktop" :logo-src="logo" :logo-src-dark="logoDark" support-to="/account/support" />
+    <SiteFooter v-if="showFooter && isDesktop" :logo-src="logo" :logo-src-dark="logoDark" :columns="footerColumns" support-to="/account/support" />
     <div v-if="!isDesktop" class="store__bottom">
       <div id="bx-bottom-slot" />
       <TabBar v-if="shell.tab !== false" :items="tabs" :active="shell.tab" />

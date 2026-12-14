@@ -52,7 +52,7 @@ const emit = defineEmits<{ select: [item: PanelSidebarItem]; logout: [] }>()
     <nav class="bx-side__nav" aria-label="منوی پنل">
       <div v-for="(sec, i) in sections" :key="i" class="bx-side__sec">
         <div v-if="sec.title" class="bx-side__sectitle">{{ sec.title }}</div>
-        <!-- A locked item gets neither `to` nor `href`: BxLink then renders the inert "#" with the click prevented. -->
+        <!-- A locked item gets neither `to` nor `href`: BxLink then renders a placeholder <a> without href. -->
         <BxLink
           v-for="(item, j) in sec.items"
           :key="j"

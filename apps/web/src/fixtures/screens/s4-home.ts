@@ -25,10 +25,10 @@ export default {
     active: 0,
   },
   categories: [
-    { image: 'Icons/icon-mobile-games.png', title: 'بازی موبایل', meta: '۲۴ بازی' },
-    { image: 'Icons/icon-pc-games.png', title: 'بازی کامپیوتر', meta: '۱۱ بازی' },
-    { image: 'Icons/icon-gift-card.png', title: 'گیفت‌کارت', meta: '۹ برند' },
-    { image: 'Icons/icon-coins.png', title: 'ارز بازی', meta: '۱۸ بازی' },
+    { slug: 'mobile-games', image: 'Icons/icon-mobile-games.png', title: 'بازی موبایل', meta: '۲۴ بازی' },
+    { slug: 'pc-games', image: 'Icons/icon-pc-games.png', title: 'بازی کامپیوتر', meta: '۱۱ بازی' },
+    { slug: 'gift-cards', image: 'Icons/icon-gift-card.png', title: 'گیفت‌کارت', meta: '۹ برند' },
+    { slug: 'game-currency', image: 'Icons/icon-coins.png', title: 'ارز بازی', meta: '۱۸ بازی' },
   ],
   games: [
     { slug: 'pubg-mobile', name: 'PUBG Mobile', meta: 'یوسی' },

@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { RouteLocationRaw } from 'vue-router'
 
-/** A main-menu entry. A plain string is the label only (inert "#" link, as in the reference). */
+/** A main-menu entry. A plain string is the label only (placeholder link without href). */
 export interface SiteHeaderLink {
   label: string
   to?: RouteLocationRaw
@@ -26,7 +26,7 @@ const props = withDefaults(
     layout?: 'mobile' | 'desktop'
     links?: (string | SiteHeaderLink)[]
     user?: string
-    /** Where the logo goes (home). Without either it is the inert "#" link of the reference. */
+    /** Where the logo goes (home). Without either it is a placeholder link without href. */
     homeTo?: RouteLocationRaw
     homeHref?: string
     /** Optional navigation targets: the cart / account controls render as links instead of buttons. */

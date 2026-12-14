@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { RouteLocationRaw } from 'vue-router'
 
-/** A footer link: a plain label (inert "#", as in the reference) or a label with a destination. */
+/** A footer link: a plain label (placeholder link without href) or a label with a destination. */
 export type SiteFooterLink = string | { label: string; to?: RouteLocationRaw; href?: string }
 export interface SiteFooterColumn {
   title: string

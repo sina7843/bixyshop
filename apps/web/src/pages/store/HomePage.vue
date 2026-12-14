@@ -39,21 +39,21 @@ const article = (articleSlug: string) => ({ name: 'article', params: { articleSl
     <section class="sec">
       <h2 class="sec__title">دسته‌ها</h2>
       <div class="cats">
-        <CategoryTile v-for="c in fx.categories" :key="c.title" :image="asset(c.image)" :title="c.title" :meta="c.meta" />
+        <CategoryTile v-for="c in fx.categories" :key="c.title" :image="asset(c.image)" :title="c.title" :meta="c.meta" :to="{ name: 'games', query: { category: c.slug } }" />
       </div>
     </section>
 
     <section class="sec">
       <div class="sec__head">
         <h2 class="sec__title">پرفروش‌ها</h2>
-        <a href="#" class="sec__more">{{ view.allGames }}</a>
+        <RouterLink :to="{ name: 'games' }" class="sec__more">{{ view.allGames }}</RouterLink>
       </div>
       <div class="games">
         <GameCard v-for="g in fx.games" :key="g.slug" :name="g.name" :meta="g.meta" :to="game(g.slug)" />
       </div>
     </section>
 
-    <section class="sec">
+    <section id="offers" class="sec">
       <h2 class="sec__title">پیشنهاد ویژه</h2>
       <div class="offers">
         <div v-for="o in view.offers" :key="o.title" class="offer">

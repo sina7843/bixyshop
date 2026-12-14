@@ -69,18 +69,18 @@ function upload(_kind: 'pack' | 'cover' | 'icon', _index?: number) {
     <div class="prd__grid">
       <section v-if="isDesktop" class="prd__games" aria-label="بازی‌ها">
         <FilterBar v-model:query="query" search="جست‌وجوی بازی" />
-        <a
+        <button
           v-for="g in games"
           :key="g.id"
-          href="#"
+          type="button"
           :class="['prd__game', g.id === selected && 'is-on']"
           :aria-current="g.id === selected ? 'true' : undefined"
-          @click.prevent="pickGame(g.id)"
+          @click="pickGame(g.id)"
         >
           <span class="prd__gicon"><Icon :name="g.icon" :size="18" /></span>
           <span class="prd__gtext"><b><span dir="auto">{{ g.name }}</span></b><small>{{ g.meta }}</small></span>
           <StatusChip :tone="g.tone" size="sm" :icon="false">{{ g.state }}</StatusChip>
-        </a>
+        </button>
       </section>
 
       <div class="prd__col">
@@ -237,7 +237,7 @@ function upload(_kind: 'pack' | 'cover' | 'icon', _index?: number) {
   .prd__h1 { font-size: 24px; line-height: 36px; }
   .prd__grid { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: var(--space-4); align-items: start; }
   .prd__games { display: flex; flex-direction: column; gap: 6px; padding: var(--space-3); background: var(--surface); border: 1px solid var(--line); border-radius: 20px; }
-  .prd__game { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 10px; border-radius: 12px; text-decoration: none; color: var(--fg); }
+  .prd__game { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 10px; border-radius: 12px; text-decoration: none; color: var(--fg); width: 100%; box-sizing: border-box; border: 0; background: none; font: inherit; text-align: start; cursor: pointer; }
   .prd__game.is-on { background: var(--brand-soft); }
   .prd__gicon { width: 34px; height: 34px; border-radius: 10px; background: var(--surface-2); color: var(--fg-2); display: grid; place-items: center; flex: none; }
   .prd__gtext { display: flex; flex-direction: column; flex-grow: 1; min-width: 0; }
