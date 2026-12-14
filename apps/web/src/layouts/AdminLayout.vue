@@ -5,6 +5,7 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import NavSheet, { type NavSheetItem } from '@/components/NavSheet.vue'
+import SampleNotice from '@/components/SampleNotice.vue'
 import { fixturesOn } from '@/fixtures'
 import IconButton from '@/ds/IconButton.vue'
 import PanelSidebar, { type PanelSidebarSection } from '@/ds/PanelSidebar.vue'
@@ -182,6 +183,7 @@ const activeTab = computed(() => (typeof shell.value.tab === 'number' && shell.v
       <IconButton icon="search" label="جست‌وجو" variant="ghost" />
       <IconButton icon="bell" label="اعلان‌ها" :badge="adminBadges.notifications || undefined" />
     </header>
+    <SampleNotice class="adm__sample" />
     <NoAccessView v-if="denied" />
     <RouterView v-else />
     <template v-if="!isDesktop">
@@ -213,6 +215,7 @@ const activeTab = computed(() => (typeof shell.value.tab === 'number' && shell.v
   .adm__side { flex: 0 0 var(--sidebar-w); display: flex; flex-direction: column; padding: var(--space-3) 0; }
   .adm__side--flush { padding: 0; }
   .adm__sidebar { flex-grow: 1; }
+  .adm__sample { order: -1; flex-basis: 100%; }
   .adm-page { flex: 999 1 560px; box-sizing: border-box; padding: var(--space-6) 28px var(--space-12); gap: var(--space-4); }
 }
 </style>

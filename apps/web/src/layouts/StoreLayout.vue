@@ -5,6 +5,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import NavSheet, { type NavSheetItem } from '@/components/NavSheet.vue'
+import SampleNotice from '@/components/SampleNotice.vue'
 import SearchPanel from '@/components/SearchPanel.vue'
 import BottomSheet from '@/ds/BottomSheet.vue'
 import Button from '@/ds/Button.vue'
@@ -126,6 +127,7 @@ const showFooter = computed(() => shell.value.footer === 'both' || (shell.value.
       </BottomSheet>
     </div>
     <NavSheet v-if="menuOpen" title="منو" :sections="menuSections" @close="menuOpen = false" @action="onMenuAction" />
+    <SampleNotice />
     <RouterView />
     <!-- Board order: on mobile the footer follows the content and the spacer pushes the bottom bar down; on desktop the spacer pushes the footer down. -->
     <SiteFooter v-if="showFooter && !isDesktop" :logo-src="logo" :logo-src-dark="logoDark" :columns="footerColumns" support-to="/account/support" />

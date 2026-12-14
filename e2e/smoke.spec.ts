@@ -114,6 +114,8 @@ test('staff logs in, must enroll TOTP, then reaches the admin panel', async ({ p
   await expect(page).toHaveURL(/\/admin\/?$/)
   await expect(page.getByRole('heading', { name: 'داشبورد' })).toBeVisible()
   expect(requests.filter((r) => r.includes(secret))).toEqual([])
+  // S-08: the dev server shows sample data, and says so once per page.
+  await expect(page.getByText('این صفحه داده‌ی نمونه نشان می‌دهد.')).toHaveCount(1)
   expect((await page.request.get('/api/admin/users')).status()).toBe(200)
 
   // S-05: the mobile «بیشتر» sheet ends with «خروج».
@@ -125,6 +127,8 @@ test('staff logs in, must enroll TOTP, then reaches the admin panel', async ({ p
   await page.setViewportSize({ width: 1280, height: 900 })
   const side = page.getByRole('complementary', { name: 'نوار کناری' })
   await expect(side.locator('bdi[dir=ltr]')).toHaveText('0912 000 0001')
+  await expect(page.getByText('این صفحه داده‌ی نمونه نشان می‌دهد.')).toBeVisible()
+  await page.screenshot({ path: 'test-results/admin-desktop-sample.png' })
   await side.getByRole('button', { name: 'خروج' }).click()
   await expect(page).toHaveURL(/\/login/)
   expect((await page.request.get('/api/admin/me')).status()).toBe(401)
