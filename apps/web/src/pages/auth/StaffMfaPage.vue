@@ -7,7 +7,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { MfaEnrollStartResponse } from '@bixyshop/shared'
 import { Button, Notice, OtpInput, TextField } from '@/ds'
-import { api, errorMessage } from '@/lib/api'
+import { api, errorMessage, setCsrfToken } from '@/lib/api'
 import { loadSession, logout, me, safeNext } from '@/lib/session'
 import { useShell } from '@/lib/shell'
 
@@ -45,7 +45,9 @@ const startEnroll = () => run(async () => {
 // (the same 30-second code cannot be used twice).
 const submit = () => run(async () => {
   if (code.value.length < 6) return
-  await api(enrolled.value ? '/api/auth/mfa/verify' : '/api/auth/mfa/enroll/confirm', { method: 'POST', body: { code: code.value } })
+  // The server rotates to a new MFA-verified session (F-16): take its CSRF token at once, then reload /me.
+  const r = await api<{ csrfToken: string }>(enrolled.value ? '/api/auth/mfa/verify' : '/api/auth/mfa/enroll/confirm', { method: 'POST', body: { code: code.value } })
+  setCsrfToken(r.csrfToken)
   code.value = ''
   setup.value = null
   const user = await loadSession(true)
