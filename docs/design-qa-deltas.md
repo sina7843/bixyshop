@@ -19,3 +19,4 @@ variants listed here; any other failure is a regression. The designer re-exports
 | Search results page `/search` | S-02 | `/search?q=pubg&fixture=design`, empty: `/search?q=zzz&fixture=design` |
 | Games directory `/games` | S-03 | `/games?fixture=design`, `/games?fixture=design&category=gift-cards` |
 | Admin mobile «بیشتر» sheet | S-05 | `/admin?fixture=design&open=more` (below 1200 px) |
+| Staff MFA enrollment with QR, key copy, 6-cell code (was a text-only stopgap) | S-07 | `/auth/mfa?fixture=design&step=setup` (code-only form: `/auth/mfa?fixture=design`) |

@@ -95,14 +95,25 @@ test('staff logs in, must enroll TOTP, then reaches the admin panel', async ({ p
   expect((await page.request.get('/api/admin/me')).status()).toBe(403) // MFA_REQUIRED until TOTP passes
 
   await page.getByLabel('کد فعال‌سازی').fill(process.env.E2E_ENROLLMENT_CODE!)
+  const requests: string[] = []
+  page.on('request', (r) => requests.push(`${r.url()} ${r.postData() ?? ''}`))
   await page.getByRole('button', { name: 'فعال‌سازی ورود دومرحله‌ای' }).click()
   const secret = await page.getByLabel('کلید').inputValue()
   expect(secret).toMatch(/^[A-Z2-7]{16,}$/)
+  // S-07: QR drawn in the page (inline SVG), key copy with a toast; the secret is never sent anywhere.
+  const qr = page.getByRole('img', { name: 'کد QR ورود دومرحله‌ای' })
+  await expect(qr.locator('svg')).toBeVisible()
+  await qr.screenshot({ path: 'test-results/mfa-qr.png' })
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.getByRole('button', { name: 'کپی کلید' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'کلید کپی شد' })).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(secret)
   await page.getByRole('group', { name: 'کد ورود دومرحله‌ای' }).locator('input').first().pressSequentially(await generate({ secret }))
   await page.getByRole('button', { name: 'تأیید کد' }).click()
 
   await expect(page).toHaveURL(/\/admin\/?$/)
   await expect(page.getByRole('heading', { name: 'داشبورد' })).toBeVisible()
+  expect(requests.filter((r) => r.includes(secret))).toEqual([])
   expect((await page.request.get('/api/admin/users')).status()).toBe(200)
 
   // S-05: the mobile «بیشتر» sheet ends with «خروج».
