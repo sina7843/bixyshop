@@ -7,7 +7,7 @@ import { clearSessionCookies, setSessionCookies } from '../../core/cookies'
 import { hmacHex, safeEqual } from '../../core/crypto'
 import { csrfTokenFor } from '../../core/csrf'
 import { AppError } from '../../core/errors'
-import { hitRateLimit, isFirstRejection, refundRateLimit } from '../../core/rate-limit'
+import { hitRateLimit, isFirstRejection, refundRateLimit, type RateLimitResult } from '../../core/rate-limit'
 import { loadSession, revokeSession, rotateSession, type SessionContext } from '../../core/sessions'
 import { otpChallenges, rateLimitCounters, smsOutbox, userRoles, users } from '../../db/schema'
 
@@ -52,14 +52,18 @@ const otpSmsText = (code: string) => `کد ورود بیکسی‌شاپ: ${code}
 export async function authRoutes(app: FastifyInstance): Promise<void> {
   const { config, db } = app
 
-  /** Rate-limit hit that also records the lockout in the audit log. */
-  async function limit(req: FastifyRequest, key: string, opts: { limit: number; windowSeconds: number }, phone: string | null, now: Date) {
-    const r = await hitRateLimit(db, key, opts, now)
-    if (r.allowed) return
+  /** Audits the first rejection of a window (one row per key per window), then throws 429 RATE_LIMITED. */
+  async function rejectLimited(req: FastifyRequest, key: string, r: RateLimitResult, phone: string | null): Promise<never> {
     if (isFirstRejection(r)) {
       await writeAudit(db, { action: 'auth.rate_limited', targetType: phone ? 'phone' : null, metadata: { ...(phone ? { phone } : {}), scope: key.split(':')[1] }, ipHash: req.ipHash })
     }
     throw new AppError('RATE_LIMITED', { retryAfter: r.retryAfter })
+  }
+
+  /** Rate-limit hit that also records the lockout in the audit log. */
+  async function limit(req: FastifyRequest, key: string, opts: { limit: number; windowSeconds: number }, phone: string | null, now: Date) {
+    const r = await hitRateLimit(db, key, opts, now)
+    if (!r.allowed) await rejectLimited(req, key, r, phone)
   }
 
   /** Seconds left on the phone's 24 h sign-in lock, or 0. The lock is a rate_limit_counters row started at lock time. */
@@ -85,27 +89,33 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     await limit(req, `otp:ip:${req.ipHash ?? 'none'}`, { limit: IP_HOURLY_LIMIT, windowSeconds: HOUR }, phone, now)
     await assertPhoneUnlocked(phone, now)
 
-    const [last] = await db
-      .select({ createdAt: otpChallenges.createdAt })
-      .from(otpChallenges)
-      .where(eq(otpChallenges.phoneE164, phone))
-      .orderBy(desc(otpChallenges.createdAt))
-      .limit(1)
-    const waitMs = last ? last.createdAt.getTime() + config.OTP_RESEND_SECONDS * 1000 - now.getTime() : 0
-    if (waitMs > 0) throw new AppError('RATE_LIMITED', { retryAfter: Math.ceil(waitMs / 1000) })
-
-    await limit(req, `otp:phoneip:${phone}:${req.ipHash ?? 'none'}`, { limit: PHONE_REQUESTER_HOURLY_LIMIT, windowSeconds: HOUR }, phone, now)
-    await limit(req, `otp:phone:${phone}`, { limit: PHONE_HOURLY_LIMIT, windowSeconds: HOUR }, phone, now)
-    // Global SMS budget: refuse new sends over it, and log one error per hour (first rejection of the window).
-    const budget = await hitRateLimit(db, 'sms:budget', { limit: config.SMS_HOURLY_BUDGET, windowSeconds: HOUR }, now)
-    if (!budget.allowed) {
-      if (isFirstRejection(budget)) req.log.error({ budget: config.SMS_HOURLY_BUDGET }, 'SMS hourly budget exhausted; refusing OTP sends')
-      throw new AppError('RATE_LIMITED', { retryAfter: budget.retryAfter })
-    }
-
     const challengeId = randomUUID()
     const code = String(randomInt(0, 10 ** config.OTP_LENGTH)).padStart(config.OTP_LENGTH, '0')
-    await db.transaction(async (tx) => {
+    // One transaction per phone at a time (F-14): resend-wait check, send caps and insert can't interleave, so
+    // parallel requests yield one challenge and retryAfter for the rest. Rejections are returned, not thrown,
+    // so the counter hits commit; audits and errors follow after the commit.
+    const outcome = await db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'otp:' + phone}))`)
+      const [last] = await tx
+        .select({ createdAt: otpChallenges.createdAt })
+        .from(otpChallenges)
+        .where(eq(otpChallenges.phoneE164, phone))
+        .orderBy(desc(otpChallenges.createdAt))
+        .limit(1)
+      const waitMs = last ? last.createdAt.getTime() + config.OTP_RESEND_SECONDS * 1000 - now.getTime() : 0
+      if (waitMs > 0) return { kind: 'wait' as const, retryAfter: Math.ceil(waitMs / 1000) }
+
+      for (const [key, opts] of [
+        [`otp:phoneip:${phone}:${req.ipHash ?? 'none'}`, { limit: PHONE_REQUESTER_HOURLY_LIMIT, windowSeconds: HOUR }],
+        [`otp:phone:${phone}`, { limit: PHONE_HOURLY_LIMIT, windowSeconds: HOUR }],
+      ] as const) {
+        const r = await hitRateLimit(tx, key, opts, now)
+        if (!r.allowed) return { kind: 'limited' as const, key, r }
+      }
+      // Global SMS budget: refuse new sends over it.
+      const budget = await hitRateLimit(tx, 'sms:budget', { limit: config.SMS_HOURLY_BUDGET, windowSeconds: HOUR }, now)
+      if (!budget.allowed) return { kind: 'budget' as const, r: budget }
+
       // Up to OTP_LIVE_CHALLENGES stay usable (each within its own expiry): older live ones beyond that expire now.
       const live = tx
         .select({ id: otpChallenges.id })
@@ -122,7 +132,15 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
         ipHash: req.ipHash,
         createdAt: now,
       })
+      return { kind: 'ok' as const }
     })
+    if (outcome.kind === 'wait') throw new AppError('RATE_LIMITED', { retryAfter: outcome.retryAfter })
+    if (outcome.kind === 'limited') await rejectLimited(req, outcome.key, outcome.r, phone)
+    if (outcome.kind === 'budget') {
+      // One error log per hour: the first rejection of the window.
+      if (isFirstRejection(outcome.r)) req.log.error({ budget: config.SMS_HOURLY_BUDGET }, 'SMS hourly budget exhausted; refusing OTP sends')
+      throw new AppError('RATE_LIMITED', { retryAfter: outcome.r.retryAfter })
+    }
     await app.sms.send({ phoneE164: phone, template: 'otp_login', body: otpSmsText(code) })
 
     return reply.status(202).send({

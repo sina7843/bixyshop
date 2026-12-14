@@ -105,6 +105,16 @@ describe('POST /api/auth/otp/request', () => {
     expect((await requestOtp(PHONE)).statusCode).toBe(202)
   })
 
+  it('F-14: 5 parallel requests for one phone → 1 challenge and 4 retryAfter answers', async () => {
+    const res = await Promise.all(Array.from({ length: 5 }, (_, i) => requestOtp(PHONE, `10.9.0.${i}`)))
+    expect(res.filter((r) => r.statusCode === 202)).toHaveLength(1)
+    const waits = res.filter((r) => r.statusCode === 429)
+    expect(waits).toHaveLength(4)
+    for (const w of waits) expect(w.json()).toMatchObject({ errorCode: 'RATE_LIMITED', retryAfter: expect.any(Number) })
+    expect(await testDb.select().from(otpChallenges)).toHaveLength(1)
+    expect(await testDb.select().from(smsOutbox)).toHaveLength(1)
+  })
+
   it('caps sends per phone per requester at 5 per hour and audits the lockout', async () => {
     const t0 = Date.parse('2026-11-23T10:00:05Z')
     setClock(t0)
