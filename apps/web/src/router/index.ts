@@ -28,6 +28,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'payment/result', name: 'payment-result', component: () => import('@/pages/store/PaymentResultPage.vue') },
       { path: 'blog', name: 'blog', component: () => import('@/pages/store/BlogPage.vue') },
       { path: 'blog/:articleSlug', name: 'article', component: () => import('@/pages/store/ArticlePage.vue') },
+      { path: 'search', name: 'search', component: () => import('@/pages/store/SearchPage.vue') },
       { path: 'contact', name: 'contact', component: () => import('@/pages/store/ContactPage.vue') },
       // Staff second step after the OTP login (not designed yet, see the page).
       { path: 'auth/mfa', name: 'staff-mfa', component: () => import('@/pages/auth/StaffMfaPage.vue') },

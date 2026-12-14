@@ -5,6 +5,10 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import NavSheet, { type NavSheetItem } from '@/components/NavSheet.vue'
+import SearchPanel from '@/components/SearchPanel.vue'
+import BottomSheet from '@/ds/BottomSheet.vue'
+import Button from '@/ds/Button.vue'
+import Modal from '@/ds/Modal.vue'
 import SiteFooter from '@/ds/SiteFooter.vue'
 import SiteHeader, { type SiteHeaderLink } from '@/ds/SiteHeader.vue'
 import TabBar, { type TabBarItem } from '@/ds/TabBar.vue'
@@ -49,6 +53,10 @@ const menuSections = computed<{ items: NavSheetItem[] }[]>(() => [
       : [{ icon: 'user', label: 'ورود یا ثبت‌نام', to: { path: '/login', query: { next: route.fullPath } }, active: route.name === 'login' }],
   },
 ])
+// S-02: header search (desktop Modal, mobile full-height BottomSheet); `?open=search` for review.
+const searchOpen = ref(fixturesOn && route.query.open === 'search')
+const searchQ = ref('')
+
 async function onMenuAction() {
   menuOpen.value = false
   await logout()
@@ -84,7 +92,15 @@ const showFooter = computed(() => shell.value.footer === 'both' || (shell.value.
       cart-to="/cart"
       :account-to="user ? '/account/orders' : '/login'"
       @menu="menuOpen = true"
+      @search="searchOpen = true"
     />
+    <div v-if="searchOpen" :class="['bx-scrim', 'store__scrim', { 'store__scrim--sheet': !isDesktop }]" @click.self="searchOpen = false">
+      <Modal v-if="isDesktop" title="جست‌وجو" :width="560" @close="searchOpen = false"><SearchPanel v-model:q="searchQ" @done="searchOpen = false" /></Modal>
+      <BottomSheet v-else title="جست‌وجو" class="store__search-sheet" @close="searchOpen = false">
+        <SearchPanel v-model:q="searchQ" @done="searchOpen = false" />
+        <template #actions><Button variant="ghost" block @click="searchOpen = false">بستن</Button></template>
+      </BottomSheet>
+    </div>
     <NavSheet v-if="menuOpen" title="منو" :sections="menuSections" @close="menuOpen = false" @action="onMenuAction" />
     <RouterView />
     <!-- Board order: on mobile the footer follows the content and the spacer pushes the bottom bar down; on desktop the spacer pushes the footer down. -->
@@ -105,4 +121,8 @@ const showFooter = computed(() => shell.value.footer === 'both' || (shell.value.
 .store__grow { flex-grow: 1; }
 .store__bottom { position: sticky; bottom: 0; z-index: 3; display: flex; flex-direction: column; }
 #bx-bottom-slot { display: contents; }
+.store__scrim { position: fixed; inset: 0; z-index: 50; align-items: flex-start; padding-top: 12vh; }
+.store__scrim--sheet { align-items: stretch; justify-content: flex-end; flex-direction: column; padding: 0; }
+.store__search-sheet { height: calc(100dvh - 24px); box-sizing: border-box; overflow-y: auto; }
+.store__search-sheet .bx-sheet__body { flex-grow: 1; }
 </style>

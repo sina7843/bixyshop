@@ -180,3 +180,19 @@ describe('customer-data gate (F-11)', () => {
     expect(session.canCustomer('view')).toBe(false)
   })
 })
+
+describe('store search (S-02)', () => {
+  const games = [
+    { slug: 'pubg-mobile', name: 'PUBG Mobile', faName: 'پابجی موبایل', meta: '', categories: [] },
+    { slug: 'clash-royale', name: 'Clash Royale', faName: 'کلش رویال', meta: '', categories: [] },
+  ]
+  it('matches Persian and Latin names, folds ي/ك, case and ZWNJ', async () => {
+    const { matchGames } = await import('./catalog')
+    expect(matchGames(games, 'پابجی').map((g) => g.slug)).toEqual(['pubg-mobile'])
+    expect(matchGames(games, 'PUBG').map((g) => g.slug)).toEqual(['pubg-mobile'])
+    expect(matchGames(games, 'پابجي').map((g) => g.slug)).toEqual(['pubg-mobile']) // Arabic yeh
+    expect(matchGames(games, 'كلش').map((g) => g.slug)).toEqual(['clash-royale']) // Arabic kaf
+    expect(matchGames(games, 'zzz')).toEqual([])
+    expect(matchGames(games, '  ')).toEqual([])
+  })
+})

@@ -15,3 +15,5 @@ variants listed here; any other failure is a regression. The designer re-exports
 | Screen or sheet | Task | Where (`?fixture=design`) |
 |---|---|---|
 | Store mobile menu sheet «منو» | S-01 | `/?fixture=design&open=menu` (mobile width) |
+| Store search (Modal desktop, full-height BottomSheet mobile) | S-02 | `/?fixture=design&open=search` |
+| Search results page `/search` | S-02 | `/search?q=pubg&fixture=design`, empty: `/search?q=zzz&fixture=design` |
