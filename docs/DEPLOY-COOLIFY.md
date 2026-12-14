@@ -96,8 +96,13 @@ Test a restore before relying on it (PRD §12).
 
 ## Notes
 
-- Client IP: nginx takes the client address from Traefik's `X-Forwarded-For` (private-network peers
-  only) and passes it to the API, so per-IP OTP limits apply per visitor, not to the proxy.
+- Client IP (F-15): nginx takes the client address from `X-Forwarded-For` only when the peer is in
+  `REAL_IP_FROM` (default `10.0.1.0/24`, Coolify's default `coolify` proxy network). Check your server's subnet with
+  `docker network inspect coolify --format '{{(index .IPAM.Config 0).Subnet}}'` and set `REAL_IP_FROM` to it if it
+  differs; otherwise every visitor shows up as the proxy and shares one set of per-IP limits.
+- Networks: the api joins only the internal networks `app` (with `web`) and `data` (with `db`, `migrate`). Not yet
+  tried on a Coolify server: if Coolify cannot route after a deploy, check that `web` is still attached to the
+  resource network.
 - HSTS: enable it in Coolify's proxy settings once the domain is final.
 - Updates: every deploy rebuilds images and runs `migrate`; migrations are forward-only SQL in
   `apps/api/drizzle/`.

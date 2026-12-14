@@ -49,6 +49,7 @@ services:
       TZ: Asia/Tehran
     volumes:
       - db-data:/var/lib/postgresql/data
+    networks: [data]
     healthcheck:
       # -h 127.0.0.1: wait for the TCP listener, not the init-time unix socket
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
@@ -67,6 +68,7 @@ services:
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:-bixy_app_local}
     depends_on:
       db: { condition: service_healthy }
+    networks: [data]
     restart: "no"
 
   api:
@@ -78,6 +80,8 @@ services:
       DATABASE_URL: postgres://bixy_app:${APP_DB_PASSWORD:-bixy_app_local}@db:5432/${POSTGRES_DB:-bixy}
     depends_on:
       migrate: { condition: service_completed_successfully }
+    # Internal networks only: web is the only other member of `app`, so nothing else can reach the api (F-15).
+    networks: [app, data]
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4100/api/health/live"]
       interval: 10s
@@ -90,10 +94,12 @@ services:
     build: { context: ., dockerfile: apps/web/Dockerfile }
     image: bixyshop-web:local
     ports:
-      # Keep this loopback-only. nginx trusts X-Forwarded-For from private ranges (for Coolify/Traefik) and the
-      # api trusts nginx, so if this port is published beyond 127.0.0.1 without a proxy in front that
-      # overwrites X-Forwarded-For, clients can spoof their IP and reset the per-IP limits (OTP, dev inbox pin).
+      # Loopback-only. nginx ignores X-Forwarded-For unless the peer is REAL_IP_FROM (default: nobody), so a
+      # forged header can't reset the per-IP limits. Behind your own proxy, set REAL_IP_FROM to its address.
       - "127.0.0.1:${WEB_PORT:-8180}:8080"
+    environment:
+      REAL_IP_FROM: ${REAL_IP_FROM:-127.0.0.1/32}
+    networks: [edge, app]
     depends_on:
       api: { condition: service_healthy }
     healthcheck:
@@ -102,6 +108,13 @@ services:
       timeout: 3s
       retries: 6
     restart: unless-stopped
+
+networks:
+  # web's published port. ponytail: `app`/`data` are internal (no egress); give the api an egress network
+  # when a live SMS/payment provider is wired.
+  edge: {}
+  app: { internal: true }
+  data: { internal: true }
 
 volumes:
   db-data:

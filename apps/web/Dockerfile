@@ -22,6 +22,8 @@ COPY apps/web/nginx.conf /tmp/nginx.conf
 RUN node -e "const fs=require('fs'),c=require('crypto');const h=fs.readFileSync('apps/web/dist/index.html','utf8');const s=[...h.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(m=>\"'sha256-\"+c.createHash('sha256').update(m[1]).digest('base64')+\"'\");const t=fs.readFileSync('/tmp/nginx.conf','utf8');if(!t.includes('__INLINE_SCRIPT_HASHES__'))process.exit(1);fs.writeFileSync('/tmp/nginx.conf',t.replaceAll('__INLINE_SCRIPT_HASHES__',s.join(' ')));console.log('CSP script hashes:',s.join(' ')||'(none)')"
 
 FROM nginxinc/nginx-unprivileged:1.28-alpine
-COPY --from=build /tmp/nginx.conf /etc/nginx/conf.d/default.conf
+# Template: the image entrypoint writes conf.d/default.conf from it, substituting only REAL_IP_FROM (F-15).
+ENV REAL_IP_FROM=127.0.0.1/32 NGINX_ENVSUBST_FILTER=^REAL_IP_FROM$
+COPY --from=build /tmp/nginx.conf /etc/nginx/templates/default.conf.template
 COPY --from=build /app/apps/web/dist /usr/share/nginx/html
 EXPOSE 8080

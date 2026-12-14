@@ -57,6 +57,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+    networks: [data]
     restart: unless-stopped
 
   # One-shot: applies pending migrations, then exits. Coolify must not treat its exit as unhealthy.
@@ -69,6 +70,7 @@ services:
       APP_DB_PASSWORD: ${SERVICE_PASSWORD_APPDB}
     depends_on:
       db: { condition: service_healthy }
+    networks: [data]
     restart: "no"
     exclude_from_hc: true
 
@@ -86,6 +88,8 @@ services:
       timeout: 3s
       retries: 6
       start_period: 15s
+    # Internal networks only: web is the only other member of `app` (F-15).
+    networks: [app, data]
     restart: unless-stopped
 
   web:
@@ -99,6 +103,9 @@ services:
     environment:
       # Coolify: attach the domain set in the UI to port 8080 of this service.
       - SERVICE_FQDN_WEB_8080
+      # The only peer whose X-Forwarded-For nginx believes: Coolify's proxy network (F-15). Check it with
+      # `docker network inspect coolify --format '{{(index .IPAM.Config 0).Subnet}}'` on the server.
+      - REAL_IP_FROM=${REAL_IP_FROM:-10.0.1.0/24}
     depends_on:
       api: { condition: service_healthy }
     healthcheck:
@@ -106,7 +113,13 @@ services:
       interval: 10s
       timeout: 3s
       retries: 6
+    networks: [default, app]
     restart: unless-stopped
+
+networks:
+  # Coolify attaches its proxy to `default` (web only). `app`/`data` are internal (no egress).
+  app: { internal: true }
+  data: { internal: true }
 
 volumes:
   bixyshop-db:

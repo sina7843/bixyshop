@@ -63,9 +63,12 @@ docker compose ps                   # migrate shows "Exited (0)"; api, db, web h
 ```
 - Open http://localhost:8180 (published on 127.0.0.1 only). nginx serves the built SPA and proxies `/api` to the api.
 - `db` has **no host port** in `compose.yaml`. Add `-f compose.dev.yml` only on your own machine.
-- `web` is published on `127.0.0.1` only. Do not publish it on other interfaces without a proxy in front that
-  overwrites `X-Forwarded-For`: nginx trusts that header from private ranges, so clients could spoof their IP
-  and reset the per-IP limits.
+- `web` is published on `127.0.0.1` only. nginx believes `X-Forwarded-For` only from `REAL_IP_FROM` (one address
+  or CIDR; default `127.0.0.1/32` = no proxy, trust nobody), so a forged header can't reset the per-IP limits.
+  Behind your own reverse proxy, set `REAL_IP_FROM` to its address.
+- Networks (F-15): `api` sits only on the internal networks `app` (shared with `web`) and `data` (with `db` and
+  `migrate`); only `web` is on `edge` with the published port. Internal networks have no egress: a live SMS or
+  payment provider will need an egress network for the api.
 - Compose reads `${...}` values from the shell or the root `.env`. It always builds `DATABASE_URL` from
   `POSTGRES_USER`/`POSTGRES_PASSWORD`/`POSTGRES_DB` (defaults `bixy`), and sets `HOST=0.0.0.0` and
   `TRUST_PROXY=true` for the api, so the dev values in `.env` for those do not apply.
