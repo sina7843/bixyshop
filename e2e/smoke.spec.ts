@@ -34,6 +34,22 @@ test('anonymous visitor browses home and a game page in Persian RTL', async ({ p
   expect((await page.request.get('/api/admin/me')).status()).toBe(401)
 })
 
+test('mobile OTP «بازگشت» keeps next, so a login from the cart returns to the cart (C5)', async ({ page }) => {
+  await page.goto(`/login?next=${encodeURIComponent('/cart')}`)
+  await page.getByLabel('شماره موبایل').fill('09121234568')
+  await page.getByRole('button', { name: 'دریافت کد تأیید' }).click()
+  await expect(page.getByRole('heading', { name: 'کد تأیید را وارد کنید' })).toBeVisible()
+  await page.getByRole('link', { name: 'بازگشت' }).click()
+  await expect(page).toHaveURL(/\/login\?next=(%2F|\/)cart$/)
+  // a second number from the phone step: the login ends on the cart
+  await page.getByLabel('شماره موبایل').fill('09121234569')
+  await page.getByRole('button', { name: 'دریافت کد تأیید' }).click()
+  await expect(page.getByRole('heading', { name: 'کد تأیید را وارد کنید' })).toBeVisible()
+  await page.getByRole('group', { name: 'کد تأیید' }).locator('input').first().pressSequentially(await inboxCode(page, '09121234569'))
+  await page.getByRole('button', { name: 'ورود', exact: true }).click()
+  await expect(page).toHaveURL(/\/cart$/)
+})
+
 test('customer logs in with the mock SMS code, edits profile, is refused admin APIs, logs out', async ({ page }) => {
   await otpLogin(page, '09121234567', '/account/profile')
   await expect(page).toHaveURL(/\/account\/profile$/)

@@ -134,7 +134,7 @@ async function verifyCode() {
 
 <template>
   <header v-if="!isDesktop" class="lg-top">
-    <IconButton icon="chevron-right" label="بازگشت" variant="ghost" :to="isOtp ? { name: 'login' } : '/'" />
+    <IconButton icon="chevron-right" label="بازگشت" variant="ghost" :to="isOtp ? { name: 'login', query: { next: route.query.next } } : '/'" />
     <img class="lg-top__logo" :src="logo" alt="بیکسی‌شاپ" />
     <div class="lg-top__gap"></div>
   </header>
