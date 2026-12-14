@@ -4,7 +4,7 @@
 // shown and the buttons only show their loading state, exactly as the board.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { normalizeIranMobile, type OtpRequestResponse, type OtpVerifyResponse } from '@bixyshop/shared'
+import { ERROR_MESSAGES_FA, normalizeIranMobile, type OtpRequestResponse, type OtpVerifyResponse } from '@bixyshop/shared'
 import { Button, Icon, IconButton, Notice, OtpInput, TextField } from '@/ds'
 import { useScreenData } from '@/fixtures'
 import { ApiError, api, errorMessage } from '@/lib/api'
@@ -36,6 +36,8 @@ const phone = ref('')
 const code = ref('')
 const loading = ref(false)
 const error = ref('')
+/** The phone example of the INVALID_PHONE copy: Latin digits, shown in <bdi dir="ltr"> (F-12). */
+const PHONE_EXAMPLE = '09121234567'
 const challenge = ref<(OtpRequestResponse & { phone: string }) | null>(null)
 watch(
   sample,
@@ -85,7 +87,7 @@ watch(
 async function requestCode() {
   error.value = ''
   if (!phoneE164.value) {
-    if (!designSession) error.value = 'شماره موبایل ایرانی معتبر وارد کنید، مثل ۰۹۱۲۱۲۳۴۵۶۷.'
+    if (!designSession) error.value = ERROR_MESSAGES_FA.INVALID_PHONE
     return
   }
   loading.value = true
@@ -170,7 +172,9 @@ async function verifyCode() {
       :success="phoneValid"
       :error="error || undefined"
       :input-props="{ type: 'tel', inputmode: 'numeric', autocomplete: 'tel', name: 'phone' }"
-    />
+    >
+      <template #error><template v-for="(part, i) in error.split(PHONE_EXAMPLE)" :key="i"><bdi v-if="i" dir="ltr">{{ PHONE_EXAMPLE }}</bdi>{{ part }}</template></template>
+    </TextField>
 
     <Notice v-if="sample?.hasCart" tone="info">سبد شما ({{ faDigits(sample.cartRows) }} ردیف) حفظ می‌شود.</Notice>
     <div class="lg__grow"></div>
@@ -216,9 +220,11 @@ async function verifyCode() {
             label="شماره موبایل"
             dir="ltr"
             :success="phoneValid"
-      :error="error || undefined"
+            :error="error || undefined"
             :input-props="{ type: 'tel', inputmode: 'numeric', autocomplete: 'tel', name: 'phone' }"
-          />
+          >
+            <template #error><template v-for="(part, i) in error.split(PHONE_EXAMPLE)" :key="i"><bdi v-if="i" dir="ltr">{{ PHONE_EXAMPLE }}</bdi>{{ part }}</template></template>
+          </TextField>
           <Button variant="primary" size="lg" block icon-end="arrow-left" :loading="loading" @click="requestCode">دریافت کد تأیید</Button>
           <p class="lgd__legal">
             ورود فقط با شماره موبایل و کد یک‌بارمصرف است. با ورود، <RouterLink class="lg__link" to="/legal/terms">قوانین بیکسی‌شاپ</RouterLink> را می‌پذیرید.

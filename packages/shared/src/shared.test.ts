@@ -106,6 +106,13 @@ describe('error messages', () => {
   })
 })
 
+describe('F-12 phone example', () => {
+  it('INVALID_PHONE shows the example in Latin digits', () => {
+    expect(ERROR_MESSAGES_FA.INVALID_PHONE).toContain('مثل 09121234567')
+    expect(ERROR_MESSAGES_FA.INVALID_PHONE).not.toMatch(/[۰-۹]/)
+  })
+})
+
 describe('F-13 display names', () => {
   const parse = (displayName: string) => profileUpdateBody.safeParse({ displayName })
   it('accepts a name with ZWNJ and normalises to NFC', () => {

@@ -24,7 +24,8 @@ export type ErrorCode = (typeof ERROR_CODES)[number]
 /** Persian messages in the design-system wording: direct, no «لطفاً», no «!». */
 export const ERROR_MESSAGES_FA: Record<ErrorCode, string> = {
   VALIDATION_FAILED: 'اطلاعات واردشده را بررسی کنید.',
-  INVALID_PHONE: 'شماره موبایل ایرانی معتبر وارد کنید، مثل ۰۹۱۲۱۲۳۴۵۶۷.',
+  // Phones are written in Latin digits (F-12); the web wraps the number in <bdi dir="ltr">.
+  INVALID_PHONE: 'شماره موبایل ایرانی معتبر وارد کنید، مثل 09121234567.',
   INVALID_DISPLAY_NAME: 'نام فقط می‌تواند حروف، فاصله و نیم‌فاصله داشته باشد.',
   RATE_LIMITED: 'تعداد درخواست‌ها زیاد است. کمی بعد دوباره امتحان کنید.',
   OTP_INVALID: 'کد واردشده درست نیست.',

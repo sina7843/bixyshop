@@ -73,7 +73,8 @@ function onInput(e: Event) {
     </div>
     <div v-if="error || success || help || lockedReason" :id="fieldId + '-h'" :class="['bx-field__help', { 'is-error': error, 'is-success': success }]">
       <Icon v-if="error" name="alert" :size="14" />
-      <span>{{ error || (typeof success === 'string' ? success : null) || lockedReason || help }}</span>
+      <!-- #error: rich error text (e.g. a phone number in <bdi dir="ltr">); falls back to the `error` string. -->
+      <span><slot v-if="error && $slots.error" name="error" /><template v-else>{{ error || (typeof success === 'string' ? success : null) || lockedReason || help }}</template></span>
     </div>
   </div>
 </template>
