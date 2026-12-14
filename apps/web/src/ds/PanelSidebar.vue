@@ -31,6 +31,8 @@ withDefaults(
     title?: string
     user?: string
     role?: string
+    /** Signed-in staff phone (Latin digits, shown LTR under the role). */
+    phone?: string
     sections?: PanelSidebarSection[]
   }>(),
   { title: 'پنل مدیریت', sections: () => [] },
@@ -72,7 +74,7 @@ const emit = defineEmits<{ select: [item: PanelSidebarItem]; logout: [] }>()
     </nav>
     <div v-if="user" class="bx-side__user">
       <span class="bx-avatar">{{ user.slice(0, 1) }}</span>
-      <span><b>{{ user }}</b><small>{{ role }}</small></span>
+      <span><b>{{ user }}</b><small>{{ role }}</small><small v-if="phone"><bdi dir="ltr">{{ phone }}</bdi></small></span>
       <IconButton icon="logout" label="خروج" variant="ghost" size="sm" @click="emit('logout')" />
     </div>
   </aside>

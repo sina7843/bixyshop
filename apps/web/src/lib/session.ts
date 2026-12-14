@@ -22,6 +22,8 @@ export interface StaffSession {
   roleShort: string
   panelTitle: string
   permissions: AdminPermission[]
+  /** Real sessions only (Latin digits); the design boards draw no phone. */
+  phone?: string
 }
 
 // __DESIGN_TOOLS__ first, so a production build folds this to false and drops the sample data.
@@ -62,6 +64,7 @@ export const staff = computed<StaffSession | null>(() => {
     role: isManager ? short : `همکار ${short}`,
     roleShort: short,
     panelTitle: u.permissions.includes('settings') ? 'پنل مدیریت' : 'پنل همکاران',
+    phone: displayPhone(u.phone),
     permissions: u.permissions.filter((p): p is AdminPermission => adminPermissions.has(p)),
   }
 })

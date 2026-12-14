@@ -167,8 +167,10 @@ const activeTab = computed(() => (typeof shell.value.tab === 'number' && shell.v
         :title="shell.panel?.title ?? staff?.panelTitle"
         :user="shell.panel?.user ?? staff?.name"
         :role="shell.panel?.role ?? staff?.role"
+        :phone="shell.panel ? undefined : staff?.phone"
         :sections="shell.panel?.sections ?? sections"
         class="adm__sidebar"
+        @logout="signOut"
       />
     </div>
     <header v-else-if="shell.header || denied" class="adm__top">

@@ -104,6 +104,21 @@ test('staff logs in, must enroll TOTP, then reaches the admin panel', async ({ p
   await expect(page).toHaveURL(/\/admin\/?$/)
   await expect(page.getByRole('heading', { name: 'داشبورد' })).toBeVisible()
   expect((await page.request.get('/api/admin/users')).status()).toBe(200)
+
+  // S-05: the mobile «بیشتر» sheet ends with «خروج».
+  await page.getByRole('button', { name: 'بیشتر' }).click()
+  await expect(page.getByRole('dialog', { name: 'بیشتر' }).getByRole('button', { name: 'خروج' })).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  // S-06: desktop sidebar user block (name, phone in Latin digits) and «خروج» → POST /api/auth/logout → /login.
+  await page.setViewportSize({ width: 1280, height: 900 })
+  const side = page.getByRole('complementary', { name: 'نوار کناری' })
+  await expect(side.locator('bdi[dir=ltr]')).toHaveText('0912 000 0001')
+  await side.getByRole('button', { name: 'خروج' }).click()
+  await expect(page).toHaveURL(/\/login/)
+  expect((await page.request.get('/api/admin/me')).status()).toBe(401)
+  await page.goto('/admin')
+  await expect(page).toHaveURL(/\/login\?next=/)
 })
 
 for (const path of ['/', '/login']) {
