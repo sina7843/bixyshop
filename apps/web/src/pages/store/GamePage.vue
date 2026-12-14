@@ -6,6 +6,7 @@ import { Accordion, Breadcrumb, BuyBar, Notice, PackagePicker, ProgressSteps, Se
 import type { Tone } from '@/ds/StatusChip.vue'
 import { useScreenData } from '@/fixtures'
 import { asset } from '@/lib/assets'
+import { faDigits } from '@/lib/format'
 import { useShell } from '@/lib/shell'
 import { isDesktop, isTablet } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
@@ -36,6 +37,9 @@ watch(
 )
 
 const pkg = computed(() => fx.value?.packages.find((p) => p.id === selected.value))
+// C4: the service choice appears only with 2+ services; the later steps renumber without it.
+const multiService = computed(() => (fx.value?.services.length ?? 0) >= 2)
+const step = (n: number) => faDigits(multiService.value ? n : n - 1)
 // ponytail: the field types/validation are still open (awaiting technical confirmation), so only the
 // board's validated sample value shows the success state; real validation comes with the game's field schema.
 const idOk = computed(() => !!fx.value && gameId.value === fx.value.account.value)
@@ -64,14 +68,14 @@ function addToCart() {
           </div>
         </div>
 
-        <div class="gp-step gp-step--service">
-          <h2 id="gp-service" class="gp-h2">۱. نوع خدمت</h2>
+        <div v-if="multiService" class="gp-step gp-step--service">
+          <h2 id="gp-service" class="gp-h2">{{ step(1) }}. نوع خدمت</h2>
           <SegmentedControl v-model:value="service" :options="fx.services" label="نوع خدمت" />
         </div>
 
         <div class="gp-step">
           <div class="gp-step__head">
-            <h2 class="gp-h2">۲. بسته را انتخاب کنید</h2>
+            <h2 class="gp-h2">{{ step(2) }}. بسته را انتخاب کنید</h2>
             <StatusChip tone="neutral" :icon="false" size="sm">{{ fx.priceNote }}</StatusChip>
           </div>
           <PackagePicker v-model:selected="selected" :unit="fx.unit" :packages="fx.packages" />
@@ -79,7 +83,7 @@ function addToCart() {
 
         <div class="gp-account">
           <div class="gp-step__head gp-step__head--wrap">
-            <h2 class="gp-h2">۳. اطلاعات اکانت برای بسته <bdi class="bx-id">{{ pkg?.amount }}</bdi> {{ fx.unit }}</h2>
+            <h2 class="gp-h2">{{ step(3) }}. اطلاعات اکانت<template v-if="pkg"> برای بسته <bdi class="bx-id">{{ pkg.amount }}</bdi> {{ fx.unit }}</template></h2>
             <StatusChip tone="neutral" icon="clock" size="sm">{{ bp.fieldsChip }}</StatusChip>
           </div>
           <div class="gp-account__grid">
@@ -122,14 +126,14 @@ function addToCart() {
         </div>
       </section>
 
-      <section class="gp-step">
-        <h2 class="gp-h2">۱. نوع خدمت</h2>
+      <section v-if="multiService" class="gp-step">
+        <h2 class="gp-h2">{{ step(1) }}. نوع خدمت</h2>
         <SegmentedControl v-model:value="service" :options="fx.services" label="نوع خدمت" />
       </section>
 
       <section class="gp-step">
         <div class="gp-step__head">
-          <h2 class="gp-h2">۲. بسته را انتخاب کنید</h2>
+          <h2 class="gp-h2">{{ step(2) }}. بسته را انتخاب کنید</h2>
           <StatusChip tone="neutral" :icon="false" size="sm">{{ fx.priceNote }}</StatusChip>
         </div>
         <PackagePicker v-model:selected="selected" :unit="fx.unit" :packages="fx.packages" />
@@ -137,8 +141,8 @@ function addToCart() {
 
       <section class="gp-account">
         <div class="gp-step__head">
-          <h2 class="gp-h2">۳. اطلاعات اکانت</h2>
-          <span class="gp-for">برای بسته <bdi>{{ pkg?.amount }}</bdi> {{ fx.unit }}</span>
+          <h2 class="gp-h2">{{ step(3) }}. اطلاعات اکانت</h2>
+          <span v-if="pkg" class="gp-for">برای بسته <bdi>{{ pkg.amount }}</bdi> {{ fx.unit }}</span>
         </div>
         <TextField v-model:value="gameId" :label="fx.account.label" dir="ltr" required :success="idOk && fx.account.success" :input-props="{ inputmode: 'numeric', autocomplete: 'off' }" />
         <StatusChip tone="neutral" icon="clock" size="sm">{{ bp.fieldsChip }}</StatusChip>
