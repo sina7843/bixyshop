@@ -24,7 +24,7 @@ export interface SwitchProps { label: ReactNode; /** accessible name when label 
 export interface SegmentedControlProps { options: (string | { value: string; label: ReactNode })[]; value?: string; label?: string; size?: 'sm' | 'md' }
 export interface CouponFieldProps { value?: string; state?: 'idle' | 'applied' | 'error'; message?: string }
 
-export interface StatusChipProps { tone?: Tone; icon?: string | false; size?: 'sm' | 'md'; children: ReactNode }
+export interface StatusChipProps { tone?: Tone; /** always shown (DS-03); each status has a default icon */ icon?: string; size?: 'sm' | 'md'; children: ReactNode }
 export interface PaymentChipProps { status?: 'confirmed' | 'pending' | 'unknown' | 'failed' | 'refunded'; size?: 'sm' | 'md' }
 export interface FulfillmentChipProps { status?: 'queue' | 'progress' | 'followup' | 'done' | 'partial' | 'canceled'; size?: 'sm' | 'md' }
 export interface VerificationChipProps { status?: 'none' | 'unverified' | 'l1' | 'l2' | 'pending' | 'fix'; size?: 'sm' | 'md' }
@@ -48,13 +48,13 @@ export interface CategoryTileProps { image?: string; title: ReactNode; meta?: Re
 export interface GameCardProps { name: string; cover?: string; meta?: ReactNode; badge?: ReactNode; layout?: 'tile' | 'row' }
 export interface PriceTagProps { amount: number; old?: number; size?: Size; unit?: string; tone?: 'brand' }
 export interface Package { id: string; amount: string; unit?: string; price: number; old?: number; discount?: ReactNode; note?: ReactNode; disabled?: boolean; disabledLabel?: string }
-export interface PackagePickerProps { packages: Package[]; selected?: string; layout?: 'tiles' | 'list'; unit?: string; label?: string }
-export interface BuyBarProps { label?: ReactNode; amount: number; action?: ReactNode; icon?: string; note?: ReactNode; disabled?: boolean; loading?: boolean; sticky?: boolean }
+export interface PackagePickerProps { packages: Package[]; selected?: string; /** game page: always 'list' (client voice 2026-10-17) */ layout?: 'tiles' | 'list'; unit?: string; label?: string }
+export interface BuyBarProps { label?: ReactNode; amount: number; action?: ReactNode; icon?: string; note?: ReactNode; disabled?: boolean; /** visible text under the action (DS-04) */ disabledReason?: string; loading?: boolean; sticky?: boolean }
 export interface CartRowProps { game: string; pkg: ReactNode; cover?: string; fields?: { label: string; value: ReactNode; ltr?: boolean }[]; price: number; oldPrice?: number; priceChanged?: boolean; error?: ReactNode; editable?: boolean }
 export interface OrderSummaryProps { title?: ReactNode; lines: { label: ReactNode; value?: number | ReactNode; sign?: string; tone?: 'ok' | 'warn' }[]; total: number; totalLabel?: ReactNode; split?: { wallet: number; gateway: number }; footer?: ReactNode }
 export interface PaymentMethodProps { value?: 'gateway' | 'wallet' | 'mixed'; walletBalance?: number; total?: number }
 
-export interface OrderCardProps { id: string; date: ReactNode; total: number; payment?: PaymentChipProps['status']; done?: number; rows?: number; items?: ReactNode[] }
+export interface OrderCardProps { id: string; date: ReactNode; total: number; payment?: PaymentChipProps['status']; done?: number; rows?: number; items?: ReactNode[]; /** wins over done/rows (DS-06) */ status?: 'unpaid' | 'failed' | 'refunded' | 'canceled' }
 export interface DeliveryRowProps { index: number; of?: number; pkg: ReactNode; game: string; account: { label: string; value: ReactNode; ltr?: boolean }[]; payment?: PaymentChipProps['status']; fulfillment?: FulfillmentChipProps['status']; updated?: ReactNode; note?: ReactNode }
 export interface QueueCardProps { orderId: string; row: number; of?: number; game: string; service?: string; pkg: ReactNode; account: string; payment?: PaymentChipProps['status']; verification?: VerificationChipProps['status']; fulfillment?: FulfillmentChipProps['status']; owner?: string; ago?: ReactNode; state?: 'free' | 'claiming' | 'mine' | 'taken' | 'done' }
 export interface DataTableProps { columns: { key: string; label: ReactNode; width?: number | string; align?: 'right' | 'left' | 'center'; ltr?: boolean }[]; rows: Record<string, ReactNode>[]; dense?: boolean; selectable?: boolean }
@@ -67,10 +67,11 @@ export interface LevelCardProps { current?: ReactNode; required?: ReactNode; rea
 
 export interface ChatBubbleProps { /** same as from; use sender on a Design canvas, where the from attribute is not passed through */ sender?: 'me' | 'agent' | 'system'; from?: 'me' | 'agent' | 'system'; children: ReactNode; time?: ReactNode; name?: ReactNode }
 export interface ChatComposerProps { placeholder?: string; note?: ReactNode }
-export interface TicketItemProps { subject: ReactNode; orderRef?: string; status?: 'open' | 'answered' | 'waiting' | 'closed'; updated?: ReactNode; unread?: boolean }
+export interface TicketItemProps { subject: ReactNode; orderRef?: string; /** «ردیف 2», Latin digits (D20) */ rowRef?: string; status?: 'open' | 'answered' | 'waiting' | 'closed'; updated?: ReactNode; unread?: boolean }
 
 export interface ModalProps { title: string; children?: ReactNode; actions?: ReactNode; icon?: string; tone?: 'warn' | 'err'; onClose?: () => void; width?: number }
 export interface BottomSheetProps { title: string; children?: ReactNode; actions?: ReactNode }
+export interface ConfirmDialogProps { title: string; /** body text */ children?: ReactNode; confirmLabel: string; danger?: boolean; /** shows a reason field (Select when reasonOptions is set, else TextField); confirm stays disabled until it is filled */ requireReason?: boolean; reasonOptions?: string[]; onConfirm?: (reason?: string) => void; onCancel?: () => void }
 
 export interface ArticleCardProps { title: ReactNode; /** use an Articles asset: *-square for row, *-wide for card */ image?: string; imagePosition?: string; excerpt?: ReactNode; date?: ReactNode; readTime?: ReactNode; layout?: 'card' | 'row' }
 export interface AccordionProps { items: { q: ReactNode; a: ReactNode }[]; open?: number }

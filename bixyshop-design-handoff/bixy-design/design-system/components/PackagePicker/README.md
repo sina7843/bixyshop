@@ -1,12 +1,13 @@
 # PackagePicker
 
-انتخاب بسته در صفحه بازی (P02): **فهرست جمع‌وجور**، نه منوی کشویی و نه کارت‌های بزرگ. با انتخاب بسته، فقط فرم اطلاعات همان بسته زیر فهرست باز می‌شود.
+Package selection on the game page (P02): a **compact list**, not a dropdown and not cards. Picking a package opens only that package's form, under the list.
 
-- **چیدمان:** `tiles` (۳ ستون) تا ۹ بسته است و `list` برای بیش از ۹ بسته یا بسته‌هایی با توضیح.
-- **حالت‌ها:**
-  - انتخاب‌شده: یاسی با تیک.
-  - تخفیف‌دار: برچسب صورتی کنار نام بسته و قیمت قبلی خط‌خورده.
-  - برچسب‌ها: تخفیف (صورتی) و توضیح مثل «ورود به اکانت» (آبی) هر دو زیر یا کنار نام می‌آیند، نه کنار قیمت.
-  - ناموجود یا قیمت نامعتبر: `disabled` با `disabledLabel`، و قابل انتخاب نیست.
-- **توضیح بسته (`note`):** کوتاه و حداکثر دو کلمه، مثل «ورود به اکانت». در حالت فهرستی به‌صورت برچسب کوچک کنار نام می‌آید تا ارتفاع ردیف‌ها یکسان بماند.
-- **مقدار بسته:** با ارقام لاتین در `bdi` است، چون همان مقدار داخل بازی است. قیمت فارسی است.
+- **Layout:** always `list` on the game page, on mobile and desktop. In the voice brief of 2026-10-17 the client asked for packages that don't look like cards. `tiles` stays only in the component gallery; pages don't use it.
+- **States:**
+  - Selected: lilac, with a check mark.
+  - Discounted: a pink label next to the package name, and the old price struck through.
+  - Labels: the discount label (pink) and a note such as «ورود به اکانت» (blue) both sit under or next to the name, never next to the price.
+  - Out of stock or invalid price: `disabled` with `disabledLabel`, and not selectable.
+- **Package note (`note`):** short, two words at most, e.g. «ورود به اکانت». In the list layout it is a small label next to the name, so every row keeps the same height.
+- **Package amount:** Latin digits inside `bdi`, because it is the in-game amount. The price uses Persian digits.
+- **Price:** the sale price calculated from the package's USD price, its dollar rate and its profit, or the package's «ثابت» price. No rounding.
