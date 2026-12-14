@@ -74,6 +74,9 @@ function openCustomer(phone: string) {
   userOpened.value = true
   sheetOpen.value = true
 }
+// C14 (F-11): wallet actions need canOnCustomer 'wallet' (finance), level actions 'level' (verification).
+const canWallet = computed(() => canCustomer('wallet'))
+const canLevel = computed(() => canCustomer('level'))
 function adjustWallet() {
   // API: POST /admin/customers/:phone/wallet-adjustments { amount, reason } — opens the adjustment form (not drawn on this board).
   notConnected('CustomersPage:adjustWallet')
@@ -156,8 +159,8 @@ function blockAccount() {
             </RouterLink>
           </div>
           <div class="cus__actions">
-            <Button variant="secondary" size="sm" icon="wallet" @click="adjustWallet">اصلاح کیف پول</Button>
-            <Button variant="secondary" size="sm" icon="shield" @click="changeLevel">تغییر سطح</Button>
+            <Button variant="secondary" size="sm" icon="wallet" :disabled="!canWallet" disabled-reason="اصلاح کیف پول فقط با دسترسی «مالی» است." @click="adjustWallet">اصلاح کیف پول</Button>
+            <Button variant="secondary" size="sm" icon="shield" :disabled="!canLevel" disabled-reason="تغییر سطح فقط با دسترسی «بررسی احراز» است." @click="changeLevel">تغییر سطح</Button>
           </div>
           <Button variant="ghost" size="sm" icon="lock" @click="blockAccount">مسدود کردن حساب</Button>
           <span class="cus__note">هر اصلاح دستی با دلیل و نام شما در تاریخچه حساب ثبت می‌شود.</span>
@@ -191,8 +194,8 @@ function blockAccount() {
             <KeyValueList @copy="copied" :items="fx.selected.detail" />
             <div class="cus__actions">
               <Button variant="secondary" size="md" icon="receipt" :to="{ name: 'admin-orders', query: { customer: fx.selected.phone } }">سفارش‌ها</Button>
-              <Button variant="secondary" size="md" icon="wallet" @click="adjustWallet">اصلاح کیف پول</Button>
-              <Button variant="secondary" size="md" icon="shield" @click="changeLevel">تغییر سطح</Button>
+              <Button variant="secondary" size="md" icon="wallet" :disabled="!canWallet" disabled-reason="اصلاح کیف پول فقط با دسترسی «مالی» است." @click="adjustWallet">اصلاح کیف پول</Button>
+              <Button variant="secondary" size="md" icon="shield" :disabled="!canLevel" disabled-reason="تغییر سطح فقط با دسترسی «بررسی احراز» است." @click="changeLevel">تغییر سطح</Button>
               <Button variant="ghost" size="md" icon="lock" @click="blockAccount">مسدود کردن</Button>
             </div>
             <span class="cus__note">هر اصلاح دستی با دلیل و نام شما ثبت می‌شود.</span>
