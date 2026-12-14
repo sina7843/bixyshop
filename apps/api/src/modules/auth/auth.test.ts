@@ -102,7 +102,7 @@ describe('POST /api/auth/otp/request', () => {
     expect((await requestOtp(PHONE)).statusCode).toBe(202)
   })
 
-  it('caps sends per phone at 5 per hour and audits the lockout', async () => {
+  it('caps sends per phone per requester at 5 per hour and audits the lockout', async () => {
     const t0 = Date.parse('2026-11-23T10:00:05Z')
     setClock(t0)
     for (let i = 0; i < 5; i++) {
@@ -115,7 +115,29 @@ describe('POST /api/auth/otp/request', () => {
     expect(res.json().errorCode).toBe('RATE_LIMITED')
     const audits = await testDb.select().from(auditEvents).where(eq(auditEvents.action, 'auth.rate_limited'))
     expect(audits).toHaveLength(1)
-    expect(audits[0]!.metadata).toMatchObject({ phone: '0912***4567', scope: 'phone' })
+    expect(audits[0]!.metadata).toMatchObject({ phone: '0912***4567', scope: 'phoneip' })
+  })
+
+  it('F-03: 5 requests from IP A do not block a request or verify from IP B; the phone-only ceiling is 10', async () => {
+    const t0 = Date.parse('2026-11-23T10:00:05Z')
+    setClock(t0)
+    for (let i = 0; i < 5; i++) {
+      vi.setSystemTime(new Date(t0 + i * 61_000))
+      expect((await requestOtp(PHONE, '10.0.0.1')).statusCode).toBe(202)
+    }
+    vi.setSystemTime(new Date(t0 + 5 * 61_000))
+    expect((await requestOtp(PHONE, '10.0.0.1')).statusCode).toBe(429)
+    const b = await requestOtp(PHONE, '10.0.0.2')
+    expect(b.statusCode).toBe(202)
+    const ok = await verify({ challengeId: b.json().challengeId, phone: PHONE, code: await inboxCode(PHONE) })
+    expect(ok.statusCode).toBe(200)
+    // more requesters: the phone-only ceiling stops the 11th send in the hour
+    for (let i = 6; i < 10; i++) {
+      vi.setSystemTime(new Date(t0 + i * 61_000))
+      expect((await requestOtp(PHONE, `10.0.1.${i}`)).statusCode).toBe(202)
+    }
+    vi.setSystemTime(new Date(t0 + 10 * 61_000))
+    expect((await requestOtp(PHONE, '10.0.2.1')).statusCode).toBe(429)
   })
 
   it('caps requests per IP at 20 per hour', async () => {
@@ -201,14 +223,32 @@ describe('POST /api/auth/otp/verify', () => {
     expect(res.json().errorCode).toBe('OTP_INVALID')
   })
 
-  it('a newer request supersedes the older challenge', async () => {
+  it('F-03: a code received before a newer request still verifies; only the last 3 challenges stay live', async () => {
     setClock('2026-11-23T10:00:00Z')
     const first = await requestOtp(PHONE)
     const firstCode = await inboxCode(PHONE)
     vi.setSystemTime(new Date('2026-11-23T10:01:01Z'))
     expect((await requestOtp(PHONE)).statusCode).toBe(202)
     const res = await verify({ challengeId: first.json().challengeId, phone: PHONE, code: firstCode })
-    expect(res.json().errorCode).toBe('OTP_EXPIRED')
+    expect(res.statusCode).toBe(200)
+
+    // with a 10-minute TTL, a 4th request expires the oldest of the live ones
+    const long = await makeApp({ OTP_TTL_SECONDS: '600' })
+    try {
+      const ids: string[] = []
+      const codes: string[] = []
+      for (let i = 0; i < 4; i++) {
+        vi.setSystemTime(new Date(Date.parse('2026-11-23T11:00:00Z') + i * 61_000))
+        const r = await long.inject({ method: 'POST', url: '/api/auth/otp/request', payload: { phone: PHONE }, remoteAddress: `10.3.0.${i}` })
+        ids.push(r.json().challengeId)
+        codes.push(await inboxCode(PHONE))
+      }
+      const v = (i: number) => long.inject({ method: 'POST', url: '/api/auth/otp/verify', payload: { challengeId: ids[i]!, phone: PHONE, code: codes[i]! } })
+      expect((await v(0)).json().errorCode).toBe('OTP_EXPIRED')
+      expect((await v(1)).statusCode).toBe(200)
+    } finally {
+      await long.close()
+    }
   })
 
   it('gives staff a staff session that still needs MFA', async () => {

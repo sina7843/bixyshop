@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto'
-import { and, desc, eq, gt, isNull, lt, sql } from 'drizzle-orm'
+import { and, desc, eq, gt, inArray, isNull, lt, sql } from 'drizzle-orm'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { devSmsInboxQuery, otpRequestBody, otpVerifyBody, type SessionUser } from '@bixyshop/shared'
 import { writeAudit } from '../../core/audit'
@@ -14,8 +14,13 @@ import { otpChallenges, smsOutbox, userRoles, users } from '../../db/schema'
 /** Wrong guesses allowed per challenge (every verify call spends one). */
 export const OTP_MAX_ATTEMPTS = 5
 const HOUR = 3600
-const PHONE_HOURLY_LIMIT = 5
+/** Sends per phone per requester (IP hash) per hour: one requester can't lock a phone out for everyone (F-03). */
+const PHONE_REQUESTER_HOURLY_LIMIT = 5
+/** Looser phone-only ceiling across all requesters. */
+const PHONE_HOURLY_LIMIT = 10
 const IP_HOURLY_LIMIT = 20
+/** Live challenges kept per phone: a newer request doesn't kill a code the owner already received. */
+export const OTP_LIVE_CHALLENGES = 3
 /** Wrong dev-inbox PINs per IP per hour (successes are refunded). */
 export const DEV_INBOX_PIN_LIMIT = { limit: 10, windowSeconds: HOUR }
 
@@ -67,16 +72,20 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     const waitMs = last ? last.createdAt.getTime() + config.OTP_RESEND_SECONDS * 1000 - now.getTime() : 0
     if (waitMs > 0) throw new AppError('RATE_LIMITED', { retryAfter: Math.ceil(waitMs / 1000) })
 
+    await limit(req, `otp:phoneip:${phone}:${req.ipHash ?? 'none'}`, { limit: PHONE_REQUESTER_HOURLY_LIMIT, windowSeconds: HOUR }, phone, now)
     await limit(req, `otp:phone:${phone}`, { limit: PHONE_HOURLY_LIMIT, windowSeconds: HOUR }, phone, now)
 
     const challengeId = randomUUID()
     const code = String(randomInt(0, 10 ** config.OTP_LENGTH)).padStart(config.OTP_LENGTH, '0')
     await db.transaction(async (tx) => {
-      // Only the newest challenge for a phone stays usable: older live ones expire now.
-      await tx
-        .update(otpChallenges)
-        .set({ expiresAt: now })
-        .where(and(eq(otpChallenges.phoneE164, phone), isNull(otpChallenges.consumedAt)))
+      // Up to OTP_LIVE_CHALLENGES stay usable (each within its own expiry): older live ones beyond that expire now.
+      const live = tx
+        .select({ id: otpChallenges.id })
+        .from(otpChallenges)
+        .where(and(eq(otpChallenges.phoneE164, phone), isNull(otpChallenges.consumedAt), gt(otpChallenges.expiresAt, now)))
+        .orderBy(desc(otpChallenges.createdAt))
+        .offset(OTP_LIVE_CHALLENGES - 1)
+      await tx.update(otpChallenges).set({ expiresAt: now }).where(inArray(otpChallenges.id, live))
       await tx.insert(otpChallenges).values({
         id: challengeId,
         phoneE164: phone,
