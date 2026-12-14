@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Design QA runner. Runs the design handoff's QA kit (bixy-design/qa/run.mjs) inside the Playwright
 // 1.56.0 Linux image, because the reference PNGs were rendered by Linux Chromium (see qa/QA-PLAN.fa.md).
-// Needs Docker and the dev server on :3100 (`npm run dev`). Arguments are passed on to run.mjs:
+// Needs Docker and the dev server on :5180 (`npm run dev`). Arguments are passed on to run.mjs:
 //   node scripts/design-qa.mjs --components
 //   node scripts/design-qa.mjs --only s2-cart
 //   node scripts/design-qa.mjs --report-dir .design-work/qa/s2-cart --only s2-cart   (isolated report for parallel runs)
@@ -14,6 +14,14 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const qa = '/work/bixyshop-design-handoff/bixy-design/qa'
 const args = process.argv.slice(2)
 const mounts = ['-v', `${root}:/work`]
+
+// The handoff's qa/config.json belongs to the designer. Mount a copy over it whose baseUrl points at
+// our dev server (port 5180; Windows may reserve 3100 at boot). Override with QA_BASE_URL.
+const handoffCfg = path.join(root, 'bixyshop-design-handoff', 'bixy-design', 'qa', 'config.json')
+const cfgCopy = path.join(root, '.design-work', 'qa-config.json')
+fs.mkdirSync(path.dirname(cfgCopy), { recursive: true })
+fs.writeFileSync(cfgCopy, JSON.stringify({ ...JSON.parse(fs.readFileSync(handoffCfg, 'utf8')), baseUrl: process.env.QA_BASE_URL || 'http://host.docker.internal:5180' }, null, 2))
+mounts.push('-v', `${cfgCopy}:${qa}/config.json:ro`)
 
 const i = args.indexOf('--report-dir')
 if (i >= 0) {

@@ -22,7 +22,7 @@ x-api-env: &api-env
   OTP_PEPPER: ${OTP_PEPPER:-insecure-dev-only-otp-pepper-change-me-00000000}
   MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:-aW5zZWN1cmUtZGV2LW9ubHktbWZhLWtleS0wMDAwMDA=}
   COOKIE_SECURE: ${COOKIE_SECURE:-false}
-  # The browser origin of the web service below (not the 3100 Vite dev server).
+  # The browser origin of the web service below (not the 5180 Vite dev server).
   PUBLIC_ORIGIN: ${COMPOSE_PUBLIC_ORIGIN:-http://localhost:${WEB_PORT:-8180}}
   SMS_PROVIDER: ${SMS_PROVIDER:-mock}
   DEV_INBOX_ENABLED: ${DEV_INBOX_ENABLED:-false}

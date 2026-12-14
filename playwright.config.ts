@@ -11,7 +11,7 @@ export default defineConfig({
   reporter: [['list']],
   timeout: 60_000,
   use: {
-    baseURL: 'http://localhost:3100',
+    baseURL: 'http://localhost:5180',
     locale: 'fa-IR',
     timezoneId: 'Asia/Tehran',
     trace: 'retain-on-failure',
@@ -19,6 +19,6 @@ export default defineConfig({
   projects: [{ name: 'mobile-chromium', use: { ...devices['Pixel 7'] } }],
   webServer: [
     { command: 'node e2e/start-api.mjs', url: 'http://127.0.0.1:4100/api/health/live', reuseExistingServer: true, timeout: 120_000 },
-    { command: 'npm run dev -w @bixyshop/web', url: 'http://localhost:3100', reuseExistingServer: true, timeout: 120_000 },
+    { command: 'npm run dev -w @bixyshop/web', url: 'http://localhost:5180', reuseExistingServer: true, timeout: 120_000 },
   ],
 })

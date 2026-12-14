@@ -9,7 +9,7 @@ behind it yet** (BIXY-01 onwards); nothing here performs a real payment, verific
 
 ```
 npm install          # repo root (npm workspaces)
-npm run dev          # http://localhost:3100
+npm run dev          # http://localhost:5180
 npm run typecheck    # vue-tsc
 npm run build        # production build (fixtures and gallery compiled out)
 ```

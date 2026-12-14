@@ -21,7 +21,7 @@ export default defineConfig(({ mode }) => ({
     __DESIGN_TOOLS__: JSON.stringify(mode !== 'production'),
   },
   server: {
-    port: 3100,
+    port: 5180,
     strictPort: true,
     host: true,
     // The design QA kit runs in a Linux container and reaches the dev server through this host name.
@@ -30,7 +30,7 @@ export default defineConfig(({ mode }) => ({
     // Same-origin API in dev, like nginx in compose: cookies stay host-only and SameSite=Lax just works.
     proxy: { '/api': 'http://localhost:4100' },
   },
-  preview: { port: 3100, strictPort: true, host: true },
+  preview: { port: 5180, strictPort: true, host: true },
   build: {
     rollupOptions: {
       // Fixture files are pure data. Without this hint a module-level object spread counts as a side

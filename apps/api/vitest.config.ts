@@ -18,7 +18,7 @@ export default defineConfig({
       OTP_PEPPER: 'test-otp-pepper-0123456789abcdef',
       MFA_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
       COOKIE_SECURE: 'false',
-      PUBLIC_ORIGIN: 'http://localhost:3100',
+      PUBLIC_ORIGIN: 'http://localhost:5180',
       SMS_PROVIDER: 'mock',
       DEV_INBOX_ENABLED: 'true',
       MOCK_INBOX_PIN: 'test-inbox-pin-1234',

@@ -1,4 +1,4 @@
-// `npm run dev`: web (3100) and api (4100) together; Ctrl+C stops both.
+// `npm run dev`: web (5180) and api (4100) together; Ctrl+C stops both.
 import { spawn } from 'node:child_process'
 
 const procs = ['dev:web', 'dev:api'].map((script) =>

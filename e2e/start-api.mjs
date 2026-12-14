@@ -24,7 +24,7 @@ export const E2E_ENV = {
   OTP_PEPPER: 'e2e-mock-otp-pepper-0123456789abcdef',
   MFA_ENCRYPTION_KEY: Buffer.alloc(32, 9).toString('base64'),
   COOKIE_SECURE: 'false',
-  PUBLIC_ORIGIN: 'http://localhost:3100',
+  PUBLIC_ORIGIN: 'http://localhost:5180',
   SMS_PROVIDER: 'mock',
   DEV_INBOX_ENABLED: 'true',
   MOCK_INBOX_PIN: 'e2e-inbox-pin-1234',

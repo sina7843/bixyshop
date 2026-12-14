@@ -6,7 +6,7 @@ mock-backed run is never evidence of readiness for real money.
 ## 1. Prerequisites
 - Node.js 24 (`node -v`) and npm 11.
 - Docker Desktop (or Docker Engine) with Compose v2 (`docker compose version`).
-- Free ports: 3100 (web dev), 4100 (api dev), 55440 (dev db), 55441 (test db), 8180 (compose web; change with `WEB_PORT`).
+- Free ports: 5180 (web dev), 4100 (api dev), 55440 (dev db), 55441 (test db), 8180 (compose web; change with `WEB_PORT`).
 
 ## 2. Install
 ```sh
@@ -28,7 +28,7 @@ To log in locally with the mock SMS, set `DEV_INBOX_ENABLED=true` and pick your 
 docker compose -f compose.yaml -f compose.dev.yml up -d db   # Postgres on 127.0.0.1:55440 only
 npm run db:migrate                                          # applies apps/api/drizzle/*.sql
 npm run admin:provision -w @bixyshop/api -- --phone 09121234567 --name "نام مدیر"
-npm run dev                                                 # web http://localhost:3100, api http://localhost:4100
+npm run dev                                                 # web http://localhost:5180, api http://localhost:4100
 ```
 - The api reads the root `.env` (`--env-file-if-exists`); Vite proxies `/api` to the api.
 - Provisioning creates or promotes that phone to `super_admin` (no passwords). Log in with OTP, then
@@ -62,7 +62,7 @@ docker compose ps                   # migrate shows "Exited (0)"; api, db, web h
 - Compose reads `${...}` values from the shell or the root `.env`. It always builds `DATABASE_URL` from
   `POSTGRES_USER`/`POSTGRES_PASSWORD`/`POSTGRES_DB` (defaults `bixy`), and sets `HOST=0.0.0.0` and
   `TRUST_PROXY=true` for the api, so the dev values in `.env` for those do not apply.
-- The api's allowed Origin is `http://localhost:${WEB_PORT}` (default 8180), not the 3100 dev server.
+- The api's allowed Origin is `http://localhost:${WEB_PORT}` (default 8180), not the 5180 dev server.
   Override with `COMPOSE_PUBLIC_ORIGIN`. Keep `POSTGRES_PASSWORD` URL-safe.
 - Provision an admin inside the stack:
   `docker compose exec api npm run admin:provision -- --phone 09121234567 --name "نام مدیر"`
