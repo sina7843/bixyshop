@@ -18,3 +18,12 @@ until this stage wires their API (or phase F of the fix pack opens a form for th
 - `LegacyImportPage:runImport`
 - `LegacyImportPage:downloadReport`
 - `LegacyImportPage:pickFile`
+
+## Customers list columns (S-10)
+
+- `/admin/customers` without fixtures reads `GET /api/admin/users` (BIXY-01): name, phone (masked unless
+  `canOnCustomer('fullPhone')`), status, sign-up date. The columns «احراز» (level), «کیف پول» and «مجموع خرید از سقف
+  حساب» (near-cap) show «—» until BIXY-04 (level, cumulative cap) and BIXY-05 (wallet balance) serve them.
+- `GET /api/admin/users` still needs the `settings` permission on the server, while the page is gated by
+  `canOnCustomer('view')` (F-11). A colleague with `view` but not `settings` sees the error notice. The customers API of
+  this stage should be gated by `canOnCustomer('view')` and replace the users endpoint for this page.

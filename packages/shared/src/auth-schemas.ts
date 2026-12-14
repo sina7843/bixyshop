@@ -103,3 +103,4 @@ export type OtpVerifyBody = z.input<typeof otpVerifyBody>
 export type OtpVerifyResponse = z.infer<typeof otpVerifyResponse>
 export type MeResponse = z.infer<typeof meResponse>
 export type MfaEnrollStartResponse = z.infer<typeof mfaEnrollStartResponse>
+export type AdminUsersResponse = z.infer<typeof adminUsersResponse>

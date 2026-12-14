@@ -1,12 +1,14 @@
 <script setup lang="ts">
 // s5-admin-customers (A07): customer list with the open customer's detail (side card on desktop, bottom sheet on mobile).
-import { computed, ref, watch } from 'vue'
-import { BottomSheet, Button, FilterBar, FulfillmentChip, KeyValueList, Pagination, VerificationChip } from '@/ds'
+import { computed, onMounted, ref, watch } from 'vue'
+import { STAFF_ROLES, type AdminUsersResponse } from '@bixyshop/shared'
+import { BottomSheet, Button, DataTable, EmptyState, FilterBar, FulfillmentChip, KeyValueList, Notice, Pagination, Skeleton, StatusChip, VerificationChip } from '@/ds'
 import type { FilterChip } from '@/ds/FilterBar.vue'
-import ScreenPending from '@/components/ScreenPending.vue'
 import { useScreenData } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
 import { copied, notConnected } from '@/lib/toast'
+import { api, errorMessage } from '@/lib/api'
+import { canCustomer } from '@/lib/session'
 
 const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-customers').default>('s5-admin-customers')
 
@@ -32,6 +34,37 @@ watch(
   },
   { immediate: true },
 )
+
+// S-10: without fixtures (production, ?fixture=off) the list is the real GET /api/admin/users. That endpoint returns
+// name, phone (masked unless canOnCustomer 'fullPhone'), status and sign-up date; level, wallet and cap columns
+// come with BIXY-04/05 (stage notes) and show «—». Staff accounts are not customers and are left out.
+type LiveRow = { id: string; name: string; phone: string; status: 'active' | 'blocked'; created: string }
+const live = ref<LiveRow[] | null>(null)
+const liveError = ref('')
+const liveColumns = [
+  { key: 'name', label: 'مشتری' },
+  { key: 'phone', label: 'موبایل', ltr: true },
+  { key: 'status', label: 'وضعیت' },
+  { key: 'created', label: 'عضویت' },
+  { key: 'level', label: 'احراز' },
+  { key: 'wallet', label: 'کیف پول' },
+  { key: 'cap', label: 'مجموع خرید از سقف حساب' },
+]
+async function loadLive() {
+  liveError.value = ''
+  live.value = null
+  try {
+    const r = await api<AdminUsersResponse>('/api/admin/users')
+    live.value = r.users
+      .filter((u) => !u.roles.some((role) => (STAFF_ROLES as readonly string[]).includes(role)))
+      .map((u) => ({ id: u.id, name: u.displayName || '—', phone: u.phone, status: u.status, created: new Date(u.createdAt).toLocaleDateString('fa-IR-u-ca-persian', { dateStyle: 'medium' }) }))
+  } catch (e) {
+    liveError.value = errorMessage(e)
+  }
+}
+onMounted(() => {
+  if (!fx.value && canCustomer('view')) void loadLive()
+})
 
 function openCustomer(phone: string) {
   openPhone.value = phone
@@ -165,10 +198,26 @@ function blockAccount() {
       </div>
     </template>
   </main>
-  <ScreenPending v-else />
+  <!-- S-10: live list (no fixtures). -->
+  <main v-else class="adm-page cus">
+    <h1 class="cus__h1">مشتریان</h1>
+    <Notice v-if="liveError" tone="err" title="فهرست مشتریان بار نشد">
+      {{ liveError }}
+      <template #action><Button variant="secondary" size="sm" icon="refresh" @click="loadLive">دوباره امتحان کنید</Button></template>
+    </Notice>
+    <div v-else-if="!live" class="cus__live-wait" aria-busy="true"><Skeleton :height="48" /><Skeleton :height="48" /><Skeleton :height="48" /></div>
+    <EmptyState v-else-if="!live.length" title="هنوز مشتری‌ای ثبت‌نام نکرده است" description="مشتری‌ها با اولین ورود با موبایل اینجا دیده می‌شوند." />
+    <DataTable v-else :columns="liveColumns" :rows="live.map((r) => ({ ...r, level: '—', wallet: '—', cap: '—' }))" row-key="id" label="فهرست مشتریان">
+      <template #cell-phone="{ value }"><bdi class="bx-id" dir="ltr">{{ value }}</bdi></template>
+      <template #cell-status="{ value }">
+        <StatusChip :tone="value === 'active' ? 'ok' : 'err'" size="sm">{{ value === 'active' ? 'فعال' : 'مسدود' }}</StatusChip>
+      </template>
+    </DataTable>
+  </main>
 </template>
 
 <style scoped>
+.cus__live-wait { display: flex; flex-direction: column; gap: var(--space-2); }
 .cus__h1 {
   margin: 0;
   font-size: 20px;
