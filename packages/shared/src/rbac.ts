@@ -23,7 +23,6 @@ export const PERMISSIONS = [
   'verification',
   'content',
   'settings',
-  'customers',
 ] as const
 export type Permission = (typeof PERMISSIONS)[number]
 
@@ -34,9 +33,27 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   fulfillment_operator: ['view', 'fulfil'],
   catalog_manager: ['view', 'edit', 'content'],
   pricing_manager: ['view', 'rates'],
-  risk_reviewer: ['view', 'verification', 'customers'],
-  finance_admin: ['view', 'finance', 'customers'],
+  risk_reviewer: ['view', 'verification'],
+  finance_admin: ['view', 'finance'],
   super_admin: PERMISSIONS,
+}
+
+/**
+ * Customer data (F-11, business rules §9). One model for the web gate and the server: each action needs any one
+ * of these permissions. Viewing needs `view`, wallet actions `finance`, level and verification actions
+ * `verification`. The unmasked phone goes to those who act on the customer's money or identity (this replaces
+ * the former `customers` permission, which exactly these roles held).
+ */
+export const CUSTOMER_RULES = {
+  view: ['view'],
+  wallet: ['finance'],
+  level: ['verification'],
+  fullPhone: ['finance', 'verification'],
+} as const satisfies Record<string, readonly Permission[]>
+export type CustomerAction = keyof typeof CUSTOMER_RULES
+
+export function canOnCustomer(permissions: readonly string[], action: CustomerAction): boolean {
+  return CUSTOMER_RULES[action].some((p) => permissions.includes(p))
 }
 
 export function isRole(value: string): value is Role {

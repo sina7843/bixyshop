@@ -258,11 +258,11 @@ describe('admin RBAC', () => {
   it('support_agent never has verification, rates or finance (server-side permissions)', async () => {
     const { headers } = await loginAs(['support_agent'])
     const perms: string[] = (await app.inject({ url: '/api/admin/me', headers })).json().user.permissions
-    for (const p of ['verification', 'rates', 'finance', 'customers', 'settings']) expect(perms).not.toContain(p)
+    for (const p of ['verification', 'rates', 'finance', 'settings']) expect(perms).not.toContain(p)
     expect(ROLE_PERMISSIONS.support_agent).toEqual(['view'])
   })
 
-  it('super_admin lists users with roles; phones are masked without the customers permission', async () => {
+  it('super_admin lists users with roles; phones are masked unless canOnCustomer fullPhone (finance or verification)', async () => {
     const { headers } = await loginAs(['super_admin'])
     const c = await createUser(['customer'], { displayName: 'مشتری' })
     const res = await app.inject({ url: '/api/admin/users', headers })
@@ -270,7 +270,8 @@ describe('admin RBAC', () => {
     const row = res.json().users.find((u: { id: string }) => u.id === c.id)
     expect(row).toMatchObject({ displayName: 'مشتری', roles: ['customer'], status: 'active', phone: `0${c.phoneE164.slice(3)}` })
     expect(adminPhone('+989121236789', ['view', 'settings'])).toBe('0912***6789')
-    expect(adminPhone('+989121236789', ['customers'])).toBe('09121236789')
+    expect(adminPhone('+989121236789', ['view', 'finance'])).toBe('09121236789')
+    expect(adminPhone('+989121236789', ['view', 'verification'])).toBe('09121236789')
   })
 })
 

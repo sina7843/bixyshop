@@ -2,7 +2,7 @@
 // contract, dev and staging only) the sample people of the design boards are signed in instead.
 // Without a session the panels fail closed; permissions here only shape the UI, the server enforces them.
 import { computed, shallowRef } from 'vue'
-import { toLocalMobile, type MeResponse, type Role, type SessionUser } from '@bixyshop/shared'
+import { canOnCustomer, toLocalMobile, type CustomerAction, type MeResponse, type Role, type SessionUser } from '@bixyshop/shared'
 import { api, setCsrfToken } from '@/lib/api'
 import { fixtureRole } from '@/fixtures'
 import { sampleAdmin, sampleAdminBadges, sampleCustomer, sampleLimitedStaff } from '@/fixtures/shell'
@@ -70,6 +70,9 @@ export const staff = computed<StaffSession | null>(() => {
 export const adminBadges = designSession ? sampleAdminBadges : { queue: 0, verification: 0, tickets: 0, notifications: 0 }
 
 export const can = (permission?: AdminPermission): boolean => !!staff.value && (!permission || staff.value.permissions.includes(permission))
+
+/** Customer-data gate (F-11): the same shared function the server uses. */
+export const canCustomer = (action: CustomerAction): boolean => !!staff.value && canOnCustomer(staff.value.permissions, action)
 
 /** Where to go after login: only a same-site path (no `//host` or `/\host` open redirect). */
 export function safeNext(next: unknown, fallback = '/account'): string {

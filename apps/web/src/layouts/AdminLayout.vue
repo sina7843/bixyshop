@@ -8,7 +8,8 @@ import IconButton from '@/ds/IconButton.vue'
 import PanelSidebar, { type PanelSidebarSection } from '@/ds/PanelSidebar.vue'
 import TabBar, { type TabBarItem } from '@/ds/TabBar.vue'
 import { asset } from '@/lib/assets'
-import { adminBadges, can, staff, type AdminPermission } from '@/lib/session'
+import type { CustomerAction } from '@bixyshop/shared'
+import { adminBadges, can, canCustomer, staff, type AdminPermission } from '@/lib/session'
 import { shell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
 import NoAccessView from '@/pages/admin/NoAccessView.vue'
@@ -18,7 +19,8 @@ const logo = asset('Logos/bixy-fa-horizontal.svg')
 const logoDark = asset('Logos/bixy-fa-horizontal-on-dark.svg')
 const symbol = asset('Logos/bixy-symbol-orange.svg')
 
-interface NavItem { icon: string; label: string; to: string; permission: AdminPermission; badge?: number }
+/** `customer`: a customer-data page, gated by the shared canOnCustomer (F-11) instead of `permission`. */
+type NavItem = { icon: string; label: string; to: string; badge?: number } & ({ permission: AdminPermission } | { customer: CustomerAction })
 const nav: { title?: string; items: NavItem[] }[] = [
   { items: [{ icon: 'home', label: 'داشبورد', to: '/admin', permission: 'view' }] },
   {
@@ -39,7 +41,7 @@ const nav: { title?: string; items: NavItem[] }[] = [
   {
     title: 'مشتریان',
     items: [
-      { icon: 'users', label: 'مشتریان', to: '/admin/customers', permission: 'edit' },
+      { icon: 'users', label: 'مشتریان', to: '/admin/customers', customer: 'view' },
       { icon: 'shield', label: 'بررسی احراز', to: '/admin/verification', permission: 'verification', badge: adminBadges.verification },
       { icon: 'wallet', label: 'کیف پول و تراکنش‌ها', to: '/admin/wallet', permission: 'finance' },
       { icon: 'upload', label: 'ورود پروفایل قدیمی', to: '/admin/customers/import', permission: 'settings' },
@@ -91,7 +93,7 @@ const colleagueNav: { title?: string; items: NavItem[] }[] = [
   {
     title: 'مشتریان',
     items: [
-      { icon: 'users', label: 'مشتریان', to: '/admin/customers', permission: 'edit' },
+      { icon: 'users', label: 'مشتریان', to: '/admin/customers', customer: 'view' },
       { icon: 'shield', label: 'بررسی احراز', to: '/admin/verification', permission: 'verification', badge: adminBadges.verification },
     ],
   },
@@ -101,11 +103,11 @@ const colleagueNav: { title?: string; items: NavItem[] }[] = [
 const sections = computed<PanelSidebarSection[]>(() =>
   (can('settings') ? nav : colleagueNav).map((s) => ({
     title: s.title,
-    items: s.items.map((i) => ({ icon: i.icon, label: i.label, to: i.to, badge: i.badge || undefined, active: i.to === activeTo.value, locked: !can(i.permission) })),
+    items: s.items.map((i) => ({ icon: i.icon, label: i.label, to: i.to, badge: i.badge || undefined, active: i.to === activeTo.value, locked: 'customer' in i ? !canCustomer(i.customer) : !can(i.permission) })),
   })),
 )
 
-const denied = computed(() => !can(route.meta.permission))
+const denied = computed(() => (route.meta.customer ? !canCustomer(route.meta.customer) : !can(route.meta.permission)))
 
 const tabs = computed<TabBarItem[]>(
   () =>

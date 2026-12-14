@@ -11,7 +11,9 @@ import {
   otpCodeSchema,
   otpRequestBody,
   profileUpdateBody,
+  canOnCustomer,
   permissionsFor,
+  PERMISSIONS,
 } from './index'
 
 describe('normalizeIranMobile', () => {
@@ -85,7 +87,8 @@ describe('rbac', () => {
     expect(permissionsFor(['pricing_manager', 'catalog_manager', 'support_agent'])).toEqual(['view', 'edit', 'rates', 'content'])
   })
   it('super admin has everything, unknown roles nothing', () => {
-    expect(permissionsFor(['super_admin'])).toHaveLength(10)
+    expect(permissionsFor(['super_admin'])).toEqual([...PERMISSIONS])
+    expect(PERMISSIONS).toEqual(['view', 'edit', 'fulfil', 'assign', 'finance', 'rates', 'verification', 'content', 'settings']) // exactly §9
     expect(permissionsFor(['root'])).toEqual([])
   })
   it('every non-customer role is staff', () => {
@@ -123,5 +126,22 @@ describe('F-13 display names', () => {
   })
   it('has the Persian copy', () => {
     expect(ERROR_MESSAGES_FA.INVALID_DISPLAY_NAME).toBe('نام فقط می‌تواند حروف، فاصله و نیم‌فاصله داشته باشد.')
+  })
+})
+
+describe('F-11 customer data permissions', () => {
+  const can = (role: (typeof ROLES)[number], action: Parameters<typeof canOnCustomer>[1]) => canOnCustomer(permissionsFor([role]), action)
+  it('view needs view, wallet needs finance, level needs verification', () => {
+    expect(can('support_agent', 'view')).toBe(true)
+    expect(can('customer', 'view')).toBe(false)
+    expect(can('support_agent', 'wallet')).toBe(false)
+    expect(can('finance_admin', 'wallet')).toBe(true)
+    expect(can('finance_admin', 'level')).toBe(false)
+    expect(can('risk_reviewer', 'level')).toBe(true)
+    expect(can('risk_reviewer', 'wallet')).toBe(false)
+    for (const a of ['view', 'wallet', 'level', 'fullPhone'] as const) expect(can('super_admin', a)).toBe(true)
+  })
+  it('the unmasked phone goes to exactly the roles that held the former customers permission', () => {
+    expect(ROLES.filter((r) => can(r, 'fullPhone'))).toEqual(['risk_reviewer', 'finance_admin', 'super_admin'])
   })
 })

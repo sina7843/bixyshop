@@ -1,12 +1,12 @@
 import type { FastifyInstance } from 'fastify'
 import { desc, inArray } from 'drizzle-orm'
-import { maskPhone, toLocalMobile, type Permission, type Role } from '@bixyshop/shared'
+import { canOnCustomer, maskPhone, toLocalMobile, type Permission, type Role } from '@bixyshop/shared'
 import { requirePermission, requireStaff } from '../../core/auth-hooks'
 import { userRoles, users } from '../../db/schema'
 
-/** Full phone only for staff allowed to see customer data; everyone else gets 0912***6789. */
+/** Full phone only for staff who act on customer money or identity (canOnCustomer 'fullPhone'); others get 0912***6789. */
 export const adminPhone = (phoneE164: string, permissions: readonly Permission[]) =>
-  permissions.includes('customers') ? toLocalMobile(phoneE164) : maskPhone(phoneE164)
+  canOnCustomer(permissions, 'fullPhone') ? toLocalMobile(phoneE164) : maskPhone(phoneE164)
 
 // ponytail: fixed first page of 200 users; add cursor pagination + search when the admin users screen needs it.
 const USERS_PAGE = 200

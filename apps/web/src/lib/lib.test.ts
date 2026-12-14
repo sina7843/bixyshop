@@ -31,7 +31,7 @@ const staffUser = {
   phone: '+989121234567',
   displayName: null,
   roles: ['fulfillment_operator'],
-  permissions: ['view', 'fulfil', 'customers'],
+  permissions: ['view', 'fulfil'],
   isStaff: true,
   mfaVerified: false,
   mfaEnrolled: true,
@@ -162,5 +162,21 @@ describe('formatToman (F-04)', () => {
     expect(formatToman('125000.50')).toBe('—')
     expect(formatToman(1234.5)).toBe('—')
     expect(formatToman(125000)).toBe('۱۲۵٬۰۰۰')
+  })
+})
+
+describe('customer-data gate (F-11)', () => {
+  it('the web gate is the shared canOnCustomer, for every staff role', async () => {
+    const { ROLES, canOnCustomer, permissionsFor } = await import('@bixyshop/shared')
+    for (const role of ROLES.filter((r) => r !== 'customer')) {
+      const permissions = permissionsFor([role])
+      session.setSession({ ...staffUser, roles: [role], permissions, mfaVerified: true }, 'tok')
+      for (const action of ['view', 'wallet', 'level', 'fullPhone'] as const) {
+        expect(session.canCustomer(action), `${role} ${action}`).toBe(canOnCustomer(permissions, action))
+      }
+    }
+    expect(session.canCustomer('view')).toBe(true) // super_admin, last in ROLES
+    session.setSession(null, null)
+    expect(session.canCustomer('view')).toBe(false)
   })
 })

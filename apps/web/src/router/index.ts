@@ -8,6 +8,8 @@ declare module 'vue-router' {
   interface RouteMeta {
     /** Admin permission the page needs (business rules §9). UI gating only: the server enforces it. */
     permission?: AdminPermission
+    /** Customer-data pages: gated by the shared canOnCustomer (F-11) instead of `permission`. */
+    customer?: import('@bixyshop/shared').CustomerAction
   }
 }
 
@@ -62,7 +64,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'products', name: 'admin-products', meta: { permission: 'edit' }, component: () => import('@/pages/admin/ProductsPage.vue') },
       { path: 'rates', name: 'admin-rates', meta: { permission: 'rates' }, component: () => import('@/pages/admin/RatesPage.vue') },
       { path: 'discounts', name: 'admin-discounts', meta: { permission: 'rates' }, component: () => import('@/pages/admin/DiscountsPage.vue') },
-      { path: 'customers', name: 'admin-customers', meta: { permission: 'edit' }, component: () => import('@/pages/admin/CustomersPage.vue') },
+      { path: 'customers', name: 'admin-customers', meta: { customer: 'view' }, component: () => import('@/pages/admin/CustomersPage.vue') },
       { path: 'customers/import', name: 'admin-legacy-import', meta: { permission: 'settings' }, component: () => import('@/pages/admin/LegacyImportPage.vue') },
       { path: 'verification', name: 'admin-verification', meta: { permission: 'verification' }, component: () => import('@/pages/admin/VerificationPage.vue') },
       { path: 'wallet', name: 'admin-wallet', meta: { permission: 'finance' }, component: () => import('@/pages/admin/WalletPage.vue') },
