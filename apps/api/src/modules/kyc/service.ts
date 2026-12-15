@@ -380,7 +380,9 @@ export async function decideRequest(
   return db.transaction(async (tx) => {
     const [r] = await tx.select().from(kycRequests).where(eq(kycRequests.id, id)).for('update')
     if (!r) throw new AppError('NOT_FOUND')
-    if (!OPEN_STATUSES.includes(r.status as KycRequestStatus) || r.status === 'provider_pending') throw new AppError('CONFLICT', { details: { status: r.status } })
+    // A provider_pending request can be taken over by staff (a callback that never comes must not strand the
+    // customer); a late callback then finds it closed and is ignored.
+    if (!OPEN_STATUSES.includes(r.status as KycRequestStatus)) throw new AppError('CONFLICT', { details: { status: r.status } })
     // Separation of duties: nobody decides their own verification.
     if (r.userId === reviewer.id) throw new AppError('SEPARATION_OF_DUTIES')
     const now = new Date()

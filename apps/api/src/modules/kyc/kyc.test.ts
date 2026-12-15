@@ -325,6 +325,15 @@ describe('verification requests and the provider', () => {
     expect((await send(ev)).json()).toMatchObject({ ok: true, duplicate: true }) // replay
     expect((await send({ ...ev, eventId: 'evt-00000002', result: 'mismatch' })).json()).toMatchObject({ ignored: true })
     expect((await call('GET', '/api/kyc/status', c.headers)).json().level).toBe(2)
+
+    // A callback that never comes does not strand the customer: staff take the pending request over, and a late
+    // callback is then ignored.
+    const c2 = await loginAs(['customer'])
+    const stuck = (await w.start(c2.headers, PENDING)).json().request
+    expect((await call('POST', `/api/admin/verifications/${stuck.id}/reject`, w.rev.headers, { reasonId: 'incomplete' })).statusCode).toBe(200)
+    const [late] = await testDb.select().from(kycRequests).where(eq(kycRequests.id, stuck.id))
+    expect((await send({ eventId: 'evt-00000003', providerRef: late!.providerRef!, result: 'match' })).json()).toMatchObject({ ignored: true })
+    expect((await call('GET', '/api/kyc/status', c2.headers)).json().level).toBe(1)
   })
 })
 

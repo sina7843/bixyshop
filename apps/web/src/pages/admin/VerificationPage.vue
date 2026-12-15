@@ -63,7 +63,7 @@ async function load(): Promise<Screen> {
 const { data: fx, state: screen, retry } = useScreen<Screen>('s5-admin-verification', { load })
 const v = computed(() => (fx.value ? (isDesktop.value ? fx.value.desktop : fx.value.mobile) : null))
 const live = computed(() => fx.value?.live ?? null)
-const open = computed(() => !live.value || (!!live.value.detail && live.value.detail.status === 'manual_review'))
+const open = computed(() => !live.value || (!!live.value.detail && (live.value.detail.status === 'manual_review' || live.value.detail.status === 'provider_pending')))
 if (!fixturesOn) watch([tab, () => route.query.request], () => void retry())
 
 const reason = ref('')
