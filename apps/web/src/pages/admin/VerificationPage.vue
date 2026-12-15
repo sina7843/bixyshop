@@ -1,9 +1,11 @@
 <!-- s5-admin-verification (A08): review of verification requests. Mobile = one request + «بعدی در صف»; desktop = queue + detail. -->
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import FormDialog from '@/components/FormDialog.vue'
 import PageState from '@/components/PageState.vue'
 import { Button, ConfirmDialog, Icon, IconButton, KeyValueList, Notice, Select, StatusChip, Tabs, TextField, VerificationChip } from '@/ds'
-import { useScreen } from '@/fixtures'
+import { fixturesOn, useScreen } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
 import { copied, notConnected } from '@/lib/toast'
 
@@ -20,9 +22,21 @@ function approve() {
   // API: POST /admin/verifications/:id/approve (raises the level, releases the held payment, sends the SMS)
   notConnected('VerificationPage:approve')
 }
+// F-UI-13 (D11): «درخواست اصلاح» opens the reason sheet (reason + «توضیح برای مشتری»), prefilled from the decision card.
+// Review: ?fixture=design&open=revise | reject
+const route = useRoute()
+const reviseOpen = ref(false)
+const sheet = ref({ reason: '', message: '', error: '' })
 function revise() {
-  reasonError.value = reason.value ? '' : 'علت اصلاح را انتخاب کنید.'
-  if (reasonError.value) return
+  sheet.value = { reason: reason.value, message: message.value, error: '' }
+  reviseOpen.value = true
+}
+function sendRevise() {
+  sheet.value.error = sheet.value.reason ? '' : 'علت اصلاح را انتخاب کنید.'
+  if (sheet.value.error) return
+  reason.value = sheet.value.reason
+  message.value = sheet.value.message
+  reviseOpen.value = false
   // API: POST /admin/verifications/:id/request-changes { reason, message }
   notConnected('VerificationPage:revise')
 }
@@ -33,6 +47,19 @@ function reject(why?: string) {
   rejectAsk.value = false
   // API: POST /admin/verifications/:id/reject { reason, message }
   if (why) notConnected('VerificationPage:reject')
+}
+if (fixturesOn && route.query.open) {
+  let done = false
+  watch(
+    fx,
+    (f) => {
+      if (!f || done) return
+      done = true
+      if (route.query.open === 'revise') revise()
+      else if (route.query.open === 'reject') rejectAsk.value = true
+    },
+    { immediate: true },
+  )
 }
 </script>
 
@@ -132,6 +159,11 @@ function reject(why?: string) {
         </section>
       </component>
     </div>
+"    <!-- DESIGN REVIEW NEEDED: F-UI-13 -->
+    <FormDialog v-if="reviseOpen" title="درخواست اصلاح مدارک" submit-label="فرستادن درخواست اصلاح" @submit="sendRevise" @close="reviseOpen = false">
+      <Select v-model:value="sheet.reason" label="علت اصلاح" placeholder="انتخاب کنید" :options="fx.reasons" :error="sheet.error || undefined" @change="sheet.error = ''" />
+      <TextField v-model:value="sheet.message" label="توضیح برای مشتری" multiline :rows="3" :placeholder="fx.messagePlaceholder" help="مشتری این متن را در صفحه احراز و پیامک می‌بیند." />
+    </FormDialog>
     <ConfirmDialog v-if="rejectAsk" title="رد درخواست احراز؟" confirm-label="رد درخواست" danger require-reason :reason-options="reasonLabels" @cancel="rejectAsk = false" @confirm="reject">
       درخواست رد می‌شود و نتیجه با پیامک به مشتری خبر داده می‌شود.
     </ConfirmDialog>

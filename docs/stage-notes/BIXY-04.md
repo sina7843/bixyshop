@@ -9,7 +9,7 @@ until this stage wires their API (or phase F of the fix pack opens a form for th
 
 - `VerificationPage:submit (account)`
 - `VerificationPage:approve`
-- `VerificationPage:revise`
+- `VerificationPage:revise` (F-UI-13 reason sheet «درخواست اصلاح مدارک» → «فرستادن درخواست اصلاح»)
 - `VerificationPage:reject`
 - `CustomersPage:changeLevel`
 - `LimitsLevelsPage:save`
@@ -71,3 +71,14 @@ level 2 manual; customer step note «بررسی خودکار یا به‌دست 
 - **New document** («افزودن مدرک یا فیلد» on a level card): «نام مدرک», «نوع» (`image` «تصویر» | `text` «متن»),
   «اجباری». `POST /api/admin/settings/levels/:id/documents`. Image documents use the KYC upload rules of this stage
   (private storage, size/type checks, retention); a level used by pending reviews keeps its old document list for them.
+
+## Verification reason sheet (F-UI-13 / D11, UI built in the QA fix pack phase F)
+
+`/admin/verification`: «درخواست اصلاح» opens «درخواست اصلاح مدارک» (Select «علت اصلاح» from the reasons list, «توضیح برای
+مشتری» multiline, prefilled from the decision card); «رد درخواست» stays the D11 ConfirmDialog with a required reason.
+Review: `?fixture=design&open=revise | reject`.
+
+- `POST /api/admin/verifications/:id/request-changes { reasonId, message }` and `/reject { reasonId, message }` need
+  `verification`; the reason list is server data (`GET /api/admin/verifications/reasons`), the message is shown to the
+  customer on the verification page and in the SMS (texts settings), audited with the reviewer, the held payment stays
+  held (changes) or is released back to the wallet rules (reject).

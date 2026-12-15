@@ -87,6 +87,7 @@ variants listed here; any other failure is a regression. The designer re-exports
 | Home picks page `/admin/content/home` (Breadcrumb, «پرفروش‌ها» SegmentedControl «خودکار» / «دستی» with an ordered game list (up/down/remove, «افزودن بازی»), «پیشنهاد ویژه» manual ordered list, «ذخیره صفحه اصلی») | F-UI-12 (a), D16 | `/admin/content/home?fixture=design` |
 | Game page content `/admin/content/games/:gameSlug` (Breadcrumb, game Select, «معرفی», «راهنمای خرید» steps, «پرسش‌های رایج» accordion editor with reorder/delete, «سئو»: نشانی صفحه LTR, عنوان صفحه در گوگل «n از ۶۰», توضیح متا «n از ۱۶۰», Google preview, «متن سئو» with the blog tools (no «جدول») and the image block form) | F-UI-12 (b), D16, V-06 | `/admin/content/games/pubg-mobile?fixture=design` |
 | Texts tabs «پرسش‌های رایج» (site FAQ list, «پرسش تازه» / edit form, delete ConfirmDialog) and «متن صفحه‌ها» (links to home picks and game content, fixed page texts with an edit form) | F-UI-12 (c), D16 | `/admin/content/texts?fixture=design&tab=2`, `&tab=3` |
+| Verification reason sheet «درخواست اصلاح مدارک» (علت اصلاح Select, توضیح برای مشتری multiline, «فرستادن درخواست اصلاح»); «رد درخواست» keeps the D11 ConfirmDialog with required reason | F-UI-13, D11 | `/admin/verification?fixture=design&open=revise`, `&open=reject` |
 
 ## Contract changes
 
