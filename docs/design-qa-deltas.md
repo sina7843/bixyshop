@@ -41,6 +41,7 @@ variants listed here; any other failure is a regression. The designer re-exports
 | `s4-account-orders` desktop (under the gate) | D36 | Refunded order 1024 carries the DS-06 status `refunded`: one chip «برگشت وجه شد» (was PaymentChip + FulfillmentChip and a «۰ از ۱ ردیف» count) and it is listed under «انجام‌شده», not «در حال انجام». |
 | `s5-admin-rates` (all 4, over the gate: mobile-light 9.07 %, page 62 px taller) | V-01 | Named dollars: h2 «دلارها» with «دلار تازه» and one card per dollar (دلار عمومی live, دلار پابجی and دلار فری فایر manual; linked-package line, Switch description, «ویرایش نرخ» / «به‌روزرسانی از سرویس»); «گروه‌های سود» replaced by an info Notice with a «محصولات» link and the order Select; preview lines «قیمت دلاری» $4.99 / «× دلار پابجی (۸۱٬۰۰۰)» / «سود بسته (۱۰٪)», sale ۴۴۴٬۶۰۹; new log samples. |
 | `s5-admin-products` (all 4, over the gate) | V-01 | Package table: «گروه سود» removed, new columns «قیمت دلاری» (LTR), «دلار», «سود»; «ثابت» rows show «—»; new sample prices (۸۸٬۲۰۹ … ۲٬۰۸۴٬۱۹۰); chip «فرمول نرخ و سود: منتظر تأیید فنی» removed; mobile rows show «از دلار، $4.99 × دلار پابجی» and «سود ۱۰٪». |
+| `s5-admin-limits-levels` (all 4, already over the gate from D5/D27; mobile-light now 8.88 %, page 259 px taller) | V-02 | Third rule card «احراز برای همه‌ی خریدها» (shield, «از اولین خرید، با هر مبلغی», Switch «فعال» off, Select «سطح لازم» «سطح ۱», foot «مشتری پیش از اولین پرداخت باید این سطح را داشته باشد.»); Notice title «قانون‌های مستقل» and the lead speak of rules (was «دو قانون مستقل», «از یکی از این سقف‌ها بگذرد»). |
 
 ## New UI
 
@@ -59,6 +60,7 @@ variants listed here; any other failure is a regression. The designer re-exports
 | ConfirmDialog (Modal ≥768 px, BottomSheet below): row refund, refund approve/reject (reject asks a reason), manual wallet adjustment, block account, legacy level | DS-12 | `/admin/orders/1042?fixture=design` «برگشت وجه این ردیف»; `/admin/wallet?fixture=design` «تأیید برگشت وجه», «رد», «ثبت اصلاح»; `/admin/customers?fixture=design` «مسدود کردن حساب»; `/admin/customers/import?fixture=design` «افزودن پروفایل» with a level; gallery `/__design/components/ConfirmDialog` |
 | Blog editor «افزودن تصویر» (Modal ≥768 px, BottomSheet below): «تصویر» upload (jpg، png یا webp، تا ۲ مگابایت; «حجم تصویر بیشتر از ۲ مگابایت است.»), «متن جایگزین» (required, help «برای گوگل و کسی که تصویر را نمی‌بیند.»), «زیرنویس» (optional), «افزودن تصویر» / «انصراف» | D26 | `/admin/content/blog/sample-article?fixture=design` → toolbar «تصویر» |
 | Article inline image (`<figure>` text-column wide, cover radius 20/28 px, ratio from width/height, lazy; 12 px `--fg-3` start-aligned caption; 16 px around on mobile, 24 px on desktop) | D26 | `/blog/sample-article?fixture=design&state=inline-image` (the default `?fixture=design` article is unchanged) |
+| Checkout verification reason for the «احراز برای همه‌ی خریدها» rule (LevelCard reason «برای خرید از بیکسی‌شاپ احراز سطح ۱ لازم است.») | V-02 | `/checkout/verify?fixture=design&reason=all-purchases` |
 
 ## Contract changes
 

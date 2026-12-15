@@ -52,7 +52,12 @@ function submit() {
 
     <div class="vf__cols">
       <div class="vf__main">
-        <LevelCard :current="fx.level.current" :required="fx.level.required" :reason="fx.level.reason" :steps="fx.level.steps" />
+        <LevelCard
+          :current="fx.level.current"
+          :required="fx.level.required"
+          :reason="route.query.reason === 'all-purchases' ? fx.allPurchasesReason : fx.level.reason"
+          :steps="fx.level.steps"
+        />
 
         <section v-if="fx.accountTotal" class="vf__total">
           <div class="vf__total-head">
@@ -277,7 +282,7 @@ function submit() {
 .vf__upload-err {
   font-size: 12px;
   line-height: 20px;
-  color: var(--err-fg);
+  color: var(--err);
 }
 .vf__actions {
   display: flex;

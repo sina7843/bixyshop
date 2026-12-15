@@ -34,3 +34,14 @@ until this stage wires their API (or phase F of the fix pack opens a form for th
 - D11: «درخواست اصلاح» and «رد درخواست» both need a reason (the page's «علت اصلاح یا رد» Select; reject asks it again in ConfirmDialog). `POST /admin/verifications/:id/reject { reason, message }` refuses a missing reason, like request-changes. Each request records the source of its result, shown as «نتیجه بررسی»: «سیستمی» (automatic provider), «دستی، {نام همکار}» (staff decision, with the staff name) or «خطای سرویس احراز» (the provider failed, so it went to manual review).
 - D27: each verification level has a guide text («راهنمای این سطح», multiline, managed on the limits screen) that the customer sees on the verification step. Notices name the «سطح لازم» (the level the purchase needs), never «سطح بعد».
 - D28: a manual legacy entry (`POST /admin/customers/import/manual { phone, name, level }`) is saved only after the admin confirms «ثبت سطح»; the level is required, and the history records it with the admin's name, like the file import.
+
+## Client voice V-02: «احراز برای همه‌ی خریدها» (2026-10-17 brief)
+
+The admin rule is on `/admin/settings/limits` (third card, sample off, «سطح لازم» = «سطح ۱»); the checkout reason
+«برای خرید از بیکسی‌شاپ احراز سطح ۱ لازم است.» is the staging state `/checkout/verify?reason=all-purchases`.
+
+- Setting: `verifyAllPurchases { enabled, level: 'l1' | 'l2' }` next to the two cap rules.
+- The required level of a cart is the highest of: this rule's level (when the rule is on); the per-purchase cap
+  trigger; the account cap trigger.
+- The check runs before payment starts, as today. When this rule is the deciding one, the LevelCard reason is
+  «برای خرید از بیکسی‌شاپ احراز سطح {n} لازم است.»

@@ -4,6 +4,7 @@ export default {
   ruleOn: true,
   rules: [
     {
+      on: true,
       icon: 'receipt',
       title: 'سقف یک خرید',
       desc: 'بیشترین مبلغ هر سبد برای هر سطح',
@@ -16,6 +17,7 @@ export default {
       ],
     },
     {
+      on: true,
       icon: 'layers',
       title: 'سقف مجموع خرید حساب',
       desc: 'جمع همه خریدهای یک حساب',
@@ -27,6 +29,21 @@ export default {
         { status: 'l2', label: 'سطح ۲', value: '۲۰۰٬۰۰۰٬۰۰۰' },
       ],
     },
+    // V-02 (client voice): verification before any purchase; a required level instead of per-level amounts.
+    {
+      on: false,
+      icon: 'shield',
+      title: 'احراز برای همه‌ی خریدها',
+      desc: 'از اولین خرید، با هر مبلغی',
+      hasWindow: false,
+      foot: 'مشتری پیش از اولین پرداخت باید این سطح را داشته باشد.',
+      levels: [],
+    },
+  ],
+  allLevel: 'l1',
+  allLevels: [
+    { value: 'l1', label: 'سطح ۱' },
+    { value: 'l2', label: 'سطح ۲' },
   ],
   levels: [
     {

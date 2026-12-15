@@ -42,6 +42,8 @@ export default {
       { title: 'نتیجه و ادامه پرداخت', state: 'todo' },
     ] as LevelStep[],
   },
+  // V-02 staging state `?reason=all-purchases`: the «احراز برای همه‌ی خریدها» rule caused this step.
+  allPurchasesReason: 'برای خرید از بیکسی‌شاپ احراز سطح ۱ لازم است.',
   accountTotal: null as AccountTotal | null,
   fieldsNote: 'فیلدها نمونه‌اند: منتظر تأیید فنی',
   fields: [

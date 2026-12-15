@@ -12,6 +12,7 @@ const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/s
 // Local edit state, seeded once from the screen data.
 interface Form {
   rules: { on: boolean; caps: string[] }[]
+  allLevel: string
   levels: { name: string; guide: string; docs: boolean[]; method: string }[]
   outage: string
   tab: string
@@ -21,7 +22,8 @@ watchEffect(() => {
   const d = fx.value
   if (!d || form.value) return
   form.value = {
-    rules: d.rules.map((r) => ({ on: d.ruleOn, caps: r.levels.map((l) => l.value) })),
+    rules: d.rules.map((r) => ({ on: d.ruleOn && r.on, caps: r.levels.map((l) => l.value) })),
+    allLevel: d.allLevel,
     levels: d.levels.map((l) => ({ name: l.name, guide: l.guide, docs: l.docs.map((x) => x.on), method: d.method })),
     outage: d.outageValue,
     tab: d.levelTab,
@@ -36,7 +38,7 @@ const shownLevels = computed(() => {
 
 const saving = ref(false)
 function save() {
-  // API: PUT /admin/settings/limits (both cap rules, level names/documents/review method, outage fallback).
+  // API: PUT /admin/settings/limits (the cap rules and the «احراز برای همه‌ی خریدها» rule with its level, level names/documents/review method, outage fallback).
   notConnected('LimitsLevelsPage:save')
 }
 function cancel() {
@@ -51,8 +53,8 @@ function cancel() {
     <div class="ll-head">
       <div class="ll-head__text">
         <h1>سقف‌ها و سطح احراز</h1>
-        <p v-if="isDesktop">ورود همیشه فقط با کد یک‌بارمصرف است. احراز فقط پیش از پرداختی خواسته می‌شود که از یکی از این سقف‌ها بگذرد.</p>
-        <p v-else>ورود فقط با کد یک‌بارمصرف است. احراز فقط پیش از پرداختی که از سقف بگذرد.</p>
+        <p v-if="isDesktop">ورود همیشه فقط با کد یک‌بارمصرف است. احراز فقط پیش از پرداختی خواسته می‌شود که یکی از این قانون‌ها آن را بخواهد.</p>
+        <p v-else>ورود فقط با کد یک‌بارمصرف است. احراز فقط پیش از پرداختی که قانونی آن را بخواهد.</p>
       </div>
       <div v-if="isDesktop" class="ll-head__actions">
         <Button variant="ghost" size="sm" @click="cancel">انصراف</Button>
@@ -60,9 +62,9 @@ function cancel() {
       </div>
     </div>
 
-    <Notice tone="info" title="دو قانون مستقل">
-      <template v-if="isDesktop">هر دو قانون می‌توانند هم‌زمان فعال باشند. سبدی که از هرکدام بگذرد، پیش از پرداخت احراز سطح لازم را می‌خواهد. همه مبلغ‌ها نمونه‌اند.</template>
-      <template v-else>هر دو می‌توانند هم‌زمان فعال باشند. مبلغ‌ها نمونه‌اند.</template>
+    <Notice tone="info" title="قانون‌های مستقل">
+      <template v-if="isDesktop">قانون‌ها می‌توانند هم‌زمان فعال باشند. سبدی که یکی از آن‌ها احراز بخواهد، پیش از پرداخت بالاترین سطح لازم را می‌خواهد. همه مبلغ‌ها نمونه‌اند.</template>
+      <template v-else>قانون‌ها می‌توانند هم‌زمان فعال باشند. مبلغ‌ها نمونه‌اند.</template>
     </Notice>
 
     <div class="ll-grid">
@@ -81,6 +83,7 @@ function cancel() {
             <TextField v-model:value="form.rules[ri].caps[li]" :label="l.label" suffix="تومان" :input-props="{ inputmode: 'numeric', 'aria-label': `${r.title}، ${l.label}، تومان` }" />
           </div>
         </div>
+        <Select v-if="!r.levels.length" v-model:value="form.allLevel" label="سطح لازم" :options="[...fx.allLevels]" />
         <!-- D5: the account total is cumulative from sign-up and never goes down, so the window is fixed text, not a choice. -->
         <KeyValueList v-if="r.hasWindow" :items="[{ label: 'بازه محاسبه مجموع', value: 'از ابتدای عضویت' }]" />
         <span v-if="isDesktop" class="ll-foot">{{ r.foot }}</span>
