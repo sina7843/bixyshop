@@ -16,13 +16,19 @@ const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/s
 
 useShell(() => ({ tab: 4, user: fx.value?.user ?? null, cartCount: fx.value?.cartCount ?? null }))
 
-// API: GET /account/tickets?state=open|closed — the filter is server-side. Until the customer switches it,
-// the loaded list is shown as it came (the board lists all three under «باز»); after that it is narrowed locally.
+// API: GET /account/tickets?state=open|closed — the filter is server-side; until then the loaded list is narrowed here.
+// D21: a closed ticket is counted and listed under «بسته» only (the board listed all three under «باز»).
 const filter = ref(0)
-const filtered = ref(false)
-const tickets = computed(() =>
-  (fx.value?.tickets ?? []).filter((t) => !filtered.value || (t.status === 'closed') === (filter.value === 1)),
-)
+const isClosed = (t: { status: string }) => t.status === 'closed'
+const tickets = computed(() => (fx.value?.tickets ?? []).filter((t) => isClosed(t) === (filter.value === 1)))
+const filterTabs = computed(() => {
+  const all = fx.value?.tickets ?? []
+  const closed = all.filter(isClosed).length
+  return [
+    { label: 'باز', count: all.length - closed },
+    { label: 'بسته', count: closed },
+  ]
+})
 
 const faqOpen = ref(0)
 
@@ -64,7 +70,7 @@ function newTicket() {
             <Button variant="primary" size="md" icon="plus" @click="newTicket">تیکت جدید</Button>
           </div>
           <h2 v-else id="sup-tickets" class="bx-sr">تیکت‌ها</h2>
-          <Tabs v-model:active="filter" :items="fx.filters" @change="filtered = true" />
+          <Tabs v-model:active="filter" :items="filterTabs" />
           <div class="sup-tickets">
             <TicketItem
               v-for="t in tickets"
@@ -78,7 +84,7 @@ function newTicket() {
               :to="{ name: 'account-support-chat', params: { ticketId: t.id } }"
             />
           </div>
-          <NoResults v-if="!tickets.length" @clear="filter = 0; filtered = false" />
+          <NoResults v-if="!tickets.length" @clear="filter = 0" />
         </section>
 
         <section class="sup-faq" aria-labelledby="sup-faq">

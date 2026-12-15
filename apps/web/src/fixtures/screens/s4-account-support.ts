@@ -37,10 +37,7 @@ const messages: Message[] = [
 export default {
   cartCount: 0,
   user: 'حساب من',
-  filters: [
-    { label: 'باز', count: 2 },
-    { label: 'بسته', count: 1 },
-  ],
+  // D21: the «باز» / «بسته» tab counts come from the tickets' status (SupportPage).
   tickets,
   faq: [
     { q: 'سفارشم چقدر طول می‌کشد؟', a: 'زمان انجام به بازی و بسته بستگی دارد. وضعیت هر ردیف را در جزئیات سفارش می‌بینید.' },
