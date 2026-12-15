@@ -40,7 +40,7 @@ function refresh(i: number) {
     <div class="rt-head">
       <div class="rt-head__text">
         <h1>نرخ و سود</h1>
-        <p v-if="isDesktop">قیمت فروش بسته = مقدار × نرخ گروه + سود گروه، بدون گرد کردن. ترتیب سود ترکیبی: منتظر تأیید فنی. ارقام نمونه‌اند.</p>
+        <p v-if="isDesktop">قیمت فروش بسته = مقدار × نرخ گروه + سود گروه، بدون گرد کردن. ترتیب سود و تخفیف: منتظر تأیید فنی. ارقام نمونه‌اند.</p>
         <p v-else>قیمت = مقدار × نرخ گروه + سود گروه، بدون گرد کردن. ارقام نمونه‌اند.</p>
       </div>
       <Button v-if="isDesktop" variant="primary" size="sm" icon="check" :loading="saving" @click="save">ذخیره تغییرات</Button>
@@ -109,7 +109,7 @@ function refresh(i: number) {
 
         <div class="rt-groups__foot">
           <div class="rt-info"><Icon name="info" :size="18" /><span>قیمت گرد نمی‌شود؛ قیمت فروش همان عدد محاسبه‌شده است.</span></div>
-          <Select v-if="isDesktop" v-model:value="order" label="ترتیب سود ترکیبی" :options="[...fx.orders]" help="منتظر تأیید فنی" />
+          <Select v-if="isDesktop" v-model:value="order" label="ترتیب سود و تخفیف" :options="[...fx.orders]" help="منتظر تأیید فنی" />
         </div>
       </section>
 
