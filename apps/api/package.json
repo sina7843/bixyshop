@@ -11,6 +11,7 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=../../.env src/db/migrate.ts",
+    "db:seed:demo": "tsx --env-file-if-exists=../../.env src/cli/seed-demo.ts",
     "admin:provision": "tsx --env-file-if-exists=../../.env src/cli/provision-admin.ts",
     "admin:revoke-role": "tsx --env-file-if-exists=../../.env src/cli/staff-admin.ts revoke-role",
     "admin:block": "tsx --env-file-if-exists=../../.env src/cli/staff-admin.ts block",
