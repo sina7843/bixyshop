@@ -9,6 +9,8 @@ import { toLatinDigits } from '@bixyshop/shared'
 import { formatToman } from '@/lib/format'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
+import { canCustomer } from '@/lib/session'
+import { useRoute } from 'vue-router'
 
 const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s5-admin-wallet').default>('s5-admin-wallet')
 const stats = computed(() => (fx.value ? (isDesktop.value ? fx.value.desktop : fx.value.mobile).stats : []))
@@ -34,8 +36,12 @@ function confirmDecision() {
   decide.value = null
 }
 
-const sheet = ref(false)
-const form = reactive({ phone: undefined as string | undefined, kind: undefined as string | undefined, amount: undefined as string | undefined, reason: '' })
+// D8: manual increase/decrease stays, only for «مالی» (same check as C14), with a required reason and a confirm step.
+const canWallet = computed(() => canCustomer('wallet'))
+// /admin/wallet?adjust=<phone> (from the customers page) opens the form for that customer.
+const adjustPhone = useRoute().query.adjust
+const sheet = ref(typeof adjustPhone === 'string')
+const form = reactive({ phone: typeof adjustPhone === 'string' ? adjustPhone : undefined, kind: undefined as string | undefined, amount: undefined as string | undefined, reason: '' })
 watchEffect(() => {
   if (!fx.value) return
   form.phone ??= fx.value.adjust.phone
@@ -53,7 +59,11 @@ const adjustAmount = computed(() => {
 const adjustConfirm = ref(false)
 function submitAdjust() {
   reasonError.value = form.reason.trim() ? '' : 'دلیل را بنویسید.'
-  amountError.value = adjustAmount.value ? '' : 'مبلغ را درست وارد کنید.'
+  amountError.value = !adjustAmount.value
+    ? 'مبلغ را درست وارد کنید.'
+    : form.kind === 'sub' && fx.value && BigInt(adjustAmount.value) > BigInt(fx.value.adjust.balance)
+      ? 'موجودی کیف پول کمتر از این مبلغ است.'
+      : ''
   if (reasonError.value || amountError.value) return
   adjustConfirm.value = true // DS-12 / D8: confirm first
 }
@@ -77,7 +87,7 @@ const adjustWrap = computed(() =>
         <h1>کیف پول و تراکنش‌ها</h1>
         <p v-if="isDesktop" class="wal-head__lead">همه حرکت‌های کیف پول مشتریان. هر اصلاح دستی با دلیل و نام ثبت‌کننده می‌ماند. ارقام نمونه‌اند.</p>
       </div>
-      <IconButton v-if="!isDesktop" icon="edit" label="اصلاح دستی کیف پول" @click="sheet = true" />
+      <IconButton v-if="!isDesktop && canWallet" icon="edit" label="اصلاح دستی کیف پول" @click="sheet = true" />
     </div>
 
     <div class="wal-stats">
@@ -145,14 +155,14 @@ const adjustWrap = computed(() =>
         </div>
       </section>
 
-      <component :is="adjustWrap.is" v-bind="adjustWrap">
+      <component :is="adjustWrap.is" v-if="canWallet" v-bind="adjustWrap">
         <h2 v-if="isDesktop" class="wal-card__title">اصلاح دستی کیف پول</h2>
         <form class="wal-form" novalidate @submit.prevent="submitAdjust">
           <!-- API: GET /admin/customers?phone= fills the customer line under the field. -->
           <TextField v-model:value="form.phone" label="موبایل مشتری" dir="ltr" :success="fx.adjust.customer" />
           <SegmentedControl v-model:value="form.kind" label="نوع" :options="[...fx.adjust.kinds]" />
           <TextField v-model:value="form.amount" label="مبلغ" suffix="تومان" :error="amountError" />
-          <TextField v-model:value="form.reason" label="دلیل" :placeholder="fx.adjust.reasonPlaceholder" required multiline :rows="3" :error="reasonError" help="مشتری دلیل را در تراکنش‌هایش می‌بیند." />
+          <TextField v-model:value="form.reason" label="دلیل" :placeholder="fx.adjust.reasonPlaceholder" required multiline :rows="3" :error="reasonError" help="مشتری فقط «اصلاح کیف پول» و مبلغ را می‌بیند؛ دلیل داخلی می‌ماند." />
           <Button variant="primary" block icon="check" :loading="saving" @click="submitAdjust">ثبت اصلاح</Button>
         </form>
       </component>

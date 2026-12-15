@@ -18,9 +18,8 @@ until this stage wires their API (or phase F of the fix pack opens a form for th
 - `PaymentResultPage:retryPayment`
 - `PaymentResultPage:recheck`
 - `WalletPage:pay (account top-up)`
-- `WalletPage:submitAdjust (admin)`
+- `WalletPage:submitAdjust (admin)` (after ConfirmDialog «اصلاح کیف پول»; the customers page «اصلاح کیف پول» opens this form via `/admin/wallet?adjust=<phone>`, D8)
 - `WalletPage:خروجی فایل`
-- `CustomersPage:adjustWallet`
 - `OrdersPage:assign`
 - `OrdersPage:exportFile`
 - `WalletPage:approveRefund`, `WalletPage:rejectRefund` (admin; reject sends the reason from the ConfirmDialog, DS-12)
@@ -29,3 +28,7 @@ until this stage wires their API (or phase F of the fix pack opens a form for th
 - `OrderDetailPage:اقدام‌های بیشتر`
 - `QueuePage:claim`
 - `QueuePage:refresh`
+
+## Design decisions (phase E, owner-approved 2026-12-13)
+
+- D8: manual wallet increase/decrease stays, only for staff with «مالی» (`finance`). The server rejects an adjustment without `finance`, without a reason, with a non-integer or zero amount, or a «کاهش» above the balance («موجودی کیف پول کمتر از این مبلغ است.»). Each adjustment is a wallet transaction of type «اصلاح دستی» with staff name, time, reason, amount and the balance after it (append-only, audited). The customer's own history shows «اصلاح کیف پول» and the amount, never the internal reason. The form fills the customer line and balance from `GET /admin/customers?phone=`.

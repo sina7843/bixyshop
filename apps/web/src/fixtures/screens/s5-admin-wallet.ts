@@ -36,6 +36,8 @@ export default {
     kind: 'add',
     phone: '0912 345 6789',
     customer: 'سارا محمدی، موجودی ۵۰۰٬۰۰۰ تومان',
+    // D8: a «کاهش» above this balance is refused in the form (the server checks again).
+    balance: 500000,
     amount: '۵۰٬۰۰۰',
     reasonPlaceholder: 'مثلاً: جبران تأخیر سفارش 1039',
   },

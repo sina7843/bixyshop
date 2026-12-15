@@ -72,10 +72,9 @@ function openCustomer(phone: string) {
 // C14 (F-11): wallet actions need canOnCustomer 'wallet' (finance), level actions 'level' (verification).
 const canWallet = computed(() => canCustomer('wallet'))
 const canLevel = computed(() => canCustomer('level'))
-function adjustWallet() {
-  // API: POST /admin/customers/:phone/wallet-adjustments { amount, reason } — opens the adjustment form (not drawn on this board).
-  notConnected('CustomersPage:adjustWallet')
-}
+// D8: only staff with «مالی» see it; it opens the wallet page's adjustment form for this customer, whose submit
+// goes through ConfirmDialog «اصلاح کیف پول».
+const adjustTo = (phone: string) => ({ name: 'admin-wallet', query: { adjust: phone } })
 function changeLevel() {
   // API: PATCH /admin/customers/:phone/level { level, reason } — opens the level form (not drawn on this board).
   notConnected('CustomersPage:changeLevel')
@@ -161,7 +160,7 @@ function confirmBlock() {
             </RouterLink>
           </div>
           <div class="cus__actions">
-            <Button variant="secondary" size="sm" icon="wallet" :disabled="!canWallet" disabled-reason="اصلاح کیف پول فقط با دسترسی «مالی» است." @click="adjustWallet">اصلاح کیف پول</Button>
+            <Button v-if="canWallet" variant="secondary" size="sm" icon="wallet" :to="adjustTo(fx.selected.phone)">اصلاح کیف پول</Button>
             <Button variant="secondary" size="sm" icon="shield" :disabled="!canLevel" disabled-reason="تغییر سطح فقط با دسترسی «بررسی احراز» است." @click="changeLevel">تغییر سطح</Button>
           </div>
           <Button variant="ghost" size="sm" icon="lock" @click="blockAccount">مسدود کردن حساب</Button>
@@ -196,7 +195,7 @@ function confirmBlock() {
             <KeyValueList @copy="copied" :items="fx.selected.detail" />
             <div class="cus__actions">
               <Button variant="secondary" size="md" icon="receipt" :to="{ name: 'admin-orders', query: { customer: fx.selected.phone } }">سفارش‌ها</Button>
-              <Button variant="secondary" size="md" icon="wallet" :disabled="!canWallet" disabled-reason="اصلاح کیف پول فقط با دسترسی «مالی» است." @click="adjustWallet">اصلاح کیف پول</Button>
+              <Button v-if="canWallet" variant="secondary" size="md" icon="wallet" :to="adjustTo(fx.selected.phone)">اصلاح کیف پول</Button>
               <Button variant="secondary" size="md" icon="shield" :disabled="!canLevel" disabled-reason="تغییر سطح فقط با دسترسی «بررسی احراز» است." @click="changeLevel">تغییر سطح</Button>
               <Button variant="ghost" size="md" icon="lock" @click="blockAccount">مسدود کردن</Button>
             </div>
