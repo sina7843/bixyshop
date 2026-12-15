@@ -1,7 +1,7 @@
 // BIXY-02: public catalog (PRD §3, §11) and admin catalog, suppliers, compliance reviews and inventory (§7, §9, §18.4).
 // Admin routes need staff + MFA + `edit` (catalog manager); review decisions need `settings` and a second person.
 import type { FastifyInstance, FastifyRequest } from 'fastify'
-import { and, asc, count, desc, eq, inArray, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, inArray, ne, sql } from 'drizzle-orm'
 import {
   batchCreateBody,
   checkOrderFields,
@@ -22,6 +22,7 @@ import {
   supplierBody,
   supplierUpdateBody,
   unitVoidBody,
+  unitsQuery,
   type GateReason,
   type OrderFieldDef,
   type PublicGame,
@@ -146,6 +147,8 @@ const adminPackage = (e: Evaluated) => ({
   reasons: e.reasons,
   complianceReasons: e.compliance,
   approvedReviewId: e.review?.id ?? null,
+  // Only this supplier's batches count as stock (the approval binds one supplier).
+  approvedSupplierId: e.review?.supplierId ?? null,
   reviewDueAt: e.review?.reviewDueAt.toISOString() ?? null,
 })
 
@@ -346,7 +349,9 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
       package: adminPackage(e!),
       reviews: reviews.map(reviewDto),
       batches: batches.map((r) => batchDto({ ...r.b, supplierName: r.supplierName })),
-      units: units.map((u) => ({ ...u, createdAt: u.createdAt.toISOString() })),
+      units: units.units,
+      unitsTotal: units.total,
+      unitCounts: units.counts,
     }
   })
 
@@ -525,9 +530,21 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
       const from = b.decision === 'revoked' ? 'approved' : 'pending'
       if (cur.status !== from) throw new AppError('CONFLICT', { details: { reason: 'STATUS', status: cur.status } })
       if (b.decision === 'approved' && cur.reviewDueAt <= new Date()) throw invalid('reviewDueAt', 'review date has passed; submit a new review')
+      const now = new Date()
+      if (b.decision === 'approved') {
+        // One current approval per package: the package lock serialises approvers, older approvals are superseded,
+        // so revoking this one later never silently brings older evidence (other scope or supplier) back.
+        await tx.select({ id: packages.id }).from(packages).where(eq(packages.id, cur.packageId)).for('update')
+        const old = await tx
+          .update(policyReviews)
+          .set({ status: 'revoked', decidedBy: me, decidedAt: now, decisionNote: `superseded by ${id}` })
+          .where(and(eq(policyReviews.packageId, cur.packageId), eq(policyReviews.status, 'approved'), ne(policyReviews.id, id)))
+          .returning({ id: policyReviews.id })
+        for (const o of old) await writeAudit(tx, { ...actor(req), action: 'catalog.review.superseded', targetType: 'policy_review', targetId: o.id, metadata: { packageId: cur.packageId, supersededBy: id } })
+      }
       const [r] = await tx
         .update(policyReviews)
-        .set({ status: b.decision, decidedBy: me, decidedAt: new Date(), decisionNote: b.note ?? null })
+        .set({ status: b.decision, decidedBy: me, decidedAt: now, decisionNote: b.note ?? null })
         .where(and(eq(policyReviews.id, id), eq(policyReviews.status, from)))
         .returning()
       await writeAudit(tx, { ...actor(req), action: `catalog.review.${b.decision}`, targetType: 'policy_review', targetId: id, metadata: { packageId: cur.packageId } })
@@ -572,9 +589,10 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
     return { batch: batchDto(row) }
   })
 
-  app.get<{ Querystring: { packageId?: string } }>('/api/admin/inventory/units', edit, async (req) => {
-    const rows = await unitsOf(app.db, uuidParam(req.query.packageId))
-    return { units: rows.map((u) => ({ ...u, createdAt: u.createdAt.toISOString() })) }
+  app.get('/api/admin/inventory/units', edit, async (req) => {
+    const { packageId, ...q } = unitsQuery.parse(req.query)
+    const r = await unitsOf(app.db, packageId, q)
+    return { units: r.units, total: r.total, counts: r.counts }
   })
 
   app.post<{ Params: { id: string } }>('/api/admin/inventory/units/:id/void', edit, async (req) => {

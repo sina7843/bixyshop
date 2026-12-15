@@ -25,7 +25,11 @@ errors, CSRF, rate limiter). Decisions and client-voice conflicts: `DECISIONS.md
   expires_at).
 
 ## Sale gate (`apps/api/src/modules/catalog/gate.ts`)
-Computed on every read from the newest approved review (no job, so expiry and revocation act at once). Reasons
+Computed on every read from the current approved review (no job, so expiry and revocation act at once). Approving a
+review supersedes older approvals of the package (status `revoked`, note `superseded by <id>`, audit
+`catalog.review.superseded`), so there is one current approval and a revoke never revives old evidence. Sellable stock
+is the available units of unexpired batches **from the approved review's supplier only** (`approvedSupplierOf`); batches
+of other suppliers are recorded but never count. Reasons
 (`GATE_REASONS` in `packages/shared/src/catalog.ts`, Persian in `GATE_REASON_FA`):
 - compliance (only a review clears them): `DEMO`, `NO_APPROVAL`, `APPROVAL_EXPIRED`, `METHOD_NOT_APPROVED`,
   `REGION_NOT_APPROVED`, `PLATFORM_NOT_APPROVED`, `PSP_NOT_ACCEPTED`, `SUPPLIER_SUSPENDED`, `NO_PLAYER_FIELD`;
@@ -49,7 +53,8 @@ Computed on every read from the newest approved review (no job, so expiry and re
 ## Admin API (staff + MFA + `edit`; decisions need `settings`)
 - Games: `GET/POST /api/admin/products`, `GET/PATCH /api/admin/products/:gameId`, `PUT /api/admin/products/:gameId/field-order`.
 - Packages: `POST /api/admin/products/:gameId/packages`, `GET/PATCH /api/admin/packages/:id` (GET also returns reviews,
-  batches and code unit ids/status, never code contents). Platform/region must be the game's; fixed price must be a whole
+  batches, the first 500 code unit ids/status as `units`, `unitsTotal` and `unitCounts` by status, never code contents;
+  the package carries `approvedSupplierId`). Platform/region must be the game's; fixed price must be a whole
   toman (IRR multiple of 10); a `usd` package has no price until BIXY-03.
 - Fields: `POST /api/admin/products/:gameId/fields`, `PATCH/DELETE /api/admin/fields/:id` (≤ 20 per game).
 - Suppliers: `GET/POST /api/admin/suppliers`, `PATCH /api/admin/suppliers/:id`.
@@ -60,7 +65,7 @@ Computed on every read from the newest approved review (no job, so expiry and re
 - Inventory: `GET/POST /api/admin/inventory/batches` (USD ≤ 2 decimals, IRR whole rial, IRR has no USD rate, region =
   package region, code packages need exactly `unitsReceived` distinct codes), `POST /api/admin/inventory/batches/:id/adjust
   { delta, reason }` (non-code only; atomic conditional update, 0 ≤ available ≤ received − reserved), `GET
-  /api/admin/inventory/units?packageId=`, `POST /api/admin/inventory/units/:id/void { reason }`.
+  /api/admin/inventory/units?packageId=&batchId=&status=&offset=` → `{ units (≤ 500), total, counts }`, `POST /api/admin/inventory/units/:id/void { reason }`.
 - Batch DTO: amounts in major units of the batch currency (`"80.00"` USD, `"800000"` IRR), `unitCost` = (paid + fees) /
   units received, 4 decimals, in that currency (PRD §6.4: actual cost, never face value, IRR never × USD rate).
 - Every write is audited in the same transaction (`catalog.*`, `supplier.*`, `inventory.*`); code contents never enter
@@ -68,10 +73,13 @@ Computed on every read from the newest approved review (no job, so expiry and re
 
 ## Inventory primitives for BIXY-05 (`apps/api/src/modules/catalog/inventory.ts`)
 - `holdStock(db, packageId, quantity, ttlSeconds = 900)` → `{ holdId, expiresAt }` or `OUT_OF_STOCK`: locks the package's
-  batches (`FOR UPDATE`, oldest first), moves units from available to reserved, reserves vault rows for code packages.
-- `releaseHold(db, holdId)`: idempotent. Nothing sweeps expired holds yet: BIXY-05's checkout adds that and the consume /
-  deliver step (decrypt a code only for the entitled customer).
+  batches of the approved supplier (`FOR UPDATE`, oldest first), moves units from available to reserved, reserves vault
+  rows for code packages. No approved review → `OUT_OF_STOCK`.
+- `releaseHold(db, holdId)`: idempotent. `releaseExpiredHolds(db, now?)` releases every held row past `expires_at` and
+  returns the count; nothing schedules it yet: BIXY-05 runs it (sweeper / before quoting) and adds consume / deliver
+  (decrypt a code only for the entitled customer).
 - Vault keys: HKDF-SHA256 of `MFA_ENCRYPTION_KEY` with labels `bixyshop:code-vault:v1` / `bixyshop:code-hash:v1`.
+  Release gate: no real codes before a dedicated `CODE_VAULT_KEY` with versioning and a re-encrypt tool (`DECISIONS.md`).
 
 ## Demo seed
 `npm run db:seed:demo -w @bixyshop/api` (needs `DATABASE_URL`): four fictional `is_demo` games with packages, no

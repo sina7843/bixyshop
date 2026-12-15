@@ -1,7 +1,7 @@
 // Supplier batches (actual cost), the code vault, stock levels and holds. Holds are the reservation bookkeeping
 // that BIXY-05 checkout uses; dispatch/delivery is BIXY-05. Codes are encrypted and never returned here.
 import { hkdfSync, randomUUID } from 'node:crypto'
-import { and, asc, eq, gt, inArray, sql } from 'drizzle-orm'
+import { and, asc, count, eq, gt, inArray, lte, sql } from 'drizzle-orm'
 import type { z } from 'zod'
 import { divDecimal, parseDecimal, type batchCreateBody } from '@bixyshop/shared'
 import type { Config } from '../../config'
@@ -10,6 +10,7 @@ import { inventoryHolds, inventoryUnits, packages, supplierBatches, suppliers } 
 import { AppError } from '../../core/errors'
 import { hmacHex } from '../../core/crypto'
 import { encryptSecret } from '../staff/mfa'
+import { approvedSupplierOf } from './gate'
 
 /**
  * Vault keys are derived from MFA_ENCRYPTION_KEY with HKDF (separate labels for encryption and the duplicate hash).
@@ -114,6 +115,7 @@ export async function createBatch(db: DbLike, cfg: Config, actorId: string, body
 /**
  * Takes `quantity` units off sale (oldest batch first) until released or consumed. Batch rows are locked, so
  * concurrent holds serialise per package and never oversell; the CHECK constraints are the last line.
+ * Only batches of the current approved review's supplier are held (the same stock the gate counts).
  */
 export async function holdStock(db: DbLike, packageId: string, quantity: number, ttlSeconds = 900, now = new Date()) {
   return db.transaction(async (tx) => {
@@ -122,7 +124,14 @@ export async function holdStock(db: DbLike, packageId: string, quantity: number,
     const batches = await tx
       .select({ id: supplierBatches.id, available: supplierBatches.unitsAvailable })
       .from(supplierBatches)
-      .where(and(eq(supplierBatches.packageId, packageId), gt(supplierBatches.unitsAvailable, 0), sql`(${supplierBatches.expiresAt} is null or ${supplierBatches.expiresAt} > ${now})`))
+      .where(
+        and(
+          eq(supplierBatches.packageId, packageId),
+          gt(supplierBatches.unitsAvailable, 0),
+          sql`${supplierBatches.supplierId} = ${approvedSupplierOf(packageId)}`,
+          sql`(${supplierBatches.expiresAt} is null or ${supplierBatches.expiresAt} > ${now})`,
+        ),
+      )
       .orderBy(asc(supplierBatches.purchasedAt), asc(supplierBatches.id))
       .for('update')
     if (batches.reduce((s, b) => s + b.available, 0) < quantity) throw new AppError('OUT_OF_STOCK')
@@ -167,7 +176,17 @@ export async function releaseHold(db: DbLike, holdId: string) {
     if (rows.length) await tx.update(inventoryUnits).set({ status: 'available', holdId: null, updatedAt: new Date() }).where(and(eq(inventoryUnits.holdId, holdId), eq(inventoryUnits.status, 'reserved')))
   })
 }
-// ponytail: expired holds are released by BIXY-05's checkout sweeper (releaseHold per expired hold_id); nothing sweeps yet.
+
+/** Puts every expired hold back on sale; returns how many holds it released. */
+export async function releaseExpiredHolds(db: DbLike, now = new Date()) {
+  const rows = await db
+    .selectDistinct({ holdId: inventoryHolds.holdId })
+    .from(inventoryHolds)
+    .where(and(eq(inventoryHolds.status, 'held'), lte(inventoryHolds.expiresAt, now)))
+  for (const r of rows) await releaseHold(db, r.holdId)
+  return rows.length
+}
+// ponytail: nothing schedules releaseExpiredHolds yet; BIXY-05 runs it from its checkout sweeper (and before quoting).
 
 /** Manual count correction of a non-code batch; never below zero or above what was received. */
 export async function adjustBatch(db: DbLike, batchId: string, delta: number) {
@@ -217,13 +236,33 @@ export async function voidUnit(db: DbLike, unitId: string) {
   })
 }
 
-export const unitsOf = (db: DbLike, packageId: string) =>
-  db
-    .select({ id: inventoryUnits.id, batchId: inventoryUnits.batchId, status: inventoryUnits.status, createdAt: inventoryUnits.createdAt })
-    .from(inventoryUnits)
-    .where(eq(inventoryUnits.packageId, packageId))
-    .orderBy(asc(inventoryUnits.createdAt), asc(inventoryUnits.id))
-    .limit(500)
+export const UNITS_PAGE = 500
+type UnitStatus = (typeof inventoryUnits.$inferSelect)['status']
+
+/** One page of vault rows (never the codes) plus the filtered total and per-status counts of the whole package. */
+export async function unitsOf(db: DbLike, packageId: string, q: { batchId?: string; status?: UnitStatus; offset?: number } = {}) {
+  const where = and(
+    eq(inventoryUnits.packageId, packageId),
+    q.batchId ? eq(inventoryUnits.batchId, q.batchId) : undefined,
+    q.status ? eq(inventoryUnits.status, q.status) : undefined,
+  )
+  const [units, [total], byStatus] = await Promise.all([
+    db
+      .select({ id: inventoryUnits.id, batchId: inventoryUnits.batchId, status: inventoryUnits.status, createdAt: inventoryUnits.createdAt })
+      .from(inventoryUnits)
+      .where(where)
+      .orderBy(asc(inventoryUnits.createdAt), asc(inventoryUnits.id))
+      .limit(UNITS_PAGE)
+      .offset(q.offset ?? 0),
+    db.select({ n: count() }).from(inventoryUnits).where(where),
+    db.select({ status: inventoryUnits.status, n: count() }).from(inventoryUnits).where(eq(inventoryUnits.packageId, packageId)).groupBy(inventoryUnits.status),
+  ])
+  return {
+    units: units.map((u) => ({ ...u, createdAt: u.createdAt.toISOString() })),
+    total: total!.n,
+    counts: Object.fromEntries(byStatus.map((r) => [r.status, r.n])) as Partial<Record<UnitStatus, number>>,
+  }
+}
 
 export const batchesOf = (db: DbLike, packageIds: string[]) =>
   packageIds.length

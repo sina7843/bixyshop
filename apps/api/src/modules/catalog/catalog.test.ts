@@ -4,7 +4,7 @@ import { eq, sql } from 'drizzle-orm'
 import { buildApp } from '../../app'
 import { auditEvents, categories, inventoryUnits, policyReviews, supplierBatches } from '../../db/schema'
 import { loginAs, makeApp, testConfig, testDb } from '../../../test/helpers'
-import { holdStock, releaseHold } from './inventory'
+import { holdStock, releaseExpiredHolds, releaseHold } from './inventory'
 import { seedDemo } from '../../cli/seed-demo'
 
 let app: FastifyInstance
@@ -79,7 +79,7 @@ const addBatch = (h: H, packageId: string, supplierId: string, over: object = {}
 
 describe('catalog manager: game, package, cost batch', () => {
   it('creates a game, a package and a USD cost batch with the actual per-unit cost', async () => {
-    const { cm, g, p, s } = await setup()
+    const { cm, g, p, s } = await setup({ approve: true })
     expect(g).toMatchObject({ slug: 'test-arena', status: 'published', isDemo: false })
     expect(p).toMatchObject({ label: '325', priceIrr: '4446090', listed: false, purchasable: false })
     expect(p.complianceReasons).toContain('NO_APPROVAL')
@@ -212,6 +212,42 @@ describe('listing gate (supplier / publisher / payment acceptance)', () => {
     expect((await call('POST', `/api/packages/${p.id}/fields/check`, {}, { values: { player_id: '512345678' } })).statusCode).toBe(404)
   })
 
+  it('only batches of the approved supplier are sellable stock (provenance binds the supply path)', async () => {
+    const { cm, g, p, s } = await setup({ approve: true, list: true })
+    const other = (await call('POST', '/api/admin/suppliers', cm.headers, { ...SUPPLIER, name: 'تأمین‌کننده‌ی بدون بررسی' })).json().supplier
+    expect((await addBatch(cm.headers, p.id, other.id, { unitsReceived: 50 })).statusCode).toBe(201)
+    const pub = async () => (await call('GET', `/api/games/${g.slug}`)).json().game.packages[0]
+    expect(await pub()).toMatchObject({ purchasable: false, availability: 'out_of_stock', reasons: ['OUT_OF_STOCK'] })
+    await expect(holdStock(testDb, p.id, 1)).rejects.toMatchObject({ errorCode: 'OUT_OF_STOCK' })
+    const own = (await addBatch(cm.headers, p.id, s.id, { unitsReceived: 2, invoiceRef: 'INV-A' })).json().batch
+    expect(await pub()).toMatchObject({ purchasable: true, availability: 'low' })
+    const admin = (await call('GET', `/api/admin/packages/${p.id}`, cm.headers)).json()
+    expect(admin.package).toMatchObject({ stock: 2, approvedSupplierId: s.id })
+    // A hold never takes the unreviewed supplier's units, even when the approved ones run out.
+    await holdStock(testDb, p.id, 2)
+    await expect(holdStock(testDb, p.id, 1)).rejects.toMatchObject({ errorCode: 'OUT_OF_STOCK' })
+    const rows = await testDb.select().from(supplierBatches).where(eq(supplierBatches.packageId, p.id))
+    expect(Object.fromEntries(rows.map((b) => [b.id === own.id ? 'own' : 'other', b.unitsAvailable]))).toEqual({ own: 0, other: 50 })
+  })
+
+  it('approving a review supersedes older approvals: revoking the newest never revives old evidence', async () => {
+    const { cm, boss, g, p, s, reviewId: first } = await setup({ approve: true, list: true })
+    await addBatch(cm.headers, p.id, s.id)
+    const y = (await call('POST', '/api/admin/suppliers', cm.headers, { ...SUPPLIER, name: 'تأمین‌کننده Y' })).json().supplier
+    const second = (await call('POST', `/api/admin/packages/${p.id}/reviews`, cm.headers, review(y.id))).json().review.id
+    expect((await call('POST', `/api/admin/reviews/${second}/decision`, boss.headers, { decision: 'approved' })).statusCode).toBe(200)
+    const [old] = await testDb.select().from(policyReviews).where(eq(policyReviews.id, first!))
+    expect(old).toMatchObject({ status: 'revoked', decisionNote: `superseded by ${second}` })
+    // Supplier X's batch no longer counts under Y's approval.
+    expect((await call('GET', `/api/games/${g.slug}`)).json().game.packages[0]).toMatchObject({ purchasable: false, reasons: ['OUT_OF_STOCK'] })
+    expect((await call('POST', `/api/admin/reviews/${second}/decision`, boss.headers, { decision: 'revoked' })).statusCode).toBe(200)
+    expect((await call('GET', `/api/games/${g.slug}`)).json().game.packages).toHaveLength(0)
+    expect((await call('GET', `/api/admin/packages/${p.id}`, cm.headers)).json().package.complianceReasons).toEqual(['NO_APPROVAL'])
+    const audit = await testDb.select().from(auditEvents).where(eq(auditEvents.action, 'catalog.review.superseded'))
+    expect(audit).toHaveLength(1)
+    expect(audit[0]).toMatchObject({ targetId: first, metadata: { supersededBy: second } })
+  })
+
   it('demo items are browse-only and can never be listed; drafts are not public', async () => {
     const demo = await setup({ approve: true, publish: true })
     // isDemo is not an admin field (the seed sets it): the api refuses it.
@@ -314,7 +350,7 @@ describe('code vault and stock', () => {
   })
 
   it('holds are race-safe: 20 concurrent single holds on 5 units → exactly 5 succeed, no negative stock', async () => {
-    const { cm, p, s } = await setup()
+    const { cm, p, s } = await setup({ approve: true })
     await addBatch(cm.headers, p.id, s.id, { unitsReceived: 3 })
     await addBatch(cm.headers, p.id, s.id, { unitsReceived: 2, invoiceRef: 'INV-2' })
     const results = await Promise.allSettled(Array.from({ length: 20 }, () => holdStock(testDb, p.id, 1)))
@@ -334,7 +370,7 @@ describe('code vault and stock', () => {
   })
 
   it('code holds reserve vault rows; concurrent voids and adjustments never double-count', async () => {
-    const { cm, p, s } = await setup({ pkg: { fulfillmentType: 'code' }, field: false })
+    const { cm, p, s } = await setup({ pkg: { fulfillmentType: 'code' }, field: false, approve: true })
     const codes = ['C-0001', 'C-0002', 'C-0003']
     await addBatch(cm.headers, p.id, s.id, { unitsReceived: 3, codes })
     const hold = await holdStock(testDb, p.id, 2)
@@ -347,7 +383,7 @@ describe('code vault and stock', () => {
     const [b] = await testDb.select().from(supplierBatches).where(eq(supplierBatches.packageId, p.id))
     expect([b!.unitsAvailable, b!.unitsReserved]).toEqual([0, 2])
     // A void racing a hold: one wins, the other gets a clean 409, never a 500 or a negative count.
-    const race = await setup({ game: { nameEn: 'Race Codes' }, pkg: { fulfillmentType: 'code' }, field: false })
+    const race = await setup({ game: { nameEn: 'Race Codes' }, pkg: { fulfillmentType: 'code' }, field: false, approve: true })
     await addBatch(race.cm.headers, race.p.id, race.s.id, { unitsReceived: 2, codes: ['R-0001', 'R-0002'] })
     const [unit] = await testDb.select().from(inventoryUnits).where(eq(inventoryUnits.packageId, race.p.id))
     const [held, voided] = await Promise.allSettled([holdStock(testDb, race.p.id, 2), call('POST', `/api/admin/inventory/units/${unit!.id}/void`, race.cm.headers, { reason: 'x' })])
@@ -356,6 +392,36 @@ describe('code vault and stock', () => {
     else expect([(held.reason as { errorCode?: string }).errorCode, voidStatus]).toEqual(['OUT_OF_STOCK', 200])
     // Code batches are adjusted through the vault only.
     expect((await call('POST', `/api/admin/inventory/batches/${b!.id}/adjust`, cm.headers, { delta: -1, reason: 'x' })).statusCode).toBe(409)
+  })
+
+  it('expired holds go back on sale; live holds stay reserved', async () => {
+    const { cm, p, s } = await setup({ approve: true })
+    await addBatch(cm.headers, p.id, s.id, { unitsReceived: 5 })
+    await holdStock(testDb, p.id, 2, 60)
+    await holdStock(testDb, p.id, 1, 3600)
+    const stock = async () => (await testDb.select().from(supplierBatches).where(eq(supplierBatches.packageId, p.id))).map((b) => [b.unitsAvailable, b.unitsReserved])
+    expect(await stock()).toEqual([[2, 3]])
+    expect(await releaseExpiredHolds(testDb, new Date(Date.now() + 120_000))).toBe(1)
+    expect(await stock()).toEqual([[4, 1]])
+    expect(await releaseExpiredHolds(testDb, new Date(Date.now() + 120_000))).toBe(0)
+  })
+
+  it('lists vault rows in pages with totals and per-status counts', async () => {
+    const { cm, p, s } = await setup({ pkg: { fulfillmentType: 'code' }, field: false, approve: true })
+    const codes = Array.from({ length: 501 }, (_, i) => `PAGE-${String(i).padStart(4, '0')}`)
+    const batch = (await addBatch(cm.headers, p.id, s.id, { unitsReceived: 501, codes })).json().batch
+    const detail = (await call('GET', `/api/admin/packages/${p.id}`, cm.headers)).json()
+    expect(detail).toMatchObject({ unitsTotal: 501, unitCounts: { available: 501 } })
+    expect(detail.units).toHaveLength(500)
+    const page = (qs: string) => call('GET', `/api/admin/inventory/units?packageId=${p.id}&${qs}`, cm.headers)
+    const last = (await page('offset=500')).json()
+    expect(last).toMatchObject({ total: 501 })
+    expect(last.units).toHaveLength(1)
+    expect((await call('POST', `/api/admin/inventory/units/${last.units[0].id}/void`, cm.headers, { reason: 'x' })).statusCode).toBe(200)
+    expect((await page('status=void')).json()).toMatchObject({ total: 1, counts: { available: 500, void: 1 } })
+    expect((await page(`batchId=${batch.id}&status=available`)).json().total).toBe(500)
+    expect((await page('status=nope')).statusCode).toBe(422)
+    expect((await page('offset=-1')).statusCode).toBe(422)
   })
 
   it('stock adjustments are atomic, audited with actor and reason, and bounded', async () => {

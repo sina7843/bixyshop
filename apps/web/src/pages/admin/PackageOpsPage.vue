@@ -14,7 +14,7 @@ import { etaFa } from '@/lib/catalog'
 import { can } from '@/lib/session'
 import { toast } from '@/lib/toast'
 
-interface Data { game: AdminGame; package: AdminPackage; reviews: Review[]; batches: Batch[]; units: Unit[]; suppliers: Supplier[] }
+interface Data { game: AdminGame; package: AdminPackage; reviews: Review[]; batches: Batch[]; units: Unit[]; unitsTotal: number; unitCounts: Partial<Record<Unit['status'], number>>; suppliers: Supplier[] }
 const route = useRoute()
 const id = computed(() => String(route.params.packageId))
 async function load(): Promise<Data> {
@@ -175,7 +175,20 @@ async function voidUnit() {
   voiding.value = null
   await run(() => api(`/api/admin/inventory/units/${u.id}/void`, { method: 'POST', body: { reason: 'باطل‌شده توسط مدیر کاتالوگ' } }), 'کد باطل شد.')
 }
-const availableUnits = computed(() => (data.value?.units ?? []).filter((u) => u.status === 'available').length)
+const availableUnits = computed(() => data.value?.unitCounts.available ?? 0)
+// Vault rows come in pages of 500; the next page is appended.
+async function moreUnits() {
+  const d = data.value!
+  busy.value = true
+  try {
+    const r = await api<{ units: Unit[]; total: number }>(`/api/admin/inventory/units?packageId=${encodeURIComponent(id.value)}&offset=${d.units.length}`)
+    data.value = { ...d, units: [...d.units, ...r.units], unitsTotal: r.total }
+  } catch (e) {
+    toast(errorMessage(e), 'err')
+  } finally {
+    busy.value = false
+  }
+}
 </script>
 
 <template>
@@ -238,7 +251,7 @@ const availableUnits = computed(() => (data.value?.units ?? []).filter((u) => u.
         <h2 id="po-batches" class="po__h2">خرید از تأمین‌کننده و موجودی</h2>
         <Button variant="ghost" size="sm" icon="plus" :disabled="!activeSuppliers.length" disabled-reason="اول یک تأمین‌کننده‌ی فعال ثبت کنید." @click="batchForm">ثبت خرید</Button>
       </div>
-      <p class="po__hint">بهای هر واحد از مبلغ واقعی پرداخت‌شده و کارمزد حساب می‌شود، نه ارزش اسمی. <RouterLink :to="{ name: 'admin-suppliers' }">تأمین‌کننده‌ها</RouterLink></p>
+      <p class="po__hint">بهای هر واحد از مبلغ واقعی پرداخت‌شده و کارمزد حساب می‌شود، نه ارزش اسمی. فقط خرید از تأمین‌کننده‌ی بررسی تأییدشده جزو موجودی قابل فروش است. <RouterLink :to="{ name: 'admin-suppliers' }">تأمین‌کننده‌ها</RouterLink></p>
       <div v-if="data.batches.length" class="po__scroll" tabindex="0" role="region" aria-label="جدول خریدها، با اسکرول افقی">
         <table class="po__table">
           <thead>
@@ -247,7 +260,7 @@ const availableUnits = computed(() => (data.value?.units ?? []).filter((u) => u.
           <tbody>
             <tr v-for="b in data.batches" :key="b.id">
               <td>{{ faDate(b.purchasedAt) }}</td>
-              <td>{{ b.supplierName }}</td>
+              <td>{{ b.supplierName }} <StatusChip v-if="b.supplierId !== pkg.approvedSupplierId" tone="neutral" size="sm">خارج از تأیید</StatusChip></td>
               <td><bdi>{{ money(b, b.amountPaid) }}</bdi></td>
               <td><bdi>{{ money(b, b.fees) }}</bdi></td>
               <td>{{ b.unitsReceived.toLocaleString('fa-IR') }}</td>
@@ -277,6 +290,10 @@ const availableUnits = computed(() => (data.value?.units ?? []).filter((u) => u.
           </span>
         </li>
       </ul>
+      <div v-if="data.units.length < data.unitsTotal" class="po__row">
+        <span class="po__hint">نمایش {{ data.units.length.toLocaleString('fa-IR') }} از {{ data.unitsTotal.toLocaleString('fa-IR') }} کد</span>
+        <Button variant="ghost" size="sm" :disabled="busy" @click="moreUnits">کدهای بیشتر</Button>
+      </div>
     </section>
 
     <FormDialog v-if="open === 'review'" title="ثبت بررسی انطباق" submit-label="ثبت بررسی" :width="560" @submit="submitReview" @close="open = null">

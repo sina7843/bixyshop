@@ -118,6 +118,14 @@ export const batchCreateBody = z.strictObject({
 export const stockAdjustBody = z.strictObject({ delta: z.number().int().min(-100_000).max(100_000).refine((d) => d !== 0), reason: text(200) })
 export const unitVoidBody = z.strictObject({ reason: text(200) })
 
+/** Admin code-vault list: one page of up to 500 rows, filterable by batch and status. */
+export const unitsQuery = z.object({
+  packageId: z.uuid(),
+  batchId: z.uuid().optional(),
+  status: z.enum(['available', 'reserved', 'delivered', 'void']).optional(),
+  offset: z.coerce.number().int().min(0).max(1_000_000).default(0),
+})
+
 export const gamesQuery = z.object({
   q: z.string().max(80).optional(),
   category: slugSchema.optional(),

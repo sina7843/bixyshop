@@ -1,12 +1,14 @@
 // The listing/sale gate of a package (PRD §13.14, §18.4; IMPLEMENTATION_DECISIONS "checkout gate CLOSED by default").
-// Computed on every read from the newest approved review, so an expired or revoked review closes sale at once.
-import { and, desc, eq, inArray, sql } from 'drizzle-orm'
+// Computed on every read from the current approved review, so an expired or revoked review closes sale at once.
+// Approving a review supersedes (revokes) the older approved ones, so a revoke never brings old evidence back.
+import { and, desc, eq, inArray, sql, type SQLWrapper } from 'drizzle-orm'
 import { COMPLIANCE_REASONS, type Availability, type FulfillmentType, type GateReason } from '@bixyshop/shared'
 import type { DbLike } from '../../db/client'
 import { orderFields, policyReviews, supplierBatches, suppliers } from '../../db/schema'
 
 export interface GateReview {
   id: string
+  supplierId: string
   fulfillmentType: FulfillmentType
   regions: string[]
   platforms: string[]
@@ -52,7 +54,14 @@ export const complianceOf = (reasons: GateReason[]) => reasons.filter((x) => COM
 
 export const availabilityOf = (stock: number, lowAt: number): Availability => (stock <= 0 ? 'out_of_stock' : stock <= lowAt ? 'low' : 'in_stock')
 
-/** Newest approved review (with its supplier's status), stock (sum of available batch units) and field facts per package. */
+/**
+ * Supplier of the package's current approved review. Only that supplier's batches are sellable stock: the approval
+ * binds one supplier and supply path (PRD §18.4), so units from another (unreviewed) supplier never make it purchasable.
+ */
+export const approvedSupplierOf = (packageId: SQLWrapper | string) =>
+  sql`(select pr.supplier_id from publisher_policy_reviews pr where pr.package_id = ${packageId} and pr.status = 'approved' order by pr.decided_at desc limit 1)`
+
+/** Current approved review (with its supplier's status), sellable stock and field facts per package. */
 export async function loadGateFacts(db: DbLike, pkgs: { id: string; gameId: string }[]) {
   const ids = pkgs.map((p) => p.id)
   const gameIds = [...new Set(pkgs.map((p) => p.gameId))]
@@ -65,6 +74,7 @@ export async function loadGateFacts(db: DbLike, pkgs: { id: string; gameId: stri
       .selectDistinctOn([policyReviews.packageId], {
         packageId: policyReviews.packageId,
         id: policyReviews.id,
+        supplierId: policyReviews.supplierId,
         fulfillmentType: policyReviews.fulfillmentType,
         regions: policyReviews.regions,
         platforms: policyReviews.platforms,
@@ -80,7 +90,13 @@ export async function loadGateFacts(db: DbLike, pkgs: { id: string; gameId: stri
     db
       .select({ packageId: supplierBatches.packageId, n: sql<number>`coalesce(sum(${supplierBatches.unitsAvailable}), 0)::int` })
       .from(supplierBatches)
-      .where(and(inArray(supplierBatches.packageId, ids), sql`(${supplierBatches.expiresAt} is null or ${supplierBatches.expiresAt} > now())`))
+      .where(
+        and(
+          inArray(supplierBatches.packageId, ids),
+          sql`${supplierBatches.supplierId} = ${approvedSupplierOf(supplierBatches.packageId)}`,
+          sql`(${supplierBatches.expiresAt} is null or ${supplierBatches.expiresAt} > now())`,
+        ),
+      )
       .groupBy(supplierBatches.packageId),
     db.select().from(orderFields).where(inArray(orderFields.gameId, gameIds)).orderBy(orderFields.sort, orderFields.key),
   ])

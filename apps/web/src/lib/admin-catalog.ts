@@ -31,6 +31,8 @@ export interface AdminPackage extends PublicPackage {
   reasons: GateReason[]
   complianceReasons: GateReason[]
   approvedReviewId: string | null
+  /** Only this supplier's batches count as stock. */
+  approvedSupplierId: string | null
   reviewDueAt: string | null
 }
 export interface AdminField extends OrderFieldDef { id: string; sort: number }
@@ -57,6 +59,7 @@ export interface Review {
 }
 export interface Batch {
   id: string
+  supplierId: string
   supplierName: string | null
   currency: 'USD' | 'IRR'
   amountPaid: string
