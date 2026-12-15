@@ -120,3 +120,21 @@ Review: `/admin/products?fixture=design&open=game | field | field-choice`, `/adm
 - `DELETE /api/admin/blog/articles/:slug`: soft delete, the public URL answers 410 and leaves the sitemap; audited.
 - `POST /api/admin/blog/articles` creates the draft on the first «ذخیره پیش‌نویس» of `/new` and returns its slug
   (then the editor URL changes to it).
+
+## Admin content for home and game pages (F-UI-12 / D16, UI built in the QA fix pack phase F)
+
+Entry: `/admin/content/texts` → tab «متن صفحه‌ها» (no new sidebar item, so the admin boards keep their pixels).
+
+- **(a) Home picks** `/admin/content/home` (sample `s5-admin-home-picks.ts`, save `HomePicksPage:save`): «پرفروش‌ها»
+  `auto` (by sales of the last 30 days; define the window and ties) or `manual` (ordered game list); «پیشنهاد ویژه» is
+  always manual (scenario 8), an ordered list of packages or games with an optional chip. `GET/PUT
+  /api/admin/content/home` needs `content`; the store's home reads the same data (hidden or unavailable games drop out).
+- **(b) Game page content** `/admin/content/games/:gameSlug` (sample `s5-admin-game-content.ts`, from s2-game; save
+  `GameContentPage:save`, toolbar `GameContentPage:<tool>`, image block `GameContentPage:تصویر`): «معرفی», «راهنمای
+  خرید» (ordered steps), «پرسش‌های رایج» (ordered Q/A pairs), «سئو»: «نشانی صفحه» (slug, unique, Latin, a change keeps
+  a 301 from the old slug), «عنوان صفحه در گوگل» (≤ 60), «توضیح متا» (≤ 160), «متن سئو» (sanitised rich text: p, h3,
+  ul/li, links, image blocks; no tables), shown by V-06 at the end of the game page. `GET/PUT
+  /api/admin/content/games/:slug`. The shared `components/SeoFields.vue` is also the blog editor's «سئو» card.
+- **(c) Texts tabs**: «پرسش‌های رایج» (site FAQ: add, edit, delete through ConfirmDialog; ids `TextsSmsPage:ذخیره
+  پرسش`, `TextsSmsPage:حذف پرسش`) and «متن صفحه‌ها» (fixed page texts with edit, `TextsSmsPage:ذخیره متن صفحه`, plus
+  the links to (a) and (b)). `GET/POST/PUT/DELETE /api/admin/content/faq`, `GET/PUT /api/admin/content/pages/:key`.

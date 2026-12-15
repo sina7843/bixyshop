@@ -4,7 +4,7 @@ import { ref, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import FormDialog from '@/components/FormDialog.vue'
 import PageState from '@/components/PageState.vue'
-import { Button, StatusChip, Switch, Tabs, TextField } from '@/ds'
+import { Button, ConfirmDialog, IconButton, StatusChip, Switch, Tabs, TextField } from '@/ds'
 import { fixturesOn, useScreen } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
@@ -37,6 +37,24 @@ function sendTest() {
 
 // F-UI-03 «متن آماده‌ی جدید» (BIXY-06 wires it). Review: ?fixture=design&open=canned
 const route = useRoute()
+// F-UI-12 (c): «پرسش‌های رایج» and «متن صفحه‌ها» tabs, editable lists (BIXY-02). Review: ?fixture=design&tab=2 | 3
+if (fixturesOn && (route.query.tab === '2' || route.query.tab === '3')) tab.value = Number(route.query.tab)
+const entry = ref<{ kind: 'faq' | 'page'; index: number; title: string; body: string } | null>(null)
+const removingFaq = ref<number | null>(null)
+function editEntry(kind: 'faq' | 'page', index: number) {
+  const src = kind === 'faq' ? fx.value?.faq[index] : fx.value?.pages[index]
+  entry.value = { kind, index, title: src ? ('q' in src ? src.q : src.title) : '', body: src ? ('a' in src ? src.a : src.body) : '' }
+}
+function saveEntry() {
+  // API: PUT /admin/content/faq/:id | POST /admin/content/faq | PUT /admin/content/pages/:key
+  const kind = entry.value?.kind
+  entry.value = null
+  notConnected(kind === 'faq' ? 'TextsSmsPage:ذخیره پرسش' : 'TextsSmsPage:ذخیره متن صفحه')
+}
+function removeFaq() {
+  removingFaq.value = null
+  notConnected('TextsSmsPage:حذف پرسش')
+}
 const cannedOpen = ref(fixturesOn && route.query.open === 'canned')
 const canned = ref({ title: '', body: '' })
 const cannedError = ref<{ title?: string; body?: string }>({})
@@ -149,8 +167,72 @@ function saveCanned() {
         </div>
       </div>
     </section>
+
+    <section v-if="tab === 2" class="tx-canned" aria-labelledby="tx-faq-h">
+      <!-- DESIGN REVIEW NEEDED: F-UI-12 (c) FAQ tab -->
+      <div class="tx-row">
+        <div class="tx-canned__head">
+          <h2 id="tx-faq-h">پرسش‌های رایج سایت</h2>
+          <span v-if="isDesktop">در صفحه پشتیبانی و پایین صفحه‌ها نمایش داده می‌شوند. پرسش‌های هر بازی در صفحه همان بازی است.</span>
+        </div>
+        <Button :variant="isDesktop ? 'secondary' : 'ghost'" :size="isDesktop ? 'sm' : 'md'" icon="plus" @click="editEntry('faq', -1)">پرسش تازه</Button>
+      </div>
+      <div class="tx-canned__list">
+        <div v-for="(f, i) in fx.faq" :key="f.q" class="tx-text">
+          <div class="tx-text__head">
+            <b>{{ f.q }}</b>
+            <span class="tx-text__acts">
+              <IconButton icon="edit" :label="`ویرایش پرسش ${f.q}`" variant="ghost" size="sm" @click="editEntry('faq', i)" />
+              <IconButton icon="trash" :label="`حذف پرسش ${f.q}`" variant="ghost" size="sm" @click="removingFaq = i" />
+            </span>
+          </div>
+          <p>{{ f.a }}</p>
+        </div>
+      </div>
+    </section>
+
+    <section v-if="tab === 3" class="tx-canned" aria-labelledby="tx-pages-h">
+      <!-- DESIGN REVIEW NEEDED: F-UI-12 (c) page texts tab -->
+      <div class="tx-row">
+        <div class="tx-canned__head">
+          <h2 id="tx-pages-h">متن صفحه‌ها</h2>
+          <span v-if="isDesktop">متن‌های ثابت فروشگاه، و محتوای صفحه اصلی و صفحه‌ی هر بازی.</span>
+        </div>
+      </div>
+      <div class="tx-canned__list">
+        <div class="tx-text">
+          <div class="tx-text__head">
+            <b>صفحه اصلی</b>
+            <Button variant="ghost" size="sm" icon-end="chevron-left" :to="{ name: 'admin-home-picks' }">ویرایش</Button>
+          </div>
+          <p>«پرفروش‌ها» (خودکار یا دستی) و «پیشنهاد ویژه».</p>
+        </div>
+        <div class="tx-text">
+          <div class="tx-text__head">
+            <b>صفحه هر بازی</b>
+            <Button variant="ghost" size="sm" icon-end="chevron-left" :to="{ name: 'admin-game-content', params: { gameSlug: 'pubg-mobile' } }">ویرایش</Button>
+          </div>
+          <p>معرفی، راهنمای خرید، پرسش‌های رایج و سئوی هر بازی.</p>
+        </div>
+        <div v-for="(p, i) in fx.pages" :key="p.title" class="tx-text">
+          <div class="tx-text__head">
+            <b>{{ p.title }}</b>
+            <IconButton icon="edit" :label="`ویرایش ${p.title}`" variant="ghost" size="sm" @click="editEntry('page', i)" />
+          </div>
+          <p>{{ p.body }}</p>
+          <span class="tx-text__meta">{{ p.where }}</span>
+        </div>
+      </div>
+    </section>
   </main>
   <template v-if="fx">
+    <FormDialog v-if="entry" :title="entry.kind === 'faq' ? (entry.index < 0 ? 'پرسش تازه' : 'ویرایش پرسش') : `ویرایش ${entry.title}`" submit-label="ذخیره" @submit="saveEntry" @close="entry = null">
+      <TextField v-model:value="entry.title" :label="entry.kind === 'faq' ? 'پرسش' : 'عنوان'" required :read-only="entry.kind === 'page'" />
+      <TextField v-model:value="entry.body" :label="entry.kind === 'faq' ? 'پاسخ' : 'متن'" required multiline :rows="4" />
+    </FormDialog>
+    <ConfirmDialog v-if="removingFaq !== null && fx.faq[removingFaq]" title="حذف این پرسش؟" confirm-label="حذف" danger @confirm="removeFaq" @cancel="removingFaq = null">
+      «{{ fx.faq[removingFaq]!.q }}» از پرسش‌های رایج سایت برداشته می‌شود.
+    </ConfirmDialog>
     <!-- DESIGN REVIEW NEEDED: F-UI-03 -->
     <FormDialog v-if="cannedOpen" title="متن آماده‌ی جدید" submit-label="ذخیره متن" @submit="saveCanned" @close="cannedOpen = false">
       <TextField v-model:value="canned.title" label="عنوان" required :error="cannedError.title" />
@@ -264,6 +346,10 @@ p {
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
+}
+.tx-text__acts {
+  display: flex;
+  flex: none;
 }
 .tx-vars--form {
   align-items: center;

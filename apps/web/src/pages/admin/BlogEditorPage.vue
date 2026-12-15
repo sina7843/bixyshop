@@ -8,6 +8,7 @@ import { asset } from '@/lib/assets'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
 import ImageBlockDialog from '@/components/ImageBlockDialog.vue'
+import SeoFields from '@/components/SeoFields.vue'
 
 type Fx = typeof import('@/fixtures/screens/s5-admin-blog-editor').default
 const { data: fx, state: screen, retry } = useScreen<Fx>('s5-admin-blog-editor')
@@ -21,7 +22,7 @@ watchEffect(() => {
   if (!fx.value || form.value) return
   const f = structuredClone(fx.value)
   if (isNew.value) {
-    Object.assign(f, { cover: '', title: '', titleHelp: '', status: 'draft', publishAt: '', onHome: false, slug: '', seoTitle: '', seoTitleHelp: '۰ از ۶۰ نویسه', metaDescription: '', metaHelp: '۰ از ۱۶۰ نویسه', game: 'none' })
+    Object.assign(f, { cover: '', title: '', titleHelp: '', status: 'draft', publishAt: '', onHome: false, slug: '', seoTitle: '', seoTitleHelp: '', metaDescription: '', metaHelp: '', game: 'none' })
     f.related = f.related.map((r) => ({ ...r, on: false }))
     for (const v of [f.desktop, f.mobile]) Object.assign(v, { crumbs: ['بلاگ', 'مطلب جدید'], saved: 'هنوز ذخیره نشده', body: [{ type: 'hint', text: 'متن مقاله را اینجا بنویسید.' }] })
   }
@@ -114,15 +115,17 @@ function publish() {
         </section>
         <section v-if="isDesktop || tab === 2" class="be__card">
           <h2 class="be__h2">سئو</h2>
-          <TextField v-model:value="form.slug" label="نامک" dir="ltr" :prefix="form.slugPrefix" />
-          <TextField v-model:value="form.seoTitle" label="عنوان در نتایج جست‌وجو" :help="form.seoTitleHelp" />
-          <TextField v-model:value="form.metaDescription" label="توضیح متا" multiline :rows="3" :help="form.metaHelp" />
-          <div class="be__serp">
-            <span class="be__serp-cap">پیش‌نمایش در گوگل</span>
-            <bdi dir="ltr" class="be__serp-url">{{ form.seoPath }}{{ form.slug }}</bdi>
-            <b class="be__serp-title">{{ form.seoTitle }}</b>
-            <span class="be__serp-desc">{{ form.metaDescription }}</span>
-          </div>
+          <SeoFields
+            v-model:slug="form.slug"
+            v-model:title="form.seoTitle"
+            v-model:meta="form.metaDescription"
+            slug-label="نامک"
+            title-label="عنوان در نتایج جست‌وجو"
+            :slug-prefix="form.slugPrefix"
+            :seo-path="form.seoPath"
+            :title-help="form.seoTitleHelp || undefined"
+            :meta-help="form.metaHelp || undefined"
+          />
         </section>
         <section v-if="isDesktop || tab === 3" class="be__card be__card--rel">
           <h2 class="be__h2">بازی و مقاله‌های مرتبط</h2>
@@ -270,33 +273,6 @@ function publish() {
   border-radius: 14px;
   color: var(--fg-3);
   font-size: 13px;
-}
-.be__serp {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 12px;
-  border-radius: 14px;
-  background: var(--surface-2);
-}
-.be__serp-cap {
-  font-size: 11.5px;
-  color: var(--fg-3);
-}
-.be__serp-url {
-  font-size: 12px;
-  color: var(--ok);
-  text-align: start; /* LTR URL: the visual left */
-}
-.be__serp-title {
-  font-size: 15px;
-  line-height: 24px;
-  color: var(--brand-fg);
-}
-.be__serp-desc {
-  font-size: 12.5px;
-  line-height: 20px;
-  color: var(--fg-2);
 }
 .be__pair {
   display: grid;
