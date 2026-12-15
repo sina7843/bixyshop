@@ -16,6 +16,8 @@ export default {
     { label: 'کد ملی', value: '0012345678', ltr: true },
     { label: 'سطح فعلی', value: 'سطح ۱، تأیید ۳ ماه پیش' },
     { label: 'مجموع خرید حساب', value: '۹٬۷۰۰٬۰۰۰ تومان' },
+    // D11: where the result came from: «سیستمی» / «دستی، {نام همکار}» / «خطای سرویس احراز».
+    { label: 'نتیجه بررسی', value: 'خطای سرویس احراز' },
   ],
   reasons: [
     { value: 'blur', label: 'تصویر واضح نیست' },

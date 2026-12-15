@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import PageState from '@/components/PageState.vue'
-import { Button, Icon, IconButton, KeyValueList, Notice, Select, StatusChip, Tabs, TextField, VerificationChip } from '@/ds'
+import { Button, ConfirmDialog, Icon, IconButton, KeyValueList, Notice, Select, StatusChip, Tabs, TextField, VerificationChip } from '@/ds'
 import { useScreen } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
 import { copied, notConnected } from '@/lib/toast'
@@ -21,14 +21,18 @@ function approve() {
   notConnected('VerificationPage:approve')
 }
 function revise() {
-  reasonError.value = reason.value ? '' : 'دلیل درخواست اصلاح را انتخاب کنید.'
+  reasonError.value = reason.value ? '' : 'علت اصلاح را انتخاب کنید.'
   if (reasonError.value) return
   // API: POST /admin/verifications/:id/request-changes { reason, message }
   notConnected('VerificationPage:revise')
 }
-function reject() {
-  // API: POST /admin/verifications/:id/reject { message }
-  notConnected('VerificationPage:reject')
+// D11: rejecting needs a reason too; it runs only after ConfirmDialog (DS-12) and sends that reason.
+const rejectAsk = ref(false)
+const reasonLabels = computed(() => fx.value?.reasons.map((r) => r.label) ?? [])
+function reject(why?: string) {
+  rejectAsk.value = false
+  // API: POST /admin/verifications/:id/reject { reason, message }
+  if (why) notConnected('VerificationPage:reject')
 }
 </script>
 
@@ -105,9 +109,9 @@ function reject() {
           <div class="vf-fields">
             <Select
               v-model:value="reason"
-              label="دلیل درخواست اصلاح"
+              label="علت اصلاح یا رد"
               :options="fx.reasons"
-              placeholder="فقط برای درخواست اصلاح"
+              placeholder="برای اصلاح یا رد لازم است"
               :error="reasonError || undefined"
               @change="reasonError = ''"
             />
@@ -119,7 +123,7 @@ function reject() {
             </Button>
             <div class="vf-actions__rest">
               <Button variant="secondary" icon="edit" :loading="busy === 'revise'" :disabled="!!busy" @click="revise">درخواست اصلاح</Button>
-              <Button variant="ghost" icon="x-circle" :loading="busy === 'reject'" :disabled="!!busy" @click="reject">رد درخواست</Button>
+              <Button variant="ghost" icon="x-circle" :loading="busy === 'reject'" :disabled="!!busy" @click="rejectAsk = true">رد درخواست</Button>
             </div>
           </div>
           <span class="vf-hint">
@@ -128,6 +132,9 @@ function reject() {
         </section>
       </component>
     </div>
+    <ConfirmDialog v-if="rejectAsk" title="رد درخواست احراز؟" confirm-label="رد درخواست" danger require-reason :reason-options="reasonLabels" @cancel="rejectAsk = false" @confirm="reject">
+      درخواست رد می‌شود و نتیجه با پیامک به مشتری خبر داده می‌شود.
+    </ConfirmDialog>
 
     <!-- Mobile: next in queue -->
     <section v-if="!isDesktop" class="vf-next">

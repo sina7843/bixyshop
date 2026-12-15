@@ -31,3 +31,4 @@ until this stage wires their API (or phase F of the fix pack opens a form for th
 ## Design decisions (phase E, owner-approved 2026-12-13)
 
 - D5: the account cap is cumulative from sign-up and never goes down. The total counts every paid purchase since the account was created (no 6/12-month window, no reset); the limits screen shows «از ابتدای عضویت» as fixed text and the settings API has no window field. Checkout labels the line «خریدهای قبلی (از ابتدای عضویت)».
+- D11: «درخواست اصلاح» and «رد درخواست» both need a reason (the page's «علت اصلاح یا رد» Select; reject asks it again in ConfirmDialog). `POST /admin/verifications/:id/reject { reason, message }` refuses a missing reason, like request-changes. Each request records the source of its result, shown as «نتیجه بررسی»: «سیستمی» (automatic provider), «دستی، {نام همکار}» (staff decision, with the staff name) or «خطای سرویس احراز» (the provider failed, so it went to manual review).
