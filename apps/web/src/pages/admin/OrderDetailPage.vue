@@ -20,11 +20,12 @@ export interface DeliveryRowItem {
 
 <script setup lang="ts">
 // s5-admin-order-detail (A02, A11): one order with its rows, per-row actions, payment, internal note and history.
-import { computed, ref } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { computed, nextTick, ref } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import FormDialog from '@/components/FormDialog.vue'
 import PageState from '@/components/PageState.vue'
 import { Button, ConfirmDialog, DeliveryRow, FulfillmentChip, Icon, IconButton, KeyValueList, OrderSummary, PaymentChip, ProgressSteps } from '@/ds'
-import { useScreen } from '@/fixtures'
+import { fixturesOn, useScreen } from '@/fixtures'
 import { faDigits, formatToman } from '@/lib/format'
 import { isDesktop } from '@/lib/viewport'
 import { copied, notConnected } from '@/lib/toast'
@@ -61,6 +62,17 @@ function confirmMove() {
   moveRow.value = null
 }
 
+// F-UI-07: mobile «⋮» opens a sheet with the desktop tools and every row action; the irreversible ones still go
+// through the same ConfirmDialogs (DS-12, D14). Review: ?fixture=design&open=actions (below 1200px).
+const router = useRouter()
+const menuOpen = ref(fixturesOn && route.query.open === 'actions')
+const actionRows = computed(() => rows.value.filter((r) => r.fulfillment === 'progress' || r.fulfillment === 'queue'))
+async function fromMenu(run: () => void) {
+  menuOpen.value = false
+  await nextTick()
+  run()
+}
+
 function act(action: 'done' | 'followup' | 'refund' | 'assign' | 'reassign' | 'unassign', row: number) {
   // API: POST /admin/orders/:orderId/rows/:row/{done|followup|refund|assign} (server checks permission and state)
   busy.value = `${action}-${row}`
@@ -81,8 +93,7 @@ function act(action: 'done' | 'followup' | 'refund' | 'assign' | 'reassign' | 'u
           <FulfillmentChip :status="fx.fulfillment" />
           <span class="od-date">ثبت: {{ fx.placedAt }}</span>
         </template>
-        <!-- ponytail: the board shows no menu for the mobile dots button; add a sheet when its actions are specified -->
-        <IconButton @click="notConnected('OrderDetailPage:اقدام‌های بیشتر')" v-else icon="dots" label="اقدام‌های بیشتر" variant="ghost" />
+        <IconButton @click="menuOpen = true" v-else icon="dots" label="اقدام‌های بیشتر" variant="ghost" />
       </div>
       <div v-if="isDesktop" class="od-tools">
         <Button variant="ghost" size="sm" icon="chat" :to="{ name: 'admin-tickets', query: { customer: customerPhone } }">پیام به مشتری</Button>
@@ -143,6 +154,27 @@ function act(action: 'done' | 'followup' | 'refund' | 'assign' | 'reassign' | 'u
         </section>
       </div>
     </div>
+    <!-- DESIGN REVIEW NEEDED: F-UI-07 -->
+    <FormDialog v-if="menuOpen" :title="`اقدام‌های سفارش ${fx.number}`" @close="menuOpen = false">
+      <div class="od-menu">
+        <Button variant="ghost" block icon="chat" @click="fromMenu(() => router.push({ name: 'admin-tickets', query: { customer: customerPhone } }))">پیام به مشتری</Button>
+        <Button variant="ghost" block icon="edit" @click="fromMenu(() => (busy = 'note'))">یادداشت داخلی</Button>
+        <section v-for="r in actionRows" :key="r.index" class="od-menu__group" :aria-label="`ردیف ${r.index}، ${r.pkg}`">
+          <h3 class="od-menu__h">ردیف <bdi class="bx-id">{{ r.index }}</bdi>، {{ r.pkg }}</h3>
+          <template v-if="r.fulfillment === 'progress'">
+            <Button variant="ghost" block icon="check" @click="fromMenu(() => act('done', r.index))">ثبت انجام ردیف {{ faDigits(r.index) }}</Button>
+            <Button variant="ghost" block icon="alert" @click="fromMenu(() => act('followup', r.index))">نیازمند پیگیری</Button>
+            <template v-if="canAssign">
+              <Button variant="ghost" block icon="user" @click="fromMenu(() => (moveRow = { kind: 'reassign', row: r }))">تغییر مسئول</Button>
+              <Button variant="ghost" block icon="layers" @click="fromMenu(() => (moveRow = { kind: 'unassign', row: r }))">برگشت به صف</Button>
+            </template>
+            <Button v-if="r.secret && r.mine" variant="ghost" block icon="eye" @click="fromMenu(() => revealSecret(r.index))">نمایش رمز</Button>
+          </template>
+          <Button v-else variant="ghost" block icon="user" @click="fromMenu(() => act('assign', r.index))">تخصیص به همکار</Button>
+          <Button variant="ghost" block icon="refresh" @click="fromMenu(() => (refundRow = r))">برگشت وجه این ردیف</Button>
+        </section>
+      </div>
+    </FormDialog>
     <ConfirmDialog v-if="refundRow" title="برگشت وجه این ردیف؟" confirm-label="برگشت وجه" danger @cancel="refundRow = null" @confirm="confirmRefund">
       مبلغ {{ formatToman(refundRow.price ?? 0) }} تومان به کیف پول مشتری برمی‌گردد. این کار برگشت‌پذیر نیست.
     </ConfirmDialog>
@@ -182,6 +214,10 @@ function act(action: 'done' | 'followup' | 'refund' | 'assign' | 'reassign' | 'u
 .od-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
 .od-actions__wide { grid-column: 1 / -1; }
 
+.od-menu { display: flex; flex-direction: column; gap: var(--space-1); }
+.od-menu :deep(.bx-btn) { justify-content: flex-start; }
+.od-menu__group { display: flex; flex-direction: column; gap: var(--space-1); padding-block-start: var(--space-2); border-top: 1px solid var(--line); }
+.od-menu__h { margin: 0; font-size: 13px; line-height: 20px; font-weight: 800; color: var(--fg-2); }
 .od-note { display: flex; flex-direction: column; gap: 6px; padding: 14px; background: var(--warn-soft); border-radius: 18px; }
 .od-note__title { display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 800; }
 .od-note p { margin: 0; font-size: 13px; line-height: 22px; color: var(--fg-2); }

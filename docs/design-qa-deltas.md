@@ -76,6 +76,7 @@ variants listed here; any other failure is a regression. The designer re-exports
 | Limits: «سطح تازه» form from «افزودن سطح» (نام سطح, سقف یک خرید (تومان), سقف مجموع خرید (تومان), روش بررسی «بررسی دستی همکار» / «سرویس خودکار», راهنمای این سطح) and «مدرک تازه، {سطح}» from «افزودن مدرک یا فیلد» (نام مدرک, نوع «تصویر» / «متن», اجباری Switch) | F-UI-04 | `/admin/settings/limits?fixture=design&open=level`, `&open=document` |
 | Profile: «افزودن آی‌دی» / «ویرایش آی‌دی» form (بازی Select, آی‌دی بازیکن LTR, «ذخیره آی‌دی») and «حذف آی‌دی {بازی}؟» ConfirmDialog on the saved-ID rows (row IconButtons now name the game: «ویرایش آی‌دی PUBG Mobile», no pixel change) | F-UI-05 | `/account/profile?fixture=design&open=add-id`, `&open=remove-id` |
 | Account support: «تیکت جدید» form (موضوع Select, سفارش Select optional, ردیف after an order, پیام multiline, no attachments, «فرستادن تیکت»); `/account/support/new?order=&row=` opens it prefilled (C2) | F-UI-06 | `/account/support/new?fixture=design&order=1042&row=2` (or «تیکت جدید» on `/account/support?fixture=design`) |
+| Admin order detail (mobile, <1200 px): «اقدام‌های بیشتر» sheet «اقدام‌های سفارش #1042» with «پیام به مشتری», «یادداشت داخلی» and the row actions grouped per row (refund, «تغییر مسئول», «برگشت به صف» through the existing ConfirmDialogs) | F-UI-07 | `/admin/orders/1042?fixture=design&open=actions` (mobile width) |
 
 ## Contract changes
 

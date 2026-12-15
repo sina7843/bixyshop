@@ -25,7 +25,7 @@ until this stage wires their API (or phase F of the fix pack opens a form for th
 - `WalletPage:approveRefund`, `WalletPage:rejectRefund` (admin; reject sends the reason from the ConfirmDialog, DS-12)
 - `OrdersPage:more (admin)`, `OrdersPage:more (account)`, `WalletPage:more (account)`: mobile «نمایش بیشتر» (DS-07) appends the next page (`?page=n+1`) to the list; hide it on the last page
 - `OrderDetailPage:act`
-- `OrderDetailPage:اقدام‌های بیشتر`
+- (`OrderDetailPage:اقدام‌های بیشتر` is gone: F-UI-07 made the mobile «⋮» a sheet of the same actions, which use `OrderDetailPage:act` and the ConfirmDialogs)
 - `QueuePage:claim`
 - `QueuePage:refresh`
 
@@ -50,3 +50,12 @@ When PRD-01 allows it:
   `POST /admin/orders/:orderId/rows/:row/secret`). Every reveal is audited: who, when and which row.
 - Values are purged when the row becomes «واریز شد», is refunded or is canceled.
 - Values never appear in logs, SMS, chat, exports, analytics or error reports.
+
+## Admin order detail mobile «⋮» (F-UI-07, UI built in the QA fix pack phase F)
+
+Below 1200 px «اقدام‌های بیشتر» opens the sheet «اقدام‌های سفارش #{n}» (review: `/admin/orders/1042?fixture=design&open=actions`):
+the desktop tools «پیام به مشتری» and «یادداشت داخلی», then per open row its actions (in progress: «ثبت انجام ردیف n»,
+«نیازمند پیگیری», «تغییر مسئول» / «برگشت به صف» with `assign`, «نمایش رمز» for the assignee; in the queue: «تخصیص به
+همکار»; both: «برگشت وجه این ردیف»). Refund, reassign and return to queue go through the same ConfirmDialogs as the row
+buttons. No new endpoints: the sheet calls the row endpoints listed under `OrderDetailPage:act`; the server still checks
+permission and row state for each, and the sheet should be built from the actions the API allows per row.
