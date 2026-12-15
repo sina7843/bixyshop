@@ -34,6 +34,7 @@ variants listed here; any other failure is a regression. The designer re-exports
 | `s5-admin-blog-editor` (no pixel change: the desktop toolbar loses «جدول», under the gate) | D26 | Toolbar «جدول» removed (desktop; mobile never showed it). «تصویر» opens the image block form (new UI below). |
 | `s5-admin-limits-levels` (all 4, already over the gate from D5; mobile-light now 6.84 %, page taller) | D27 | Each level card gets a multiline TextField «راهنمای این سطح» under «نام سطح» (sample guides); the info Notice and the single-purchase rule footer say «احراز سطح لازم» instead of «سطح بعد». |
 | `s5-admin-wallet` desktop ×2 (already over the gate from D7; desktop-light now 5.49 %) | D29 | The desktop transactions table gets the column «وضعیت» with a StatusChip («انجام‌شده» ok / «ناموفق» err / «نامشخص» warn, text + icon); all sample transactions are done. |
+| `s5-admin-customers` (under the gate: mobile-light 0.14 %) | D30 | A near-cap row says so in text: «۸٫۲ از ۱۰ میلیون، نزدیک سقف» (desktop table cell and mobile list meta, `--warn`, bold) next to the warn bar. |
 
 ## New UI
 

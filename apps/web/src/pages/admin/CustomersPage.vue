@@ -122,7 +122,7 @@ function confirmBlock() {
                   <td class="cus__td"><VerificationChip :status="r.ver" size="sm" /></td>
                   <td class="cus__td cus__td--spent">
                     <div class="cus__bar cus__bar--cell"><div :class="{ 'is-near': r.near }" :style="{ width: r.pct }" /></div>
-                    <span class="cus__spent">{{ r.spent }}</span>
+                    <span class="cus__spent">{{ r.spent }}<b v-if="r.near" class="cus__near">، نزدیک سقف</b></span>
                   </td>
                   <td class="cus__td cus__td--wallet">{{ r.wallet }}</td>
                   <td class="cus__td cus__td--last">{{ r.last }}</td>
@@ -178,7 +178,7 @@ function confirmBlock() {
           <VerificationChip :status="r.ver" size="sm" />
         </span>
         <span class="cus__bar"><span :class="{ 'is-near': r.near }" :style="{ width: r.pct }" /></span>
-        <span class="cus__item-meta"><span>خرید: {{ r.spent }}</span><span>کیف پول: {{ r.wallet }}</span></span>
+        <span class="cus__item-meta"><span>خرید: {{ r.spent }}<b v-if="r.near" class="cus__near">، نزدیک سقف</b></span><span>کیف پول: {{ r.wallet }}</span></span>
       </button>
 
       <div v-if="sheetOpen" class="cus__scrim" @click.self="sheetOpen = false">
@@ -249,6 +249,11 @@ function confirmBlock() {
 }
 .cus__bar > .is-near {
   background: var(--warn);
+}
+/* D30: near-cap is never colour-only; the bar's warn colour comes with this text */
+.cus__near {
+  font-weight: 700;
+  color: var(--warn);
 }
 .cus__bar--cell {
   margin-bottom: 4px;
