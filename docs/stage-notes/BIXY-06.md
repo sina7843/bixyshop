@@ -14,8 +14,31 @@ until this stage wires their API (or phase F of the fix pack opens a form for th
 - `TicketsPage:closeTicket`
 - `TicketsPage:اقدام‌های بیشتر`
 - `ContactPage:send`
-- `ContactPage:startChat`
+- `chat:open` (every live-chat entry point: footer «گفت‌وگو با پشتیبانی», contact «شروع گفت‌وگو», account support
+  «شروع گفت‌وگو»; was `ContactPage:startChat`, V-05)
 
 ## Design decisions (phase E, owner-approved 2026-12-13)
 
 - D20: a ticket references the order **and** the row (`orderRef`, `rowRef`, both Latin digits); the ticket APIs return both and the new-ticket form (C2 prefill `?order=&row=`) stores them. Lists render «سفارش 1042، ردیف 2» (Persian comma: the design copy rules forbid «·»).
+
+## Client voice V-05: live chat is the main support channel (2026-10-17 brief)
+
+Built in the fix pack: `apps/web/src/lib/chat.ts`, the web side of the `SupportAdapter` (`IMPLEMENTATION_DECISIONS.md`
+line 21): `openChat(context?)`, `setChatProvider(provider)`. Every entry point calls `openChat()`: the footer
+«گفت‌وگو با پشتیبانی» (no longer a link to `/account/support`), contact «شروع گفت‌وگو», and the account support page's
+primary «شروع گفت‌وگو» (with `{ order, row }` when opened from an order, `?order=&row=`); «تیکت جدید» is secondary.
+With no provider (today, and always under `?fixture=design`) it shows the S-09 toast and loads no third-party script.
+
+This stage:
+- Picks the provider behind the `SupportAdapter`: evaluate Chatwoot (self-hosted) first, then local providers such as
+  Goftino and Raychat (`Requirements.md` §8.3). Pick one with a staff phone app.
+- Registers it with `setChatProvider()`. The provider's key is in config, not in code. The widget loads lazily (after
+  the first interaction or when the browser is idle), its launcher sits at the bottom start above the mobile tab bar and
+  the BuyBar, it is RTL, its brand colour is read from the CSS token at runtime
+  (`getComputedStyle(document.documentElement).getPropertyValue('--brand')`, no hex in code) and file upload is off
+  (business-rules §10). Where the provider sets colour or upload only server-side (e.g. Chatwoot inbox settings),
+  configure it there and document it in RUNNING.md.
+- Acceptance: guests and members can chat from every store page; staff reply from the provider's phone app or from the
+  web; each new chat sends a push notification; an offline message becomes a ticket; a chat started from an order
+  carries the order and row; members are identified by their phone. A chat outage never blocks tickets.
+- Tickets stay: requests about one order or row (D20) and messages outside working hours.

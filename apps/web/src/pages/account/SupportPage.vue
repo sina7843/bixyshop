@@ -11,6 +11,7 @@ import { faDigits } from '@/lib/format'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
+import { openChat } from '@/lib/chat'
 
 const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s4-account-support').default>('s4-account-support')
 
@@ -48,6 +49,12 @@ function send(text: string) {
   notConnected('SupportPage:send')
 }
 
+// V-05: live chat is the main channel; from an order it carries the order and row.
+function startChat() {
+  const order = orderContext.value ? String(route.query.order) : undefined
+  openChat(order ? { order, row: rowContext.value ? String(route.query.row) : undefined } : undefined)
+}
+
 function newTicket() {
   // API: POST /account/tickets — the new-ticket form is not designed yet (specs/open-items.md).
   notConnected('SupportPage:newTicket')
@@ -59,7 +66,10 @@ function newTicket() {
     <ContextFilter v-if="orderContext" text="درخواست پشتیبانی برای سفارش" :value="orderContext" :suffix="rowContext" :all-to="{ name: 'account-support' }" />
     <div v-if="isDesktop" class="sup-head">
       <h1 class="sup-title">پشتیبانی</h1>
-      <Button variant="primary" size="md" icon="plus" @click="newTicket">تیکت جدید</Button>
+      <div class="sup-actions">
+        <Button variant="secondary" size="md" icon="plus" @click="newTicket">تیکت جدید</Button>
+        <Button variant="primary" size="md" icon="chat" @click="startChat">شروع گفت‌وگو</Button>
+      </div>
     </div>
 
     <div class="sup-grid">
@@ -67,7 +77,10 @@ function newTicket() {
         <section class="sup-list" aria-labelledby="sup-tickets">
           <div v-if="!isDesktop" class="sup-head">
             <h2 id="sup-tickets" class="sup-title">تیکت‌ها</h2>
-            <Button variant="primary" size="md" icon="plus" @click="newTicket">تیکت جدید</Button>
+            <div class="sup-actions">
+              <Button variant="secondary" size="md" icon="plus" @click="newTicket">تیکت جدید</Button>
+              <Button variant="primary" size="md" icon="chat" @click="startChat">شروع گفت‌وگو</Button>
+            </div>
           </div>
           <h2 v-else id="sup-tickets" class="bx-sr">تیکت‌ها</h2>
           <Tabs v-model:active="filter" :items="filterTabs" />
@@ -125,7 +138,8 @@ function newTicket() {
 </template>
 
 <style scoped>
-.sup-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.sup-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
+.sup-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .sup-title { font-size: 18px; line-height: 28px; font-weight: 800; }
 
 .sup-grid, .sup-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }

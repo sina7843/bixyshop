@@ -11,6 +11,7 @@ import BottomSheet from '@/ds/BottomSheet.vue'
 import Button from '@/ds/Button.vue'
 import Modal from '@/ds/Modal.vue'
 import SiteFooter, { type SiteFooterColumn } from '@/ds/SiteFooter.vue'
+import { openChat } from '@/lib/chat'
 import SiteHeader, { type SiteHeaderLink } from '@/ds/SiteHeader.vue'
 import TabBar, { type TabBarItem } from '@/ds/TabBar.vue'
 import { asset } from '@/lib/assets'
@@ -130,9 +131,9 @@ const showFooter = computed(() => shell.value.footer === 'both' || (shell.value.
     <SampleNotice />
     <RouterView />
     <!-- Board order: on mobile the footer follows the content and the spacer pushes the bottom bar down; on desktop the spacer pushes the footer down. -->
-    <SiteFooter v-if="showFooter && !isDesktop" :logo-src="logo" :logo-src-dark="logoDark" :columns="footerColumns" support-to="/account/support" />
+    <SiteFooter v-if="showFooter && !isDesktop" :logo-src="logo" :logo-src-dark="logoDark" :columns="footerColumns" @support="openChat()" />
     <div class="store__grow" />
-    <SiteFooter v-if="showFooter && isDesktop" :logo-src="logo" :logo-src-dark="logoDark" :columns="footerColumns" support-to="/account/support" />
+    <SiteFooter v-if="showFooter && isDesktop" :logo-src="logo" :logo-src-dark="logoDark" :columns="footerColumns" @support="openChat()" />
     <div v-if="!isDesktop" class="store__bottom">
       <div id="bx-bottom-slot" />
       <TabBar v-if="shell.tab !== false" :items="tabs" :active="shell.tab" />

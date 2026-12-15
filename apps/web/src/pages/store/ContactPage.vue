@@ -6,6 +6,7 @@ import { asset } from '@/lib/assets'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
 import { copied, notConnected } from '@/lib/toast'
+import { openChat } from '@/lib/chat'
 
 // ST-02: the page and its form are static and render without fixtures. Phone, hours and email are admin-panel
 // values (BIXY-02 texts): only the boards' samples exist, so the info list shows with fixtures only.
@@ -33,10 +34,8 @@ function send() {
   notConnected('ContactPage:send')
 }
 
-function startChat() {
-  // API: open the guest/member online chat (provider not chosen yet).
-  notConnected('ContactPage:startChat')
-}
+// V-05: the guest/member live chat (SupportAdapter, lib/chat.ts).
+const startChat = () => openChat()
 </script>
 
 <template>

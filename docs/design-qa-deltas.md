@@ -45,6 +45,7 @@ variants listed here; any other failure is a regression. The designer re-exports
 | `s5-admin-limits-levels` (all 4, already over the gate); `s3-checkout-verify-cart-cap`, `s3-checkout-verify-account-cap` (its fixture reuses cart-cap; mobile-light is the S-11 variant, now 1.31 %), `s4-account-verification` (under the gate) | V-03 | Method decided: level 1 «سرویس خودکار», level 2 «بررسی دستی همکار»; help «سرویس خودکار بعد از اتصال سرویس احراز کار می‌کند.»; «بررسی خودکار (شاهکار)»; outage foot ends at «… رد هویت مشتری نیست.»; customer step note «بررسی خودکار یا به‌دست همکار»; checkout mobile fallback «اگر سرویس احراز در دسترس نباشد، مدارک را همکار بررسی می‌کند.» |
 | `s2-game` mobile ×2 (over the gate: mobile-light 3.22 %), desktop under the gate | V-04 | The customer-facing chip «نوع فیلدهای فرم: منتظر تأیید فنی» (mobile) / «نوع فیلدها: منتظر تأیید فنی» (desktop) is removed; field types are decided. |
 | `s5-admin-products` (all 4, already over the gate from V-01) | V-04 | Field list gets the sample «رمز اکانت» («رمز، اجباری، فقط بسته‌های «ورود به اکانت»»); the desktop hint reads «مشتری این فیلدها را برای هر اکانت جدا پر می‌کند.» (no «نوع فیلدها: منتظر تأیید فنی»). |
+| `s4-account-support` (all 4, already over the gate from DS-03/D20/D21; mobile-light 3.53 %, desktop-light 2.99 %) | V-05 | Primary action is «شروع گفت‌وگو» (icon chat); «تیکت جدید» becomes secondary next to it (desktop page head and mobile «تیکت‌ها» head; the head wraps when narrow). Footer «گفت‌وگو با پشتیبانی» opens the chat entry (no pixel change). |
 
 ## New UI
 
