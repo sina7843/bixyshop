@@ -2,7 +2,6 @@
 // P05 payment result: success / failed / unknown / canceled, picked by ?status= (default success).
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import ScreenPending from '@/components/ScreenPending.vue'
 import { Button, DeliveryRow, ResultState, Spinner } from '@/ds'
 import type { DeliveryAccountItem, DeliveryFulfillmentStatus, DeliveryPaymentStatus } from '@/ds/DeliveryRow.vue'
 import type { KeyValueItem } from '@/ds/KeyValueList.vue'
@@ -27,8 +26,8 @@ interface ResultData {
   image: string
   title: string
   orderId?: string
-  cartCount: number
-  user: string
+  cartCount?: number
+  user?: string
   tab: number
   tabs?: TabBarItem[]
   autoCheck?: string
@@ -41,17 +40,41 @@ const route = useRoute()
 const statuses: Status[] = ['success', 'failed', 'unknown', 'canceled']
 const status = computed<Status>(() => statuses.find((s) => s === route.query.status) ?? 'success')
 
-const fx = useScreenData<ResultData>(() => `s3-payment-result-${status.value}`)
-const board = computed(() => (fx.value ? (isDesktop.value ? fx.value.desktop : fx.value.mobile) : null))
+// ST-02: the static copy of each status, so the page renders without fixtures (as in production). Order number,
+// amounts and row count come with the payment API (BIXY-05); only the boards' samples (?fixture=design) have them.
+const plain = (description: string, note?: string): Board => ({ description, details: [], note })
+const both = (b: Board) => ({ mobile: b, desktop: b })
+const staticResult: Record<Status, ResultData> = {
+  success: {
+    status: 'success', image: 'States/payment-success.png', title: 'پرداخت تأیید شد', tab: 3,
+    ...both(plain('سفارش شما ثبت شد و ردیف‌های آن در صف انجام است. وضعیت هر ردیف را جدا در «سفارش‌ها» می‌بینید.', '«پرداخت تأیید شده» یعنی مبلغ دریافت شد. انجام هر بسته در بازی جدا اطلاع داده می‌شود.')),
+  },
+  failed: {
+    status: 'failed', image: 'States/payment-failed.png', title: 'پرداخت انجام نشد', tab: 2,
+    ...both(plain('سفارشی ثبت نشد و سبد شما دست‌نخورده است. سهم کیف پول کم نشد. اگر مبلغی از حساب بانکی شما کم شده، بانک آن را برمی‌گرداند (مدت دقیق: منتظر تأیید فنی).')),
+  },
+  unknown: {
+    status: 'unknown', image: 'States/payment-pending.png', title: 'در انتظار پاسخ درگاه', tab: 3,
+    ...both(plain('پاسخ بانک هنوز نرسیده است. تا روشن شدن نتیجه دوباره پرداخت نکنید. این صفحه خودش به‌روز می‌شود و نتیجه را پیامک هم می‌کنیم.')),
+  },
+  canceled: {
+    status: 'canceled', image: 'States/payment-failed.png', title: 'پرداخت لغو شد', tab: 2,
+    mobile: plain('پرداخت را در درگاه لغو کردید. سفارشی ثبت نشد، مبلغی کم نشد و سبد شما دست‌نخورده است.'),
+    desktop: plain('پرداخت را در درگاه لغو کردید. سفارشی ثبت نشد، مبلغی کم نشد و سبد شما دست‌نخورده است.', 'پیش از پرداخت دوباره، قیمت‌ها و احراز لازم دوباره بررسی می‌شوند.'),
+  },
+}
+const sample = useScreenData<ResultData>(() => `s3-payment-result-${status.value}`)
+const fx = computed(() => sample.value ?? staticResult[status.value])
+const board = computed(() => (isDesktop.value ? fx.value.desktop : fx.value.mobile))
 const details = computed<KeyValueItem[]>(() =>
-  (board.value?.details ?? []).map(({ amount, ...d }) => (amount == null ? d : { ...d, value: `${formatToman(amount)} تومان` })),
+  board.value.details.map(({ amount, ...d }) => (amount == null ? d : { ...d, value: `${formatToman(amount)} تومان` })),
 )
 
 useShell(() => ({
-  tab: fx.value?.tab ?? -1,
-  tabs: fx.value?.tabs ?? null,
-  cartCount: fx.value?.cartCount ?? null,
-  user: fx.value?.user ?? null,
+  tab: fx.value.tab,
+  tabs: fx.value.tabs ?? null,
+  cartCount: fx.value.cartCount ?? null,
+  user: fx.value.user ?? null,
 }))
 
 const busy = ref(false)
@@ -66,7 +89,7 @@ function recheck() {
 </script>
 
 <template>
-  <main v-if="fx && board" class="result">
+  <main class="result">
     <h1 class="bx-sr">نتیجه پرداخت</h1>
     <section class="result__card">
       <ResultState :status="fx.status" :image="asset(fx.image)" :title="fx.title" :description="board.description" :details="details" />
@@ -97,7 +120,6 @@ function recheck() {
     </section>
     <p v-if="board.note" class="result__note">{{ board.note }}</p>
   </main>
-  <ScreenPending v-else />
 </template>
 
 <style scoped>

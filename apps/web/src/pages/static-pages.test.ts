@@ -19,6 +19,11 @@ beforeAll(async () => {
       routes: [
         { path: '/', name: 'home', component: blank },
         { path: '/admin/queue', component: blank },
+        { path: '/games', name: 'games', component: blank },
+        { path: '/cart', name: 'cart', component: blank },
+        { path: '/account/orders/:orderId', name: 'account-order', component: blank },
+        { path: '/account/wallet', name: 'account-wallet', component: blank },
+        { path: '/account/verification', name: 'account-verification', component: blank },
         { path: '/:rest(.*)*', component: page },
       ],
     })
@@ -44,6 +49,28 @@ describe('static pages with fixtures off (C1)', () => {
     expect(html).toContain('دسترسی هر نقش را مدیر فروشگاه')
     expect(html).toContain('رفتن به صف مشترک')
     expect(html).not.toContain('undefined')
+    expect(html).not.toContain('aria-busy')
+  })
+})
+
+describe('static pages with fixtures off (ST-02)', () => {
+  it('contact shows its copy and the form', async () => {
+    const html = await render((await import('./store/ContactPage.vue')).default, '/contact')
+    expect(html).toContain('گفت‌وگوی آنلاین')
+    expect(html).toContain('فرم پیام')
+    expect(html).toContain('ارسال پیام')
+    expect(html).not.toContain('aria-busy')
+  })
+
+  it.each([
+    ['success', 'پرداخت تأیید شد'],
+    ['failed', 'پرداخت انجام نشد'],
+    ['unknown', 'در انتظار پاسخ درگاه'],
+    ['canceled', 'پرداخت لغو شد'],
+  ])('payment result %s has its static copy', async (status, title) => {
+    const html = await render((await import('./store/PaymentResultPage.vue')).default, `/payment/result?status=${status}`)
+    expect(html).toContain(title)
+    expect(html).not.toContain('#1042')
     expect(html).not.toContain('aria-busy')
   })
 })

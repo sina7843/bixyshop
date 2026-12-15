@@ -7,5 +7,4 @@ export default {
     { label: 'ساعت پاسخ‌گویی', value: 'هر روز ۱۰ تا ۲۲' },
     { label: 'ایمیل', value: 'support@example.com', ltr: true },
   ],
-  subjects: ['پیگیری سفارش', 'پرداخت و کیف پول', 'احراز هویت', 'همکاری', 'سایر'],
 }
