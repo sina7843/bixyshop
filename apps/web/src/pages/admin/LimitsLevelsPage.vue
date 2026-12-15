@@ -1,9 +1,11 @@
 <script setup lang="ts">
 // s5-admin-limits-levels: purchase caps and verification levels (stage5/LimitsMobile.dc.html, stage5/LimitsDesktop.dc.html). Requirement A09.
 import { computed, ref, watchEffect } from 'vue'
+import { useRoute } from 'vue-router'
+import FormDialog from '@/components/FormDialog.vue'
 import PageState from '@/components/PageState.vue'
 import { Button, Checkbox, Icon, KeyValueList, Notice, RadioGroup, SegmentedControl, Select, Switch, TextField, VerificationChip } from '@/ds'
-import { useScreen } from '@/fixtures'
+import { fixturesOn, useScreen } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
 
@@ -45,7 +47,27 @@ function cancel() {
   // Drops local edits: the watcher reseeds the form from the loaded data.
   form.value = undefined
 }
-// API: POST /admin/settings/levels («افزودن سطح») and POST /admin/settings/levels/:id/documents («افزودن مدرک یا فیلد»); their forms are not designed yet.
+// F-UI-04 forms; API: POST /admin/settings/levels («افزودن سطح») and POST /admin/settings/levels/:id/documents
+// («افزودن مدرک یا فیلد»), docs/stage-notes/BIXY-04.md. Review: ?fixture=design&open=level | document
+const route = useRoute()
+const q = fixturesOn ? route.query.open : undefined
+const open = ref<'level' | 'document' | null>(q === 'level' || q === 'document' ? q : null)
+const docFor = ref(0)
+const level = ref({ name: '', single: '', total: '', method: 'manual', guide: '' })
+const doc = ref({ name: '', kind: 'تصویر', required: true })
+function addLevel() {
+  level.value = { name: '', single: '', total: '', method: 'manual', guide: '' }
+  open.value = 'level'
+}
+function addDocument(i: number) {
+  docFor.value = i
+  doc.value = { name: '', kind: 'تصویر', required: true }
+  open.value = 'document'
+}
+function submitForm(id: string) {
+  open.value = null
+  notConnected(id)
+}
 </script>
 
 <template>
@@ -95,7 +117,7 @@ function cancel() {
         <h2>سطح‌ها و مدارک</h2>
         <span v-if="isDesktop">مدارک فعلی فرض اولیه‌اند؛ مدیریت آن‌ها را نهایی می‌کند.</span>
       </div>
-      <Button @click="notConnected('LimitsLevelsPage:افزودن سطح')" :variant="isDesktop ? 'secondary' : 'ghost'" :size="isDesktop ? 'sm' : 'md'" icon="plus">افزودن سطح</Button>
+      <Button @click="addLevel" :variant="isDesktop ? 'secondary' : 'ghost'" :size="isDesktop ? 'sm' : 'md'" icon="plus">افزودن سطح</Button>
     </div>
     <SegmentedControl v-if="!isDesktop" v-model:value="form.tab" :options="[...fx.levelTabs]" label="سطح" />
 
@@ -110,7 +132,7 @@ function cancel() {
         <TextField v-model:value="form.levels[i].guide" label="راهنمای این سطح" multiline :rows="3" />
         <b class="ll-level__docs">مدارک لازم</b>
         <Checkbox v-for="(d, di) in lv.docs" :key="d.label" v-model:checked="form.levels[i].docs[di]" :label="d.label" :description="d.note" />
-        <Button @click="notConnected('LimitsLevelsPage:افزودن مدرک یا فیلد')" variant="ghost" :size="isDesktop ? 'sm' : 'md'" icon="plus">افزودن مدرک یا فیلد</Button>
+        <Button @click="addDocument(i)" variant="ghost" :size="isDesktop ? 'sm' : 'md'" icon="plus">افزودن مدرک یا فیلد</Button>
         <Select v-model:value="form.levels[i].method" label="روش بررسی" :options="[...fx.methods]" help="سرویس خودکار بعد از اتصال سرویس احراز کار می‌کند." />
       </section>
     </div>
@@ -123,6 +145,22 @@ function cancel() {
 
     <Button v-if="!isDesktop" variant="primary" size="lg" block icon="check" :loading="saving" @click="save">ذخیره تنظیمات</Button>
   </main>
+  <template v-if="fx">
+    <!-- DESIGN REVIEW NEEDED: F-UI-04 level -->
+    <FormDialog v-if="open === 'level'" title="سطح تازه" submit-label="ساخت سطح" @submit="submitForm('LimitsLevelsPage:ساخت سطح')" @close="open = null">
+      <TextField v-model:value="level.name" label="نام سطح" required />
+      <TextField v-model:value="level.single" label="سقف یک خرید (تومان)" dir="ltr" :input-props="{ inputmode: 'numeric', autocomplete: 'off' }" />
+      <TextField v-model:value="level.total" label="سقف مجموع خرید (تومان)" dir="ltr" :input-props="{ inputmode: 'numeric', autocomplete: 'off' }" help="از ابتدای عضویت حساب می‌شود." />
+      <Select v-model:value="level.method" label="روش بررسی" :options="[...fx.methods]" />
+      <TextField v-model:value="level.guide" label="راهنمای این سطح" multiline :rows="3" />
+    </FormDialog>
+    <!-- DESIGN REVIEW NEEDED: F-UI-04 document -->
+    <FormDialog v-else-if="open === 'document'" :title="`مدرک تازه، ${fx.levels[docFor]?.name ?? ''}`" submit-label="افزودن مدرک" :width="440" @submit="submitForm('LimitsLevelsPage:افزودن مدرک')" @close="open = null">
+      <TextField v-model:value="doc.name" label="نام مدرک" required />
+      <Select v-model:value="doc.kind" label="نوع" :options="['تصویر', 'متن']" />
+      <Switch v-model:checked="doc.required" label="اجباری" />
+    </FormDialog>
+  </template>
   <PageState v-else :state="screen" @retry="retry" />
 </template>
 

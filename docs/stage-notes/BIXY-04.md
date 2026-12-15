@@ -13,8 +13,8 @@ until this stage wires their API (or phase F of the fix pack opens a form for th
 - `VerificationPage:reject`
 - `CustomersPage:changeLevel`
 - `LimitsLevelsPage:save`
-- `LimitsLevelsPage:افزودن سطح`
-- `LimitsLevelsPage:افزودن مدرک یا فیلد`
+- `LimitsLevelsPage:ساخت سطح` (F-UI-04 level form)
+- `LimitsLevelsPage:افزودن مدرک` (F-UI-04 document form)
 - `LegacyImportPage:runImport`
 - `LegacyImportPage:downloadReport`
 - `LegacyImportPage:pickFile`
@@ -59,3 +59,15 @@ level 2 manual; customer step note «بررسی خودکار یا به‌دست 
 - National-card and face images are stored encrypted. Only staff with «احراز» can see them.
 - Mock by default and no real identity data in mock mode, until the vendor contract is approved
   (`IMPLEMENTATION_DECISIONS.md` line 20).
+
+## Level and document forms (F-UI-04, UI built in the QA fix pack phase F)
+
+`/admin/settings/limits`, review with `?fixture=design&open=level | document`.
+
+- **New level** («افزودن سطح» → «سطح تازه»): «نام سطح», «سقف یک خرید (تومان)», «سقف مجموع خرید (تومان)» (cumulative
+  from sign-up, D5), «روش بررسی» (`auto` «سرویس خودکار» | `manual` «بررسی دستی همکار», V-03) and «راهنمای این سطح»
+  (D27). `POST /api/admin/settings/levels` needs `settings`; caps are whole toman, the server keeps levels ordered
+  (a higher level never has lower caps) and audits `settings.level.create`.
+- **New document** («افزودن مدرک یا فیلد» on a level card): «نام مدرک», «نوع» (`image` «تصویر» | `text` «متن»),
+  «اجباری». `POST /api/admin/settings/levels/:id/documents`. Image documents use the KYC upload rules of this stage
+  (private storage, size/type checks, retention); a level used by pending reviews keeps its old document list for them.
