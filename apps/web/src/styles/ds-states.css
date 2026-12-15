@@ -1,0 +1,63 @@
+/* Focus and hover states the handoff bundle.css lacks (QA fix pack, phase D; owner-approved 2026-12-13).
+   Existing tokens only. Page-level rules are prefixed with .bx-page to beat the pages' scoped styles. */
+
+/* DS-01: form fields get the same 2px --focus ring as buttons (the --brand-soft halo was nearly invisible).
+   The ring is drawn on the field box; the input inside keeps a transparent 2px outline, which forced-colors
+   mode turns visible. */
+.bx-field__box:has(.bx-field__input:focus-visible),
+.bx-select__btn:focus-visible,
+.bx-coupon__row:has(.bx-coupon__input:focus-visible),
+.bx-filter__search:has(input:focus-visible),
+.bx-composer__row:has(input:focus-visible) {
+  border-color: var(--brand);
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.bx-field__input:focus-visible,
+.bx-coupon__input:focus-visible,
+.bx-filter__search input:focus-visible,
+.bx-composer__row input:focus-visible {
+  outline: 2px solid transparent;
+}
+.bx-otp__cell:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* DS-02: hover for tabs, chips, cards, rows and text links. The selected item never changes on hover. */
+@media (hover: hover) {
+  .bx-tabs__tab:not(.is-on):hover,
+  .bx-fchip:not(.is-on):hover {
+    background: var(--surface-2);
+    color: var(--fg);
+  }
+  .bx-article:hover { border-color: color-mix(in srgb, var(--brand) 50%, var(--line)); }
+  .bx-game:hover { transform: translateY(-2px); }
+  .bx-select__btn:hover:not(:disabled) { border-color: var(--fg-2); }
+  .bx-ibtn--brand:hover:not(:disabled) { background: var(--brand-hover); }
+
+  /* clickable rows and tiles: one surface step */
+  .bx-page .prd__game:not(.is-on):hover,
+  .bx-page .vf-q:not(.is-on):hover,
+  .bx-page .vf-n:hover {
+    background: var(--surface-2);
+  }
+  .bx-page .dash-task:hover,
+  .bx-page .vf__drop:hover,
+  .bx-page .tx-var:hover,
+  .bx-page .vf-photo__btn:hover { background: var(--surface-3); }
+
+  /* inline text links */
+  .bx-page .lg__link:hover,
+  .bx-page .lg__change:hover,
+  .bx-page .sec__more:hover,
+  .bx-page .cart-add__link:hover,
+  .bx-page .dash-all:hover,
+  .bx-page .od-back:hover,
+  .bx-page .cus__name:hover {
+    text-decoration: underline;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .bx-tabs__tab, .bx-fchip, .bx-article, .bx-game { transition: background-color .15s, color .15s, border-color .15s, transform .15s; }
+}
