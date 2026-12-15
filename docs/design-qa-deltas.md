@@ -26,6 +26,7 @@ variants listed here; any other failure is a regression. The designer re-exports
 | `s5-admin-staff` (all 4, over the gate: mobile-light 1.23 %) | D9, D10 | Permission rows are exactly §9: «مشاهده», «ویرایش», «انجام سفارش», «تغییر مسئول», «مالی», «نرخ‌ها», «احراز», «محتوا», «تنظیمات» («پاسخ تیکت» removed); role columns follow ROLE_PERMISSIONS (پشتیبانی loses «احراز»). Login copy (desktop lead, mobile note): «همکاران با موبایل، کد پیامکی و کد برنامه‌ی احراز هویت وارد می‌شوند.» |
 | `s5-admin-verification` (all 4, over the gate: mobile-light 6.45 %) | D11 | Reason Select label «علت اصلاح یا رد» (placeholder «برای اصلاح یا رد لازم است»); new «اطلاعات ارسالی» row «نتیجه بررسی: خطای سرویس احراز» (values «سیستمی» / «دستی، {نام همکار}» / «خطای سرویس احراز»), content below moves down; «رد درخواست» opens ConfirmDialog «رد درخواست احراز؟» (danger, reason Select). |
 | `s5-admin-discounts` desktop ×2 (over the gate); mobile under the gate (the form opens from «کد جدید») | D12 | New-code form: scope Select «اعمال روی» with «همه بازی‌ها» / «بازی‌های انتخابی» / «بسته‌های انتخابی» (was «فقط برای» with single games), new Checkbox «روی بسته‌های تخفیف‌دار هم اعمال شود» under «هر مشتری فقط یک بار» (form 1 row taller). |
+| `s5-admin-order-detail` (all 4, already over the gate from D6; mobile-light now 2.79 %) | D14 | The row in progress gets two more ghost actions «تغییر مسئول» and «برگشت به صف» (only with the `assign` permission; the design session has it). «تغییر مسئول» → ConfirmDialog «تغییر مسئول؟» with a «همکار» Select and the body «این ردیف به {نام همکار} سپرده می‌شود.»; «برگشت به صف» → ConfirmDialog «برگشت به صف؟» with a required reason. |
 
 ## New UI
 
@@ -42,3 +43,11 @@ variants listed here; any other failure is a regression. The designer re-exports
 | Games directory: unavailable without the catalog, filter variant per category | ST-01, ST-03 | `/games?fixture=off` |
 | Contact and payment result without fixtures: static copy, sample-only blocks (contact info values, order number, amounts, rows) left out | ST-02 | `/contact?fixture=off`, `/payment/result?status=failed&fixture=off`; `?fixture=design` unchanged |
 | ConfirmDialog (Modal ≥768 px, BottomSheet below): row refund, refund approve/reject (reject asks a reason), manual wallet adjustment, block account, legacy level | DS-12 | `/admin/orders/1042?fixture=design` «برگشت وجه این ردیف»; `/admin/wallet?fixture=design` «تأیید برگشت وجه», «رد», «ثبت اصلاح»; `/admin/customers?fixture=design` «مسدود کردن حساب»; `/admin/customers/import?fixture=design` «افزودن پروفایل» with a level; gallery `/__design/components/ConfirmDialog` |
+
+## Contract changes
+
+DS props that differ from `bixyshop-design-handoff/.../components/index.d.ts` (the `.vue` file is the source).
+
+| Component | Task | Change |
+|---|---|---|
+| `ConfirmDialog` | D14 | New optional `reasonLabel` (default «علت»): label of the reason field; with it the disabled reason reads «{reasonLabel} را انتخاب کنید.». The default slot gets `{ reason }`, so the body can name the choice («این ردیف به {نام همکار} سپرده می‌شود.»). Existing uses unchanged. |

@@ -17,11 +17,15 @@ const props = defineProps<{
   /** a reason field (Select when reasonOptions is set, else TextField); confirm stays disabled until it is filled */
   requireReason?: boolean
   reasonOptions?: string[]
+  /** label of the reason field (default «علت»); e.g. «همکار» when the choice is a colleague (D14) */
+  reasonLabel?: string
 }>()
 const emit = defineEmits<{ confirm: [reason?: string]; cancel: [] }>()
 
 const reason = ref('')
 const ready = computed(() => !props.requireReason || !!reason.value.trim())
+const label = computed(() => props.reasonLabel ?? 'علت')
+const missing = computed(() => (props.reasonLabel ? `${props.reasonLabel} را انتخاب کنید.` : 'علت را بنویسید.'))
 const actions = useTemplateRef<HTMLElement>('actions')
 
 // After Modal/BottomSheet mounted (they remember the opener and give focus back on close).
@@ -46,10 +50,10 @@ function confirm() {
   <!-- DESIGN REVIEW NEEDED: DS-12 -->
   <div :class="['bx-scrim', 'bx-confirm', { 'bx-confirm--sheet': !isTablet }]" @click.self="emit('cancel')">
     <component :is="isTablet ? Modal : BottomSheet" :title="title" v-bind="isTablet ? { width: 440 } : {}" @close="emit('cancel')">
-      <p class="bx-confirm__body"><slot /></p>
+      <p class="bx-confirm__body"><slot :reason="reason" /></p>
       <template v-if="requireReason">
-        <Select v-if="reasonOptions?.length" v-model:value="reason" label="علت" :options="reasonOptions" placeholder="انتخاب کنید" />
-        <TextField v-else v-model:value="reason" label="علت" required multiline :rows="2" />
+        <Select v-if="reasonOptions?.length" v-model:value="reason" :label="label" :options="reasonOptions" placeholder="انتخاب کنید" />
+        <TextField v-else v-model:value="reason" :label="label" required multiline :rows="2" />
       </template>
       <template #actions>
         <div ref="actions" class="bx-confirm__actions">
@@ -57,7 +61,7 @@ function confirm() {
             :variant="danger ? 'danger' : 'primary'"
             :block="!isTablet"
             :disabled="!ready"
-            disabled-reason="علت را بنویسید."
+            :disabled-reason="missing"
             @click="confirm"
           >
             {{ confirmLabel }}

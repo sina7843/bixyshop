@@ -28,6 +28,8 @@ export default {
     { label: 'کد تخفیف BIXY50', value: 50000, sign: '− ', tone: 'ok' as const },
   ],
   total: 1652880,
+  // D14: colleagues who can take a row (choices of «تغییر مسئول»; the API lists staff with «انجام سفارش»).
+  colleagues: ['رضا', 'مریم'],
   split: { wallet: 500000, gateway: 1152880 },
   note: { text: 'مشتری برای ردیف ۲ تیکت زده. بعد از انجام، در تیکت خبر بدهید.', by: 'سارا، ۱۹:۰۵' },
   history: [

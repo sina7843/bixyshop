@@ -24,6 +24,7 @@ import { useScreen } from '@/fixtures'
 import { faDigits, formatToman } from '@/lib/format'
 import { isDesktop } from '@/lib/viewport'
 import { copied, notConnected } from '@/lib/toast'
+import { can } from '@/lib/session'
 
 const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s5-admin-order-detail').default>('s5-admin-order-detail')
 
@@ -39,7 +40,16 @@ function confirmRefund() {
   refundRow.value = null
 }
 
-function act(action: 'done' | 'followup' | 'refund' | 'assign', row: number) {
+// D14: a taken row can get another assignee or go back to the queue (permission «تغییر مسئول»), each after ConfirmDialog.
+const canAssign = computed(() => can('assign'))
+const moveRow = ref<{ kind: 'reassign' | 'unassign'; row: DeliveryRowItem } | null>(null)
+function confirmMove() {
+  // API: POST /admin/orders/:orderId/rows/:row/{assign { staff } | unassign { reason }}
+  if (moveRow.value) act(moveRow.value.kind, moveRow.value.row.index)
+  moveRow.value = null
+}
+
+function act(action: 'done' | 'followup' | 'refund' | 'assign' | 'reassign' | 'unassign', row: number) {
   // API: POST /admin/orders/:orderId/rows/:row/{done|followup|refund|assign} (server checks permission and state)
   busy.value = `${action}-${row}`
   notConnected('OrderDetailPage:act')
@@ -85,6 +95,10 @@ function act(action: 'done' | 'followup' | 'refund' | 'assign', row: number) {
             <Button class="od-actions__wide" variant="primary" :size="isDesktop ? 'sm' : 'md'" :block="!isDesktop" icon="check" :loading="busy === `done-${r.index}`" @click="act('done', r.index)">ثبت انجام ردیف {{ faDigits(r.index) }}</Button>
             <Button variant="ghost" :size="isDesktop ? 'sm' : 'md'" icon="alert" :loading="busy === `followup-${r.index}`" @click="act('followup', r.index)">نیازمند پیگیری</Button>
             <Button variant="ghost" :size="isDesktop ? 'sm' : 'md'" icon="refresh" :loading="busy === `refund-${r.index}`" @click="refundRow = r">{{ isDesktop ? 'برگشت وجه این ردیف' : 'برگشت وجه' }}</Button>
+            <template v-if="canAssign">
+              <Button variant="ghost" :size="isDesktop ? 'sm' : 'md'" icon="user" :loading="busy === `reassign-${r.index}`" @click="moveRow = { kind: 'reassign', row: r }">تغییر مسئول</Button>
+              <Button variant="ghost" :size="isDesktop ? 'sm' : 'md'" icon="layers" :loading="busy === `unassign-${r.index}`" @click="moveRow = { kind: 'unassign', row: r }">برگشت به صف</Button>
+            </template>
           </div>
           <div v-else-if="r.fulfillment === 'queue'" class="od-actions">
             <Button variant="secondary" :size="isDesktop ? 'sm' : 'md'" icon="user" :loading="busy === `assign-${r.index}`" @click="act('assign', r.index)">{{ isDesktop ? 'تخصیص به همکار' : 'تخصیص' }}</Button>
@@ -118,6 +132,12 @@ function act(action: 'done' | 'followup' | 'refund' | 'assign', row: number) {
     </div>
     <ConfirmDialog v-if="refundRow" title="برگشت وجه این ردیف؟" confirm-label="برگشت وجه" danger @cancel="refundRow = null" @confirm="confirmRefund">
       مبلغ {{ formatToman(refundRow.price ?? 0) }} تومان به کیف پول مشتری برمی‌گردد. این کار برگشت‌پذیر نیست.
+    </ConfirmDialog>
+    <ConfirmDialog v-if="moveRow?.kind === 'reassign'" v-slot="{ reason }" title="تغییر مسئول؟" confirm-label="تغییر مسئول" require-reason reason-label="همکار" :reason-options="[...fx.colleagues]" @cancel="moveRow = null" @confirm="confirmMove">
+      این ردیف به {{ reason || 'همکار انتخاب‌شده' }} سپرده می‌شود.
+    </ConfirmDialog>
+    <ConfirmDialog v-else-if="moveRow" title="برگشت به صف؟" confirm-label="برگشت به صف" require-reason @cancel="moveRow = null" @confirm="confirmMove">
+      علت را بنویسید. ردیف دوباره بدون مسئول می‌شود.
     </ConfirmDialog>
   </main>
   <PageState v-else :state="screen" @retry="retry" />
