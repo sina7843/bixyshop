@@ -52,14 +52,16 @@ function pickFile() {
 function addManual() {
   // C12: the shared normaliser accepts Persian/Arabic digits, spaces and +98 (same rule as the login).
   manualError.value = isIranMobile(manual.phone) ? '' : 'شماره کامل نیست.'
-  if (manualError.value) return
-  if (manual.level) levelAsk.value = true // DS-12: a level is recorded only after the confirm dialog
-  else saveManual()
+  levelError.value = manual.level ? '' : 'سطح احراز را انتخاب کنید.'
+  if (manualError.value || levelError.value) return
+  levelAsk.value = true // D28 / DS-12: every manual entry is recorded only after the admin confirms «ثبت سطح»
 }
+const levelError = ref('')
 const levelAsk = ref(false)
 const levelLabel = computed(() => {
   const o = fx.value?.levelOpts.find((x) => (typeof x === 'string' ? x : x.value) === manual.level)
-  return typeof o === 'object' ? o.label : (o ?? manual.level)
+  // «سطح {سطح}» of the dialog copy: drop the label's own «سطح » so it doesn't read «سطح سطح ۱»
+  return (typeof o === 'object' ? o.label : (o ?? manual.level)).replace(/^سطح\s*/, '')
 })
 function saveManual() {
   levelAsk.value = false
@@ -192,7 +194,7 @@ function saveManual() {
           <h2>ثبت دستی یک پروفایل</h2>
           <TextField v-model:value="manual.phone" label="شماره موبایل" dir="ltr" :error="manualError" :input-props="{ inputmode: 'tel', autocomplete: 'off' }" />
           <TextField v-model:value="manual.name" label="نام" />
-          <Select v-model:value="manual.level" label="سطح احراز" :options="fx.levelOpts" />
+          <Select v-model:value="manual.level" label="سطح احراز" :options="fx.levelOpts" :error="levelError || undefined" @change="levelError = ''" />
           <Button variant="secondary" block icon="plus" @click="addManual">افزودن پروفایل</Button>
         </section>
       </div>
