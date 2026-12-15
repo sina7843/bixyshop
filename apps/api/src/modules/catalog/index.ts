@@ -332,6 +332,24 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
     return reply.status(201).send({ package: adminPackage(e!) })
   })
 
+  /** One package with everything its compliance and stock page needs (codes never included). */
+  app.get<{ Params: { id: string } }>('/api/admin/packages/:id', edit, async (req) => {
+    const { p, g } = await getPackage(app.db, uuidParam(req.params.id))
+    const [[e], reviews, batches, units] = await Promise.all([
+      evaluate(app.db, checkoutOpen(), [g], [p]),
+      app.db.select().from(policyReviews).where(eq(policyReviews.packageId, p.id)).orderBy(desc(policyReviews.submittedAt)),
+      batchesOf(app.db, [p.id]),
+      unitsOf(app.db, p.id),
+    ])
+    return {
+      game: adminGame(g),
+      package: adminPackage(e!),
+      reviews: reviews.map(reviewDto),
+      batches: batches.map((r) => batchDto({ ...r.b, supplierName: r.supplierName })),
+      units: units.map((u) => ({ ...u, createdAt: u.createdAt.toISOString() })),
+    }
+  })
+
   app.patch<{ Params: { id: string } }>('/api/admin/packages/:id', edit, async (req) => {
     const { p, g } = await getPackage(app.db, uuidParam(req.params.id))
     const b = sentOnly(packageUpdateBody.parse(req.body), req.body)

@@ -287,7 +287,8 @@ describe('code vault and stock', () => {
     expect(r.statusCode).toBe(201)
     const units = await logged.inject({ method: 'GET', url: `/api/admin/inventory/units?packageId=${p.id}`, headers: cm.headers })
     const batches = await logged.inject({ method: 'GET', url: `/api/admin/inventory/batches?packageId=${p.id}`, headers: cm.headers })
-    const pub = await logged.inject({ method: 'GET', url: `/api/admin/products/${p.gameId}`, headers: cm.headers })
+    const pub = await logged.inject({ method: 'GET', url: `/api/admin/packages/${p.id}`, headers: cm.headers })
+    expect(pub.json().units).toHaveLength(2)
     const audit = JSON.stringify(await testDb.select().from(auditEvents))
     const stored = JSON.stringify(await testDb.select().from(inventoryUnits))
     for (const c of codes) for (const text of [r.body, units.body, batches.body, pub.body, audit, stored, lines.join('\n')]) expect(text).not.toContain(c)
@@ -384,8 +385,8 @@ describe('public browsing: search and pagination', () => {
 
 describe('demo seed', () => {
   it('adds fictional browse-only games once; nothing in it can be bought', async () => {
-    await testDb.insert(categories).values([{ slug: 'pc-games', titleFa: 'بازی کامپیوتر', sort: 2 }, { slug: 'game-currency', titleFa: 'ارز بازی', sort: 4 }])
     expect(await seedDemo(testDb)).toBe(4)
+    expect(await testDb.select().from(categories)).toHaveLength(4)
     expect(await seedDemo(testDb)).toBe(0)
     const list = (await call('GET', '/api/games')).json()
     expect(list.total).toBe(4)
@@ -405,6 +406,7 @@ describe('permission boundaries', () => {
       ['GET', '/api/admin/products'],
       ['POST', '/api/admin/products', GAME],
       ['PATCH', `/api/admin/packages/${p.id}`, { listed: true }],
+      ['GET', `/api/admin/packages/${p.id}`],
       ['GET', '/api/admin/suppliers'],
       ['POST', '/api/admin/suppliers', SUPPLIER],
       ['GET', `/api/admin/packages/${p.id}/reviews`],

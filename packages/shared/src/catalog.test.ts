@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { checkOrderFields, divDecimal, foldSearch, parseDecimal, slugify, type OrderFieldDef } from './catalog'
+import { checkOrderFields, divDecimal, foldSearch, parseDecimal, type OrderFieldDef } from './catalog'
+import { slugify } from './catalog-schemas'
 
 const f = (over: Partial<OrderFieldDef>): OrderFieldDef => ({ key: 'player_id', label: 'آی‌دی', type: 'number', required: true, minLength: 8, maxLength: 12, options: [], packageIds: null, ...over })
 

@@ -3,7 +3,7 @@
 import { eq } from 'drizzle-orm'
 import { foldSearch } from '@bixyshop/shared'
 import { createDb, type Db } from '../db/client'
-import { games, orderFields, packages } from '../db/schema'
+import { categories, games, orderFields, packages } from '../db/schema'
 
 type Pkg = { label: string; priceToman: number; fulfillmentType: 'code' | 'player_topup' | 'manual'; etaMinutes: number; tag?: 'bestseller' | 'new' }
 const DEMO: {
@@ -78,7 +78,16 @@ const DEMO: {
   },
 ]
 
+/** The reference categories of migration 0004 (restored here when a test reset emptied the table). */
+const CATEGORIES = [
+  { slug: 'mobile-games', titleFa: 'بازی موبایل', sort: 1 },
+  { slug: 'pc-games', titleFa: 'بازی کامپیوتر', sort: 2 },
+  { slug: 'gift-cards', titleFa: 'گیفت‌کارت', sort: 3 },
+  { slug: 'game-currency', titleFa: 'ارز بازی', sort: 4 },
+]
+
 export async function seedDemo(db: Db): Promise<number> {
+  await db.insert(categories).values(CATEGORIES).onConflictDoNothing()
   let created = 0
   for (const d of DEMO) {
     const [exists] = await db.select({ id: games.id }).from(games).where(eq(games.slug, d.slug))

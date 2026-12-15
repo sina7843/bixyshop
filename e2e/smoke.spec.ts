@@ -83,7 +83,7 @@ test('customer logs in with the mock SMS code, edits profile, is refused admin A
   const me = await (await page.request.get('/api/auth/me')).json()
   expect(me.user).toMatchObject({ phone: `+98${customer.slice(1)}`, displayName: 'سارا Smith', isStaff: false })
 
-  for (const path of ['/api/admin/me', '/api/admin/users']) {
+  for (const path of ['/api/admin/me', '/api/admin/users', '/api/admin/products', '/api/admin/suppliers']) {
     const r = await page.request.get(path)
     expect(r.status(), path).toBe(403)
     expect((await r.json()).errorCode).toBe('FORBIDDEN')
@@ -166,6 +166,37 @@ test('staff logs in, must enroll TOTP, then reaches the admin panel', async ({ p
   // S-08: the dev server shows sample data, and says so once per page.
   await expect(page.getByText('این صفحه داده‌ی نمونه نشان می‌دهد.')).toHaveCount(1)
   expect((await page.request.get('/api/admin/users')).status()).toBe(200)
+
+  // BIXY-02: the catalog manager flow on the real API: new game, new package, and the listing gate refuses
+  // to sell it without an approved supplier / publisher / payment review.
+  const gameName = `E2E Arena ${RUN}${String(Date.now()).slice(-3)}`
+  await page.goto('/admin/products?fixture=off')
+  await page.getByRole('button', { name: 'بازی یا خدمت جدید' }).first().click()
+  const form = page.getByRole('dialog', { name: 'بازی یا خدمت جدید' })
+  await form.getByLabel('نام فارسی').fill('آرنای آزمایشی')
+  await form.getByLabel('نام لاتین').fill(gameName)
+  await form.getByRole('button', { name: /^دسته/ }).click()
+  await page.getByRole('option', { name: 'بازی موبایل' }).click()
+  await form.getByLabel('واحد ارز بازی').fill('سکه')
+  await expectAxeClean(page)
+  await form.getByRole('button', { name: 'ساخت' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'بازی ساخته شد.' })).toBeVisible()
+  await expect(page.getByText(gameName).first()).toBeVisible()
+  await page.getByRole('button', { name: 'افزودن', exact: true }).first().click()
+  await expect(page.getByRole('heading', { name: new RegExp(`بسته تازه، ${gameName}`) })).toBeVisible()
+  await page.getByLabel('مقدار').fill('100')
+  await page.getByRole('radio', { name: 'ثابت' }).click()
+  await page.getByLabel('قیمت فروش (تومان)').fill('125000')
+  await page.getByRole('button', { name: 'ذخیره بسته' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: new RegExp(`100.*${gameName}`) })).toBeVisible()
+  await expect(page.getByText('بررسی تأمین‌کننده، ناشر و درگاه تأیید نشده است.')).toBeVisible()
+  await expectAxeClean(page)
+  await page.getByRole('switch', { name: /ثبت برای فروش/ }).click()
+  await expect(page.getByRole('alert').or(page.getByRole('status')).filter({ hasText: 'تا تأیید کامل تأمین‌کننده، ناشر و درگاه پرداخت قابل فروش نیست' })).toBeVisible()
+  await expect(page.getByRole('switch', { name: /ثبت برای فروش/ })).not.toBeChecked()
+  const slug = gameName.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+  expect((await (await page.request.get(`/api/games/${slug}`)).json()).game.packages).toEqual([]) // unapproved: not in the store
+  await page.goto('/admin')
 
   // S-05: the mobile «بیشتر» sheet ends with «خروج».
   await page.getByRole('button', { name: 'بیشتر' }).click()

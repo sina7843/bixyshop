@@ -8,12 +8,67 @@ import FormDialog from '@/components/FormDialog.vue'
 import PageState from '@/components/PageState.vue'
 import NoResults from '@/components/NoResults.vue'
 import { fixturesOn, useScreen } from '@/fixtures'
+import { PLATFORMS, PLATFORM_LABELS_FA, REGIONS, REGION_LABELS_FA, type FieldType } from '@bixyshop/shared'
+import { api, errorMessage } from '@/lib/api'
+import { FIELD_TYPE_FA, STATUS_FA, fieldTypeOf, irrToTomanString, type AdminField, type AdminGame, type AdminPackage } from '@/lib/admin-catalog'
 import { asset } from '@/lib/assets'
+import { loadCategories } from '@/lib/catalog'
 import { formatToman } from '@/lib/format'
 import { isDesktop } from '@/lib/viewport'
-import { notConnected } from '@/lib/toast'
+import { notConnected, toast } from '@/lib/toast'
 
-const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s5-admin-products').default>('s5-admin-products')
+type Fixture = typeof import('@/fixtures/screens/s5-admin-products').default
+/** BIXY-02: API data mapped onto the board's shape; `live` keeps the ids and raw rows the board has no slot for. */
+type Live = { game: AdminGame | null; packs: AdminPackage[]; fields: AdminField[]; categories: { slug: string; title: string }[] }
+type Screen = Fixture & { live?: Live }
+
+const route = useRoute()
+const router = useRouter()
+const liveGame = ref(typeof route.query.game === 'string' ? route.query.game : '')
+const TAG_FA = { none: '', bestseller: 'پرفروش', new: 'جدید' } as const
+const fieldMeta = (f: AdminField) =>
+  [FIELD_TYPE_FA[f.type], f.required ? 'اجباری' : 'اختیاری', f.minLength && f.maxLength ? `${f.minLength.toLocaleString('fa-IR')} تا ${f.maxLength.toLocaleString('fa-IR')} نویسه` : '', f.packageIds ? 'فقط بسته‌های انتخابی' : '']
+    .filter(Boolean)
+    .join('، ')
+
+async function loadProducts(): Promise<Screen> {
+  const [{ games }, cats] = await Promise.all([api<{ games: AdminGame[] }>('/api/admin/products'), loadCategories()])
+  const id = games.find((g) => g.id === liveGame.value)?.id ?? games[0]?.id ?? ''
+  const d = id ? await api<{ game: AdminGame; packages: AdminPackage[]; fields: AdminField[] }>(`/api/admin/products/${id}`) : null
+  const g = d?.game
+  const meta = g ? `${g.unitName}، ${(d!.packages.length).toLocaleString('fa-IR')} بسته${g.isDemo ? '، نمونه‌ی نمایشی' : ''}` : ''
+  return {
+    selected: id,
+    game: { name: g?.nameEn ?? '', metaMobile: meta, metaDesktop: meta, visible: g?.status === 'published' },
+    gameOptions: games.map((x) => ({ value: x.id, label: x.nameEn })),
+    games: games.map((x) => ({
+      id: x.id,
+      icon: x.platforms.includes('mobile') ? 'mobile' : 'computer',
+      name: x.nameEn,
+      meta: `${x.unitName}، ${(x.packageCount ?? 0).toLocaleString('fa-IR')} بسته`,
+      state: STATUS_FA[x.status],
+      tone: x.status === 'published' ? ('ok' as const) : ('neutral' as const),
+    })),
+    packs: (d?.packages ?? []).map((p) => ({
+      name: `${p.label} ${p.unitName}`,
+      mode: p.priceMode === 'fixed' ? 'ثابت' : 'از دلار',
+      usd: p.usdCents ? `$${(Number(p.usdCents) / 100).toFixed(2)}` : '',
+      dollar: p.dollarName ?? '',
+      profit: [p.profitPercentBp ? `${(p.profitPercentBp / 100).toLocaleString('fa-IR')}٪` : '', p.profitFixedIrr && p.profitFixedIrr !== '0' ? `${formatToman(irrToTomanString(p.profitFixedIrr))} تومان` : ''].filter(Boolean).join(' + '),
+      price: irrToTomanString(p.priceIrr),
+      tag: TAG_FA[p.tag],
+      on: p.available,
+      image: '',
+    })),
+    categories: cats.map((c) => c.titleFa),
+    dollars: [],
+    fields: (d?.fields ?? []).map((f) => ({ label: f.label, meta: fieldMeta(f) })),
+    live: { game: g ?? null, packs: d?.packages ?? [], fields: d?.fields ?? [], categories: cats.map((c) => ({ slug: c.slug, title: c.titleFa })) },
+  } as unknown as Screen
+}
+
+const { data: fx, state: screen, retry } = useScreen<Screen>('s5-admin-products', { load: loadProducts, isEmpty: (d) => !d.live?.game })
+const live = computed(() => fx.value?.live)
 
 const selected = ref('')
 const query = ref('')
@@ -21,6 +76,7 @@ const visible = ref(false)
 const packOn = ref<boolean[]>([])
 const saving = ref(false)
 const fields = ref<{ label: string; meta: string }[]>([])
+const fieldIds = ref<string[]>([])
 
 watch(
   fx,
@@ -30,6 +86,7 @@ watch(
     visible.value = d.game.visible
     packOn.value = d.packs.map((p) => p.on)
     fields.value = d.fields.map((f) => ({ ...f }))
+    fieldIds.value = d.live?.fields.map((f) => f.id) ?? []
   },
   { immediate: true },
 )
@@ -37,60 +94,117 @@ watch(
 const games = computed(() => (fx.value?.games ?? []).filter((g) => g.name.toLowerCase().includes(query.value.trim().toLowerCase())))
 
 function pickGame(id: string) {
-  // API: GET /admin/products/:gameId — loads the game's packages, form fields and images.
   selected.value = id
+  if (!live.value) return
+  liveGame.value = id
+  void router.replace({ query: { ...route.query, game: id } })
+  void retry()
+}
+async function run(task: () => Promise<unknown>, done?: string) {
+  saving.value = true
+  try {
+    await task()
+    if (done) toast(done)
+    await retry()
+    return true
+  } catch (e) {
+    toast(errorMessage(e), 'err')
+    return false
+  } finally {
+    saving.value = false
+  }
 }
 function save() {
-  // API: PUT /admin/products/:gameId { visible, packages[].on, fields, images }
-  notConnected('ProductsPage:save')
+  const l = live.value
+  if (!l?.game) return notConnected('ProductsPage:save')
+  const g = l.game
+  void run(async () => {
+    const status = visible.value ? 'published' : g.status === 'published' ? 'hidden' : g.status
+    if (status !== g.status) await api(`/api/admin/products/${g.id}`, { method: 'PATCH', body: { status } })
+    for (const [i, p] of l.packs.entries())
+      if (packOn.value[i] !== p.available) await api(`/api/admin/packages/${p.id}`, { method: 'PATCH', body: { available: packOn.value[i] } })
+    if (fieldIds.value.join() !== l.fields.map((f) => f.id).join()) await api(`/api/admin/products/${g.id}/field-order`, { method: 'PUT', body: { fieldIds: fieldIds.value } })
+  }, 'تغییرات ذخیره شد.')
 }
-// F-UI-08 (BIXY-02 wires them; docs/stage-notes/BIXY-02.md). Review: ?fixture=design&open=game | field
-const route = useRoute()
-const router = useRouter()
+// F-UI-08 forms. Review: ?fixture=design&open=game | field
 const q = fixturesOn ? route.query.open : undefined
 const open = ref<'game' | 'field' | null>(null)
-const game = ref({ fa: '', en: '', category: '', active: true })
-const FIELD_TYPES = ['متن', 'عدد', 'رمز', 'انتخابی']
+const game = ref({ fa: '', en: '', category: '', active: true, unit: '', platform: 'mobile', region: 'global' })
+const FIELD_TYPES = Object.values(FIELD_TYPE_FA)
+const PLATFORM_OPTIONS = PLATFORMS.map((p) => ({ value: p, label: PLATFORM_LABELS_FA[p] }))
+const REGION_OPTIONS = REGIONS.map((r) => ({ value: r, label: REGION_LABELS_FA[r] }))
 const field = ref({ index: -1, label: '', type: 'متن', required: true, help: '', scope: 'all', packs: [] as boolean[], options: [''] })
 const removing = ref<number | null>(null)
 
 function addGame() {
-  // (a) API: POST /admin/products { nameFa, nameEn, category, active }
-  game.value = { fa: '', en: '', category: '', active: true }
+  game.value = { fa: '', en: '', category: '', active: true, unit: '', platform: 'mobile', region: 'global' }
   open.value = 'game'
 }
 function addPack() {
-  // (b) own page with a Breadcrumb; API: POST /admin/products/:gameId/packages
   router.push({ name: 'admin-package-new', params: { gameId: selected.value }, query: fixturesOn ? { fixture: route.query.fixture } : {} })
 }
 function fieldForm(index: number) {
   const f = fields.value[index]
-  field.value = { index, label: f?.label ?? '', type: FIELD_TYPES.find((t) => f?.meta.startsWith(t)) ?? 'متن', required: true, help: '', scope: 'all', packs: (fx.value?.packs ?? []).map(() => false), options: [''] }
+  const raw = live.value?.fields.find((x) => x.id === fieldIds.value[index])
+  const packs = live.value?.packs
+  field.value = raw
+    ? { index, label: raw.label, type: FIELD_TYPE_FA[raw.type], required: raw.required, help: raw.help ?? '', scope: raw.packageIds ? 'some' : 'all', packs: (packs ?? []).map((p) => !!raw.packageIds?.includes(p.id)), options: raw.options.length ? [...raw.options] : [''] }
+    : { index, label: f?.label ?? '', type: FIELD_TYPES.find((t) => f?.meta.startsWith(t)) ?? 'متن', required: true, help: '', scope: 'all', packs: (fx.value?.packs ?? []).map(() => false), options: [''] }
   open.value = 'field'
 }
 function addField() {
-  // (c) API: POST /admin/products/:gameId/fields
   fieldForm(-1)
 }
 function editField(index: number) {
-  // API: PUT /admin/products/:gameId/fields/:fieldId
   fieldForm(index)
 }
 function moveField(i: number, by: -1 | 1) {
-  // Order is saved with «ذخیره تغییرات» (PUT /admin/products/:gameId { fields }).
-  const list = fields.value
+  // Order is saved with «ذخیره تغییرات» (PUT /api/admin/products/:gameId/field-order).
   const j = i + by
-  if (j < 0 || j >= list.length) return
-  ;[list[i], list[j]] = [list[j]!, list[i]!]
+  if (j < 0 || j >= fields.value.length) return
+  for (const list of [fields.value, fieldIds.value] as unknown[][]) if (list.length > j) [list[i], list[j]] = [list[j], list[i]]
 }
 function removeField() {
-  // API: DELETE /admin/products/:gameId/fields/:fieldId
+  const id = removing.value === null ? undefined : fieldIds.value[removing.value]
   removing.value = null
-  notConnected('ProductsPage:حذف فیلد')
+  if (!live.value || !id) return notConnected('ProductsPage:حذف فیلد')
+  void run(() => api(`/api/admin/fields/${id}`, { method: 'DELETE' }), 'فیلد حذف شد.')
 }
-function submitForm(id: string) {
-  open.value = null
-  notConnected(id)
+async function submitForm(id: string) {
+  const l = live.value
+  if (!l) {
+    open.value = null
+    return notConnected(id)
+  }
+  if (open.value === 'game') {
+    const g = game.value
+    const category = l.categories.find((c) => c.title === g.category)?.slug
+    const ok = await run(async () => {
+      const r = await api<{ game: AdminGame }>('/api/admin/products', {
+        method: 'POST',
+        body: { nameFa: g.fa, nameEn: g.en, unitName: g.unit, categories: category ? [category] : [], platforms: [g.platform], regions: [g.region], status: g.active ? 'published' : 'draft' },
+      })
+      liveGame.value = r.game.id
+    }, 'بازی ساخته شد.')
+    if (ok) open.value = null
+    return
+  }
+  const f = field.value
+  const type = fieldTypeOf(f.type) as FieldType
+  const body = {
+    label: f.label,
+    type,
+    required: f.required,
+    help: f.help,
+    options: type === 'choice' ? f.options.map((o) => o.trim()).filter(Boolean) : [],
+    packageIds: f.scope === 'some' ? (l.packs.filter((_, i) => f.packs[i]).map((p) => p.id)) : null,
+  }
+  const fid = fieldIds.value[f.index]
+  const ok = await run(
+    () => (f.index < 0 || !fid ? api(`/api/admin/products/${l.game!.id}/fields`, { method: 'POST', body }) : api(`/api/admin/fields/${fid}`, { method: 'PATCH', body })),
+    'فیلد ذخیره شد.',
+  )
+  if (ok) open.value = null
 }
 watch(
   fx,
@@ -107,13 +221,18 @@ watch(
   { immediate: true },
 )
 function upload(_kind: 'pack' | 'cover' | 'icon', _index?: number) {
-  // API: POST /admin/products/:gameId/images — opens the file picker, uploads on the server.
+  // API: POST /admin/products/:gameId/images — image upload and its AVIF/WebP pipeline are not built yet (BIXY-02 note).
   notConnected('ProductsPage:upload')
+}
+/** Live rows link to the package's compliance and stock page. */
+const packLink = (i: number) => {
+  const id = live.value?.packs[i]?.id
+  return id ? { name: 'admin-package', params: { packageId: id } } : undefined
 }
 </script>
 
 <template>
-  <main v-if="fx" class="adm-page prd">
+  <main v-if="fx && screen !== 'empty'" class="adm-page prd">
     <div class="prd__head">
       <div class="prd__titles">
         <h1 class="prd__h1">بازی‌ها و بسته‌ها</h1>
@@ -151,7 +270,8 @@ function upload(_kind: 'pack' | 'cover' | 'icon', _index?: number) {
           </div>
           <Switch v-model:checked="visible" label="نمایش در فروشگاه" />
           <template v-if="isDesktop">
-            <Button @click="notConnected('ProductsPage:پیش‌نمایش')" variant="ghost" size="sm" icon="eye">پیش‌نمایش</Button>
+            <Button v-if="live?.game" :to="{ name: 'game', params: { gameSlug: live.game.slug } }" variant="ghost" size="sm" icon="eye">پیش‌نمایش</Button>
+            <Button v-else @click="notConnected('ProductsPage:پیش‌نمایش')" variant="ghost" size="sm" icon="eye">پیش‌نمایش</Button>
             <Button variant="primary" size="sm" icon="check" :loading="saving" @click="save">ذخیره تغییرات</Button>
           </template>
         </section>
@@ -186,18 +306,19 @@ function upload(_kind: 'pack' | 'cover' | 'icon', _index?: number) {
                       <Icon v-else name="image" :size="18" />
                     </button>
                   </td>
-                  <td class="prd__strong">{{ p.name }}</td>
+                  <td class="prd__strong"><RouterLink v-if="packLink(i)" :to="packLink(i)!" class="prd__link">{{ p.name }}</RouterLink><template v-else>{{ p.name }}</template></td>
                   <td class="prd__soft">{{ p.mode }}</td>
                   <td class="prd__soft"><bdi v-if="p.usd" dir="ltr">{{ p.usd }}</bdi><template v-else>—</template></td>
                   <td class="prd__soft">{{ p.dollar || '—' }}</td>
                   <td class="prd__soft">{{ p.profit || '—' }}</td>
-                  <td class="prd__strong">{{ formatToman(p.price) }}</td>
+                  <td class="prd__strong">{{ p.price ? formatToman(p.price) : '—' }}</td>
                   <td><StatusChip v-if="p.tag" tone="brand" size="sm">{{ p.tag }}</StatusChip></td>
                   <td><Switch v-model:checked="packOn[i]" :label="packOn[i] ? 'فعال' : 'ناموجود'" /></td>
                 </tr>
               </tbody>
             </table>
           </div>
+          <span v-if="live" class="prd__hint">برای بررسی انطباق، خرید از تأمین‌کننده و موجودی، روی نام بسته بزنید.</span>
           <span class="prd__hint">تصویر بسته اختیاری است. بدون تصویر، کاشی بسته فقط عدد و واحد را نشان می‌دهد؛ مدیریت هر وقت بخواهد تصویر را بارگذاری یا عوض می‌کند.</span>
         </section>
 
@@ -207,6 +328,7 @@ function upload(_kind: 'pack' | 'cover' | 'icon', _index?: number) {
             <Button variant="ghost" size="md" icon="plus" @click="addPack">افزودن</Button>
           </div>
           <span class="prd__hint">تصویر هر بسته اختیاری است و مدیریت هر وقت بخواهد بارگذاری می‌کند.</span>
+          <span v-if="live" class="prd__hint">برای بررسی انطباق، خرید از تأمین‌کننده و موجودی، روی نام بسته بزنید.</span>
           <div class="prd__list">
             <div v-for="(p, i) in fx.packs" :key="p.name" class="prd__row">
               <button type="button" class="prd__img" :aria-label="asset(p.image) ? `تغییر تصویر بسته ${p.name}` : `بارگذاری تصویر بسته ${p.name}`" @click="upload('pack', i)">
@@ -214,12 +336,12 @@ function upload(_kind: 'pack' | 'cover' | 'icon', _index?: number) {
                 <Icon v-else name="image" :size="18" />
               </button>
               <span class="prd__row-text">
-                <b>{{ p.name }}</b>
+                <b><RouterLink v-if="packLink(i)" :to="packLink(i)!" class="prd__link">{{ p.name }}</RouterLink><template v-else>{{ p.name }}</template></b>
                 <small v-if="p.usd">{{ p.mode }}، <bdi dir="ltr">{{ p.usd }}</bdi> × {{ p.dollar }}</small>
                 <small v-else>{{ p.mode }}</small>
                 <small v-if="p.profit">سود {{ p.profit }}</small>
               </span>
-              <b class="prd__row-price">{{ formatToman(p.price) }}</b>
+              <b class="prd__row-price">{{ p.price ? formatToman(p.price) : '—' }}</b>
               <Switch v-model:checked="packOn[i]" :aria-label="`فروش بسته ${p.name}`" />
             </div>
           </div>
@@ -276,6 +398,9 @@ function upload(_kind: 'pack' | 'cover' | 'icon', _index?: number) {
       <TextField v-model:value="game.fa" label="نام فارسی" required placeholder="پابجی موبایل" />
       <TextField v-model:value="game.en" label="نام لاتین" dir="ltr" required placeholder="PUBG Mobile" />
       <Select v-model:value="game.category" label="دسته" placeholder="انتخاب کنید" :options="[...fx.categories]" />
+      <TextField v-model:value="game.unit" label="واحد ارز بازی" required placeholder="یوسی" />
+      <Select v-model:value="game.platform" label="پلتفرم" :options="PLATFORM_OPTIONS" />
+      <Select v-model:value="game.region" label="منطقه‌ی فروش" :options="REGION_OPTIONS" />
       <Switch v-model:checked="game.active" label="فعال" description="خاموش: در فروشگاه دیده نمی‌شود." />
       <p class="prd__form-note">فیلدهای فرم سفارش را بعد از ساخت، در «فیلدهای فرم سفارش» اضافه کنید.</p>
     </FormDialog>
@@ -330,6 +455,7 @@ function upload(_kind: 'pack' | 'cover' | 'icon', _index?: number) {
 .prd__row-text b { font-size: 13.5px; line-height: 20px; font-weight: 800; }
 .prd__row-text small, .prd__field-text small, .prd__gtext small { font-size: 11.5px; color: var(--fg-3); }
 .prd__row-price { font-size: 13px; font-weight: 800; white-space: nowrap; }
+.prd__link { color: inherit; text-decoration: underline dotted; text-underline-offset: 4px; }
 .prd__img { width: 36px; height: 36px; flex: none; padding: 0; border-radius: 10px; border: 1.5px dashed var(--line-strong); background: var(--surface-2); color: var(--fg-3); display: grid; place-items: center; cursor: pointer; }
 .prd__img-pic { width: 100%; height: 100%; object-fit: contain; border-radius: inherit; }
 .prd__field { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--surface-2); border-radius: 12px; }
