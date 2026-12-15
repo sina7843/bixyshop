@@ -128,7 +128,7 @@ const rows = computed(() => (fx.value ? visible(fx.value.desktop.rows, (r) => r.
                 <td><FulfillmentChip :status="r.fulfillment" size="sm" /></td>
                 <td class="q-owner">{{ r.owner }}</td>
                 <td>
-                  <Button v-if="r.state === 'free'" variant="secondary" size="sm" icon="hand" :loading="claiming.has(r.id)" @click="claim(r.id)">برداشتن</Button>
+                  <Button v-if="r.state === 'free'" variant="primary" size="sm" icon="hand" :loading="claiming.has(r.id)" @click="claim(r.id)">برداشتن</Button>
                   <Button v-else-if="r.state === 'mine'" variant="ghost" size="sm" icon-end="chevron-left" :to="orderTo(r.orderId)">جزئیات و ثبت</Button>
                   <span v-else class="q-taken">برداشته شده</span>
                 </td>

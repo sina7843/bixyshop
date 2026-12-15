@@ -18,6 +18,7 @@ variants listed here; any other failure is a regression. The designer re-exports
 | `s2-game`, `s4-article`, `s3-order-detail` mobile (under the gate) | DS-10 | Below 768 px the Breadcrumb shows only its last two items (e.g. «بازی‌های موبایل › PUBG Mobile»); earlier items stay as screen-reader text, not links. |
 | `s5-admin-dashboard` (all 4), `s5-admin-rates` (all 4) (under the gate) | D2 | Rate-service notice says sale of rate-dependent packages stops: «سرویس نرخ پاسخ نمی‌دهد؛ فروش بسته‌های وابسته به نرخ تا برگشت نرخ متوقف است.» (desktop lost «روش جایگزین: منتظر تأیید فنی.»); rates log line «… فروش بسته‌های وابسته به نرخ متوقف شد.» |
 | `s5-admin-orders`, `s5-admin-dashboard`, `s5-admin-customers` (all under the gate except `s5-admin-orders--mobile-light`, already over it from DS-07: 1.16 %) | D3 | Unpaid order 1045 is not in the queue: only the PaymentChip «در انتظار پرداخت» (no «در صف» FulfillmentChip) in the orders table and list, the dashboard recent orders and the customer's recent orders. |
+| `s2-colleague-queue` desktop ×2 (over the gate, desktop-light 1.34 %) | D4 | Every free queue row has its own orange primary «برداشتن» (was secondary on desktop). |
 
 ## New UI
 
