@@ -113,6 +113,8 @@ const cols = [
           <div class="wal-row__text">
             <b>{{ t.title }}</b>
             <span>{{ t.date }}</span>
+            <!-- D34: the reference, like the desktop table's «شماره پیگیری» -->
+            <bdi dir="ltr" class="bx-id wal-row__ref">{{ t.ref }}</bdi>
           </div>
           <b dir="ltr" class="wal-row__amount" :class="`wal-row__amount--${t.kind}`">{{ t.amount }}</b>
         </li>
@@ -154,6 +156,7 @@ const cols = [
 .wal-row__text { display: flex; flex-direction: column; flex-grow: 1; min-width: 0; }
 .wal-row__text b { font-size: 14px; line-height: 22px; font-weight: 700; }
 .wal-row__text span { font-size: 12px; line-height: 18px; color: var(--fg-3); }
+.wal-row__ref { align-self: flex-start; font-size: 12px; line-height: 18px; color: var(--fg-3); }
 .wal-row__amount { font-size: 14px; font-weight: 800; white-space: nowrap; }
 .wal-row__amount--in { color: var(--ok); }
 .wal-row__amount--out { color: var(--fg); }
