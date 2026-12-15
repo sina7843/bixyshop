@@ -133,6 +133,32 @@ test('customer logs in with the mock SMS code, edits profile, is refused admin A
   await expectAxeClean(page)
 })
 
+// BIXY-04 mock test codes (valid checksums): 0000000<d>… scripts the mock provider, d = 3 → unavailable.
+const KYC_UNAVAILABLE = '0000000310'
+const KYC_CUSTOMER = phone('571')
+
+test('BIXY-04: a customer asks for verification; the mock provider is down, so it waits for staff (fail closed)', async ({ page }) => {
+  await otpLogin(page, KYC_CUSTOMER, '/account/profile')
+  await expect(page).toHaveURL(/\/account\/profile$/)
+  await page.goto('/account/verification?fixture=off')
+  await expect(page.getByRole('heading', { name: /^ارتقا به/ })).toBeVisible()
+  await expect(page.getByText('حالت آزمایشی: کد ملی واقعی وارد نکنید')).toBeVisible()
+  await expectAxeClean(page)
+  // Persian digits are accepted; consent is required.
+  await page.getByLabel('کد ملی').fill(KYC_UNAVAILABLE.replace(/\d/g, (d) => String.fromCharCode(0x6f0 + Number(d))))
+  await page.getByRole('button', { name: 'ارسال برای بررسی' }).click()
+  await expect(page.getByRole('alert').filter({ hasText: 'برای ادامه، رضایت خود را تأیید کنید.' })).toBeVisible()
+  await page.getByText('با بررسی هویت برای همین منظور موافقم.').click()
+  await page.getByRole('button', { name: 'ارسال برای بررسی' }).click()
+  await expect(page.getByText('در انتظار بررسی همکار').first()).toBeVisible()
+  const s = await (await page.request.get('/api/kyc/status')).json()
+  expect(s).toMatchObject({ level: 1, request: { status: 'manual_review', source: 'provider_error' } })
+  expect(JSON.stringify(s)).not.toContain(KYC_UNAVAILABLE) // masked for the customer too
+  await expectAxeClean(page)
+  // A customer cannot reach the reviewer side.
+  expect((await page.request.get('/api/admin/verifications')).status()).toBe(403)
+})
+
 test('staff logs in, must enroll TOTP, then reaches the admin panel', async ({ page }) => {
   staffOtpAt = Date.now()
   await otpLogin(page, STAFF_PHONE, '/admin')
@@ -245,6 +271,39 @@ test('staff logs in, must enroll TOTP, then reaches the admin panel', async ({ p
   await page.getByRole('button', { name: 'شبیه‌سازی' }).click()
   await expect(page.getByText('قیمت با این قاعده: ۵۰۹٬۹۸۸ تومان')).toBeVisible()
   await expectAxeClean(page)
+
+  // BIXY-04: the owner's cap becomes a policy version, the simulator explains it, and the reviewer resolves the
+  // request that the unavailable mock provider sent to the staffed queue. Amounts are test values, not law.
+  await page.goto('/admin/settings/limits?fixture=off')
+  await expect(page.getByRole('heading', { name: 'سقف‌ها و سطح احراز' })).toBeVisible()
+  const capCard = page.getByRole('region', { name: 'سقف یک خرید' })
+  const capOn = capCard.getByRole('switch', { name: 'فعال بودن سقف یک خرید' })
+  if (!(await capOn.isChecked())) await capOn.click() // the stack's database keeps earlier runs' policy
+  await capCard.getByLabel('سقف یک خرید، احرازنشده، تومان').fill('5000000')
+  await expectAxeClean(page)
+  await page.getByRole('button', { name: 'ذخیره تنظیمات' }).last().click()
+  await expect(page.getByRole('status').filter({ hasText: 'تنظیمات ذخیره شد' })).toBeVisible()
+
+  await page.goto('/admin/settings/kyc-rules?fixture=off')
+  await expect(page.getByRole('heading', { name: 'قانون‌های احراز و آزمایش سیاست' })).toBeVisible()
+  await page.getByLabel('قیمت یک قلم (تومان)').fill('6000000')
+  await page.getByRole('button', { name: 'آزمایش', exact: true }).click()
+  const verdict = page.getByRole('status').filter({ hasText: 'سطح لازم' })
+  await expect(verdict).toContainText('احراز لازم است')
+  await expect(verdict).toContainText('جمع سبد: ۶٬۰۰۰٬۰۰۰ تومان، آستانه ۵٬۰۰۰٬۰۰۰ تومان، برقرار')
+  await expectAxeClean(page)
+
+  const queue = (await (await page.request.get('/api/admin/verifications?tab=open')).json()).items as { id: string; phone: string }[]
+  const mine = queue.find((i) => i.phone === KYC_CUSTOMER)!
+  expect(mine, 'the customer test ran first').toBeTruthy()
+  await page.goto(`/admin/verification?fixture=off&request=${mine.id}`)
+  await expect(page.getByText('خطای سرویس احراز')).toBeVisible() // D11 «نتیجه بررسی»
+  await expect(page.getByText(KYC_UNAVAILABLE)).toBeVisible() // the reviewer sees the full code while open
+  await expectAxeClean(page)
+  await page.getByRole('button', { name: /^تأیید / }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'تأییدشده' })).toBeVisible()
+  const done = (await (await page.request.get(`/api/admin/verifications/${mine.id}`)).json()).request
+  expect(done).toMatchObject({ status: 'approved', source: 'manual', nationalCode: null, currentLevel: 2 })
   await page.goto('/admin')
 
   // S-05: the mobile «بیشتر» sheet ends with «خروج».

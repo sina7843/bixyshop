@@ -7,9 +7,68 @@ import PageState from '@/components/PageState.vue'
 import { Button, Checkbox, Icon, KeyValueList, Notice, RadioGroup, SegmentedControl, Select, Switch, TextField, VerificationChip } from '@/ds'
 import { fixturesOn, useScreen } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
-import { notConnected } from '@/lib/toast'
+import { notConnected, toast } from '@/lib/toast'
+import { errorMessage } from '@/lib/api'
+import { formatToman } from '@/lib/format'
+import { adminPolicy, irrToToman, publishPolicy, tomanToIrr } from '@/lib/kyc'
+import type { CapsByLevel, KycLevelConfig, KycPolicyDto } from '@bixyshop/shared'
 
-const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s5-admin-limits-levels').default>('s5-admin-limits-levels')
+// The board's shape (fixture s5-admin-limits-levels), widened so the API loader can fill it.
+interface Opt { value: string; label: string; description?: string }
+interface Screen {
+  ruleOn: boolean
+  rules: { on: boolean; icon: string; title: string; desc: string; hasWindow: boolean; foot: string; levels: { status: 'unverified' | 'l1' | 'l2'; label: string; value: string }[] }[]
+  allLevel: string
+  allLevels: Opt[]
+  levels: { status: 'l1' | 'l2'; name: string; method: string; guide: string; count: string; docs: { label: string; note: string; on: boolean }[] }[]
+  levelTabs: Opt[]
+  levelTab: string
+  methods: Opt[]
+  outage: Opt[]
+  outageValue: string
+  live?: { policy: KycPolicyDto }
+}
+
+// Design numbering → PRD levels: «احرازنشده» = L1 (signed in by SMS OTP), «سطح ۱» = L2, «سطح ۲» = L3.
+const STATUS = ['unverified', 'l1', 'l2'] as const
+const capText = (irr: string | null) => (irr ? formatToman(irrToToman(irr) ?? '0') : '')
+
+// BIXY-04 loader: GET /api/admin/kyc/policy mapped onto the board; saving publishes a new policy version.
+async function load(): Promise<Screen> {
+  const { policy } = await adminPolicy()
+  const { limits } = policy
+  const capRows = (c: CapsByLevel) => STATUS.map((status, i) => ({ status, label: policy.levels[i]!.name, value: capText(c[String(i + 1) as '1']) }))
+  return {
+    ruleOn: true,
+    rules: [
+      { on: limits.cartCap.on, icon: 'receipt', title: 'سقف یک خرید', desc: 'بیشترین مبلغ هر سبد برای هر سطح', hasWindow: false, foot: 'سبد بالاتر از سقف سطح فعلی، پیش از پرداخت احراز سطح بعد را می‌خواهد؛ بالاتر از سقف آخرین سطح، همکار بررسی می‌کند. خالی یعنی بدون سقف.', levels: capRows(limits.cartCap.caps) },
+      { on: limits.accountCap.on, icon: 'layers', title: 'سقف مجموع خرید حساب', desc: 'جمع همه خریدهای یک حساب', hasWindow: true, foot: 'وقتی مجموع با یک سبد از سقف بگذرد، همان سبد پیش از پرداخت احراز می‌خواهد.', levels: capRows(limits.accountCap.caps) },
+      { on: limits.verifyAll.on, icon: 'shield', title: 'احراز برای همه‌ی خریدها', desc: 'از اولین خرید، با هر مبلغی', hasWindow: false, foot: 'مشتری پیش از اولین پرداخت باید این سطح را داشته باشد.', levels: [] },
+    ],
+    allLevel: limits.verifyAll.level === 3 ? 'l2' : 'l1',
+    allLevels: [
+      { value: 'l1', label: policy.levels[1]!.name },
+      { value: 'l2', label: policy.levels[2]!.name },
+    ],
+    levels: policy.levels.slice(1).map((l, i) => ({ status: i ? ('l2' as const) : ('l1' as const), name: l.name, method: l.method === 'auto' ? 'auto' : 'manual', guide: l.guide, count: '', docs: l.documents.map((d) => ({ ...d })) })),
+    levelTabs: [
+      { value: 'l1', label: policy.levels[1]!.name },
+      { value: 'l2', label: policy.levels[2]!.name },
+    ],
+    levelTab: 'l1',
+    methods: [
+      { value: 'manual', label: 'بررسی دستی همکار' },
+      { value: 'auto', label: 'سرویس خودکار' },
+    ],
+    outage: [
+      { value: 'manual', label: 'رفتن به صف بررسی دستی', description: 'سبد حفظ می‌شود و همکار درخواست را بررسی می‌کند' },
+      { value: 'wait', label: 'منتظر ماندن تا برگشت سرویس', description: 'درخواست بسته می‌شود و مشتری بعداً دوباره می‌فرستد؛ پرداخت تا احراز انجام نمی‌شود' },
+    ],
+    outageValue: policy.outage,
+    live: { policy },
+  }
+}
+const { data: fx, state: screen, retry } = useScreen<Screen>('s5-admin-limits-levels', { load })
 
 // Local edit state, seeded once from the screen data.
 interface Form {
@@ -39,9 +98,51 @@ const shownLevels = computed(() => {
 })
 
 const saving = ref(false)
-function save() {
-  // API: PUT /admin/settings/limits (the cap rules and the «احراز برای همه‌ی خریدها» rule with its level, level names/documents/review method, outage fallback).
-  notConnected('LimitsLevelsPage:save')
+const saveError = ref('')
+async function save() {
+  const d = fx.value
+  const f = form.value
+  if (!d || !f) return
+  if (!d.live) return notConnected('LimitsLevelsPage:save')
+  const p = d.live.policy
+  const caps = (ri: number): CapsByLevel | undefined => {
+    const v = f.rules[ri]!.caps.map((c) => tomanToIrr(c))
+    if (v.some((x) => x === undefined)) return undefined
+    return { '1': v[0] ?? null, '2': v[1] ?? null, '3': v[2] ?? null }
+  }
+  const cart = caps(0)
+  const account = caps(1)
+  saveError.value = !cart || !account ? 'سقف‌ها را به تومان و فقط با رقم وارد کنید.' : f.levels[1]?.method === 'auto' ? `«${f.levels[1].name}» فقط با بررسی دستی همکار انجام می‌شود.` : ''
+  if (saveError.value) return
+  const levels: KycLevelConfig[] = [
+    p.levels[0]!,
+    ...f.levels.map((l, i) => ({
+      level: (i + 2) as 2 | 3,
+      name: l.name,
+      guide: l.guide,
+      method: (i === 1 ? 'manual' : l.method) as 'auto' | 'manual',
+      documents: d.levels[i]!.docs.map((doc, di) => ({ label: doc.label, note: doc.note, on: l.docs[di] ?? false })),
+    })),
+  ]
+  const rules = p.rules.filter((r) => r.origin === 'custom').map(({ id: _id, origin: _o, ...spec }) => spec)
+  saving.value = true
+  try {
+    await publishPolicy({
+      baseVersion: p.version,
+      note: 'سقف‌ها و سطح احراز',
+      levels,
+      limits: { cartCap: { on: f.rules[0]!.on, caps: cart! }, accountCap: { on: f.rules[1]!.on, caps: account! }, verifyAll: { on: f.rules[2]!.on, level: f.allLevel === 'l2' ? 3 : 2 } },
+      outage: f.outage,
+      rules,
+    })
+    toast('تنظیمات ذخیره شد؛ نسخه‌ی تازه‌ی سیاست از همین حالا اعمال می‌شود.')
+    form.value = undefined
+    await retry()
+  } catch (e) {
+    saveError.value = errorMessage(e)
+  } finally {
+    saving.value = false
+  }
 }
 function cancel() {
   // Drops local edits: the watcher reseeds the form from the loaded data.
@@ -66,6 +167,14 @@ function addDocument(i: number) {
 }
 function submitForm(id: string) {
   open.value = null
+  const d = fx.value
+  if (d?.live && id === 'LimitsLevelsPage:افزودن مدرک' && doc.value.name.trim() && form.value) {
+    // Added to the level's descriptive list; saved with «ذخیره تنظیمات». No document images are collected.
+    d.levels[docFor.value]!.docs.push({ label: doc.value.name.trim(), note: doc.value.kind, on: doc.value.required })
+    form.value.levels[docFor.value]!.docs.push(doc.value.required)
+    fx.value = { ...d }
+    return
+  }
   notConnected(id)
 }
 </script>
@@ -84,6 +193,12 @@ function submitForm(id: string) {
       </div>
     </div>
 
+    <Notice v-if="saveError" tone="err" title="ذخیره نشد">{{ saveError }}</Notice>
+    <Notice v-if="fx.live" tone="info" title="قانون‌های بیشتر">
+      قانون‌های ترکیبی (و/یا)، تک‌قلم گران، مجموع خرید در بازه‌ها و آزمایش سیاست:
+      <RouterLink to="/admin/settings/kyc-rules">قانون‌های احراز و آزمایش سیاست</RouterLink>
+      (نسخه‌ی فعلی سیاست: {{ fx.live.policy.version.toLocaleString('fa-IR') }})
+    </Notice>
     <Notice tone="info" title="قانون‌های مستقل">
       <template v-if="isDesktop">قانون‌ها می‌توانند هم‌زمان فعال باشند. سبدی که یکی از آن‌ها احراز بخواهد، پیش از پرداخت بالاترین سطح لازم را می‌خواهد. همه مبلغ‌ها نمونه‌اند.</template>
       <template v-else>قانون‌ها می‌توانند هم‌زمان فعال باشند. مبلغ‌ها نمونه‌اند.</template>
@@ -117,7 +232,7 @@ function submitForm(id: string) {
         <h2>سطح‌ها و مدارک</h2>
         <span v-if="isDesktop">مدارک فعلی فرض اولیه‌اند؛ مدیریت آن‌ها را نهایی می‌کند.</span>
       </div>
-      <Button @click="addLevel" :variant="isDesktop ? 'secondary' : 'ghost'" :size="isDesktop ? 'sm' : 'md'" icon="plus">افزودن سطح</Button>
+      <Button @click="addLevel" :variant="isDesktop ? 'secondary' : 'ghost'" :size="isDesktop ? 'sm' : 'md'" icon="plus" :disabled="!!fx.live" disabled-reason="سطح‌ها ثابت‌اند (احرازنشده، سطح ۱، سطح ۲)؛ نام، راهنما و روش هر سطح را همین‌جا تغییر دهید.">افزودن سطح</Button>
     </div>
     <SegmentedControl v-if="!isDesktop" v-model:value="form.tab" :options="[...fx.levelTabs]" label="سطح" />
 

@@ -86,6 +86,8 @@ const routes: RouteRecordRaw[] = [
       { path: 'content/blog', name: 'admin-blog', meta: { permission: 'content' }, component: () => import('@/pages/admin/BlogListPage.vue') },
       { path: 'content/blog/:articleSlug', name: 'admin-blog-editor', meta: { permission: 'content' }, component: () => import('@/pages/admin/BlogEditorPage.vue') },
       { path: 'settings/limits', name: 'admin-limits', meta: { permission: 'settings' }, component: () => import('@/pages/admin/LimitsLevelsPage.vue') },
+      // BIXY-04: rule builder + simulator (reviewers simulate; only \settings\ publishes).
+      { path: 'settings/kyc-rules', name: 'admin-kyc-rules', meta: { permission: 'verification' }, component: () => import('@/pages/admin/KycRulesPage.vue') },
       { path: 'settings/staff', name: 'admin-staff', meta: { permission: 'settings' }, component: () => import('@/pages/admin/StaffPage.vue') },
       { path: 'settings/modules', name: 'admin-modules', meta: { permission: 'settings' }, component: () => import('@/pages/admin/ModulesPage.vue') },
     ],

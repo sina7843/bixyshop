@@ -33,6 +33,12 @@ const STATUS: Partial<Record<ErrorCode, number>> = {
   QUOTE_EXPIRED: 409,
   QUOTE_INVALID: 409,
   QUOTE_CONFIRMATION_REQUIRED: 409,
+  INVALID_NATIONAL_CODE: 422,
+  KYC_REQUIRED: 409,
+  KYC_REVIEW_REQUIRED: 409,
+  KYC_REQUEST_OPEN: 409,
+  KYC_LEVEL_NOT_ALLOWED: 409,
+  CALLBACK_INVALID: 401,
   INTERNAL_ERROR: 500,
 }
 
@@ -74,7 +80,7 @@ export function registerErrorHandling(app: FastifyInstance): void {
     }
     if (isZodError(err)) {
       // A schema may name its own error code as the issue message (INVALID_PHONE, INVALID_DISPLAY_NAME).
-      const named = err.issues.find((i) => i.message === 'INVALID_PHONE' || i.message === 'INVALID_DISPLAY_NAME')
+      const named = err.issues.find((i) => i.message === 'INVALID_PHONE' || i.message === 'INVALID_DISPLAY_NAME' || i.message === 'INVALID_NATIONAL_CODE')
       const code: ErrorCode = (named?.message as ErrorCode | undefined) ?? 'VALIDATION_FAILED'
       const details = err.issues.map((i) => ({ path: i.path.map(String).join('.'), code: i.code, message: i.message }))
       return reply.status(422).send(body(code, req.id, { details }))

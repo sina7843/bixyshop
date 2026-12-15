@@ -78,6 +78,9 @@ function productionProblems(c: Config): string[] {
   if (c.NODE_ENV === 'production') {
     if (c.SMS_PROVIDER === 'mock') p.push('SMS_PROVIDER=mock is not allowed in production')
     if (c.DEV_INBOX_ENABLED) p.push('DEV_INBOX_ENABLED must be false in production')
+    // BIXY-04: no KYC vendor adapter exists (Zohal, Finnotech, api.ir are candidates only); production has no
+    // automatic check, every request goes to staff review.
+    if (c.LIVE_KYC_ENABLED) p.push('LIVE_KYC_ENABLED: no approved KYC provider adapter exists')
   } else if (c.LIVE_PAYMENT_ENABLED || c.LIVE_KYC_ENABLED || c.LIVE_SMS_ENABLED || c.LIVE_SUPPORT_ENABLED || c.PRODUCTION_CHECKOUT_ENABLED) {
     // Staging runs mocks only; a live gate there would mean real money or identity data on a mock-SMS system.
     p.push('LIVE_* and PRODUCTION_CHECKOUT_ENABLED must stay false in staging')
