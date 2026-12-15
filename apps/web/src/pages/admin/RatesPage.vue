@@ -1,8 +1,9 @@
 <script setup lang="ts">
-// s5-admin-rates: rates and margin groups (stage5/RatesMobile.dc.html, stage5/RatesDesktop.dc.html). Requirement A05.
-import { ref, watchEffect } from 'vue'
+// s5-admin-rates: named dollars and the price preview (stage5/RatesMobile.dc.html, stage5/RatesDesktop.dc.html). Requirement A05.
+// V-01 (client voice): one toman value per named dollar; profit is set per package on the Products page.
+import { computed, ref, watchEffect } from 'vue'
 import PageState from '@/components/PageState.vue'
-import { Button, Icon, KeyValueList, Select, StatusChip, Switch, formatToman } from '@/ds'
+import { Button, Icon, KeyValueList, Notice, Select, StatusChip, Switch, formatToman } from '@/ds'
 import { useScreen } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
 import { copied, notConnected } from '@/lib/toast'
@@ -11,115 +12,83 @@ const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/s
 
 // Local edit state, seeded once from the screen data.
 const manual = ref<boolean[]>()
-const groupOn = ref<boolean[]>()
 const order = ref<string>()
 const pack = ref<string>()
 watchEffect(() => {
   if (!fx.value) return
-  manual.value ??= fx.value.sources.map((s) => s.manual)
-  groupOn.value ??= fx.value.groups.map((g) => g.on)
+  manual.value ??= fx.value.dollars.map((d) => d.manual)
   order.value ??= fx.value.order
   pack.value ??= fx.value.pack
 })
+// API: GET /admin/rates/preview?package=... returns the calculation rows and sale price; no money maths in the browser.
+const preview = computed(() => (fx.value ? fx.value.preview[(pack.value ?? fx.value.pack) as keyof typeof fx.value.preview] : undefined))
 
 const saving = ref(false)
 function save() {
-  // API: PUT /admin/rates (manual flags, group states, combined-margin order); the server recalculates prices.
+  // API: PUT /admin/rates (manual flags, profit/discount order); the server re-prices every linked package.
   notConnected('RatesPage:save')
 }
 const refreshing = ref<number | null>(null)
 function refresh(i: number) {
-  // API: POST /admin/rates/sources/:id/refresh reloads this rate from the rate service.
+  // API: POST /admin/rates/dollars/:id/refresh reloads this dollar from the rate service.
   notConnected('RatesPage:refresh')
 }
-// API: GET /admin/rates/preview?package=... returns the calculation rows and sale price; no money maths in the browser.
+// F-UI-02 (a) «دلار تازه» and (b) «ویرایش نرخ» forms; API: POST /admin/rates/dollars, PUT /admin/rates/dollars/:id.
+const newDollar = () => notConnected('RatesPage:دلار تازه')
+const editRate = (i: number) => notConnected('RatesPage:ویرایش نرخ')
 </script>
 
 <template>
-  <main v-if="fx && manual && groupOn" class="adm-page">
+  <main v-if="fx && manual && preview" class="adm-page">
     <div class="rt-head">
       <div class="rt-head__text">
         <h1>نرخ و سود</h1>
-        <p v-if="isDesktop">قیمت فروش بسته = مقدار × نرخ گروه + سود گروه، بدون گرد کردن. ترتیب سود و تخفیف: منتظر تأیید فنی. ارقام نمونه‌اند.</p>
-        <p v-else>قیمت = مقدار × نرخ گروه + سود گروه، بدون گرد کردن. ارقام نمونه‌اند.</p>
+        <p v-if="isDesktop">قیمت فروش هر بسته = قیمت دلاری × نرخ دلار همان بسته + سود همان بسته، بدون گرد کردن. ارقام نمونه‌اند.</p>
+        <p v-else>قیمت = قیمت دلاری × نرخ دلار + سود بسته. ارقام نمونه‌اند.</p>
       </div>
       <Button v-if="isDesktop" variant="primary" size="sm" icon="check" :loading="saving" @click="save">ذخیره تغییرات</Button>
     </div>
 
-    <div class="rt-sources">
-      <section v-for="(s, i) in fx.sources" :key="s.name" class="rt-card rt-source" :aria-label="s.name">
-        <div class="rt-row">
-          <b class="rt-source__name" dir="auto">{{ s.name }}</b>
-          <StatusChip :tone="s.tone" size="sm" :icon="s.icon">{{ s.state }}</StatusChip>
-        </div>
-        <template v-if="isDesktop">
-          <b class="rt-source__value">{{ s.value }} <span>{{ s.unit }}</span></b>
-          <Switch v-model:checked="manual[i]" label="نرخ دستی" :description="s.manualNote" />
-          <Button variant="ghost" size="sm" icon="refresh" :loading="refreshing === i" @click="refresh(i)">به‌روزرسانی از سرویس</Button>
-        </template>
-        <div v-else class="rt-row">
-          <b class="rt-source__value">{{ s.value }} <span>{{ s.unit }}</span></b>
-          <Switch v-model:checked="manual[i]" label="دستی" :aria-label="`نرخ دستی ${s.name}`" />
-        </div>
-      </section>
-    </div>
+    <section class="rt-dollars" aria-labelledby="rt-dollars-h">
+      <div class="rt-row">
+        <h2 id="rt-dollars-h">دلارها</h2>
+        <Button variant="ghost" :size="isDesktop ? 'sm' : 'md'" icon="plus" @click="newDollar">دلار تازه</Button>
+      </div>
+      <div class="rt-sources">
+        <section v-for="(d, i) in fx.dollars" :key="d.name" class="rt-card rt-source" :aria-label="d.name">
+          <div class="rt-row">
+            <b class="rt-source__name">{{ d.name }}</b>
+            <StatusChip :tone="d.tone" size="sm" :icon="d.icon">{{ d.state }}</StatusChip>
+          </div>
+          <b class="rt-source__value">{{ d.value }} <span>{{ d.unit }}</span></b>
+          <span class="rt-source__linked">{{ d.linked }} بسته به این دلار وصل است</span>
+          <Switch
+            v-model:checked="manual[i]"
+            label="نرخ دستی"
+            :description="manual[i] ? 'روشن: نرخ را هر روز خودتان وارد می‌کنید' : 'خاموش: از سرویس نرخ'"
+          />
+          <Button v-if="manual[i]" variant="ghost" size="sm" icon="edit" @click="editRate(i)">ویرایش نرخ</Button>
+          <Button v-else variant="ghost" size="sm" icon="refresh" :loading="refreshing === i" @click="refresh(i)">به‌روزرسانی از سرویس</Button>
+        </section>
+      </div>
+    </section>
 
     <div class="rt-mid">
-      <section class="rt-card rt-groups" aria-labelledby="rt-groups-h">
-        <div class="rt-row">
-          <h2 id="rt-groups-h">گروه‌های سود</h2>
-          <!-- API: POST /admin/rates/groups opens the new-group form (not designed yet). -->
-          <Button @click="notConnected('RatesPage:گروه جدید')" variant="ghost" :size="isDesktop ? 'sm' : 'md'" icon="plus">گروه جدید</Button>
-        </div>
-
-        <div v-if="isDesktop" class="rt-table" tabindex="0" role="region" aria-label="جدول گروه‌های سود، با اسکرول افقی">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">گروه</th>
-                <th scope="col">نوع سود</th>
-                <th scope="col">مقدار</th>
-                <th scope="col">بسته‌ها</th>
-                <th scope="col">فعال</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(g, i) in fx.groups" :key="g.name">
-                <td>
-                  <b>{{ g.name }}</b>
-                  <div class="rt-table__note">{{ g.note }}</div>
-                </td>
-                <td class="rt-table__dim">{{ g.kind }}</td>
-                <td class="rt-table__val">{{ g.value }}</td>
-                <td class="rt-table__dim">{{ g.count }}</td>
-                <td><Switch v-model:checked="groupOn[i]" :aria-label="`فعال بودن گروه ${g.name}`" /></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <template v-else>
-          <div v-for="(g, i) in fx.groups" :key="g.name" class="rt-group">
-            <span class="rt-group__text">
-              <b>{{ g.name }}، {{ g.value }}</b>
-              <small>{{ g.kind }}، {{ g.count }}</small>
-            </span>
-            <Switch v-model:checked="groupOn[i]" :aria-label="`فعال بودن گروه ${g.name}`" />
-          </div>
-        </template>
-
-        <div class="rt-groups__foot">
-          <div class="rt-info"><Icon name="info" :size="18" /><span>قیمت گرد نمی‌شود؛ قیمت فروش همان عدد محاسبه‌شده است.</span></div>
-          <Select v-if="isDesktop" v-model:value="order" label="ترتیب سود و تخفیف" :options="[...fx.orders]" help="منتظر تأیید فنی" />
-        </div>
+      <section class="rt-card rt-groups" aria-label="سود بسته‌ها">
+        <Notice tone="info">
+          سود هر بسته در صفحه‌ی همان بسته تعیین می‌شود.
+          <template #action><Button variant="ghost" size="sm" icon-end="chevron-left" to="/admin/products">محصولات</Button></template>
+        </Notice>
+        <Select v-if="isDesktop" v-model:value="order" label="ترتیب سود و تخفیف" :options="[...fx.orders]" />
       </section>
 
       <section class="rt-card rt-preview" aria-labelledby="rt-preview-h">
         <h2 id="rt-preview-h">پیش‌نمایش قیمت</h2>
         <Select v-model:value="pack" label="بسته" :options="[...fx.packs]" />
-        <KeyValueList @copy="copied" :items="[...fx.calc]" />
+        <KeyValueList @copy="copied" :items="[...preview.calc]" />
         <div class="rt-sale">
           <span>قیمت فروش</span>
-          <b>{{ formatToman(fx.salePrice) }} <span>تومان</span></b>
+          <b>{{ formatToman(preview.salePrice) }} <span>تومان</span></b>
         </div>
         <span v-if="isDesktop" class="rt-preview__note">اگر قیمت بسته‌ای که در سبد مشتری است عوض شود، پیش از پرداخت «قیمت به‌روز شد» به او نشان داده می‌شود.</span>
       </section>
@@ -201,36 +170,15 @@ h2 {
   font-weight: 500;
   color: var(--fg-3);
 }
-.rt-group {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
-}
-.rt-group__text {
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-}
-.rt-group__text b {
-  font-size: 13.5px;
-  font-weight: 800;
-}
-.rt-group__text small {
-  font-size: 11.5px;
+.rt-source__linked {
+  font-size: 12px;
+  line-height: 20px;
   color: var(--fg-3);
 }
-.rt-info {
+.rt-dollars {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 14px;
-  background: var(--surface-2);
-  font-size: 12.5px;
-  line-height: 20px;
-  color: var(--fg-2);
+  flex-direction: column;
+  gap: 10px;
 }
 .rt-sale {
   display: flex;
@@ -308,51 +256,6 @@ h2 {
   }
   .rt-source__value span {
     font-size: 12px;
-  }
-  .rt-table {
-    overflow-x: auto;
-  }
-  .rt-table table {
-    width: 100%;
-    min-width: 560px;
-    border-collapse: separate;
-    border-spacing: 0;
-    font-size: 13px;
-    line-height: 20px;
-  }
-  .rt-table th {
-    text-align: start;
-    padding: 8px 12px;
-    background: var(--surface-2);
-    color: var(--fg-2);
-    font-size: 12px;
-    font-weight: 800;
-  }
-  .rt-table th:first-child {
-    border-radius: 0 10px 10px 0;
-  }
-  .rt-table th:last-child {
-    border-radius: 10px 0 0 10px;
-  }
-  .rt-table td {
-    padding: 10px 12px;
-    border-bottom: 1px solid var(--line);
-  }
-  .rt-table td b,
-  .rt-table__val {
-    font-weight: 800;
-  }
-  .rt-table__note {
-    font-size: 11.5px;
-    color: var(--fg-3);
-  }
-  .rt-table__dim {
-    color: var(--fg-2);
-  }
-  .rt-groups__foot {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
   }
   .rt-sale b {
     font-size: 20px;

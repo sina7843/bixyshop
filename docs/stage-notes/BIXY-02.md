@@ -47,3 +47,9 @@ until this stage wires their API (or phase F of the fix pack opens a form for th
 ## Design decisions (phase E, owner-approved 2026-12-13)
 
 - D26: articles have an inline image block `{ type: 'image', src, alt, caption?, width, height }`. Upload accepts jpg, png or webp up to 2 MB (server re-checks type by content, size, and strips metadata); `alt` is required, `caption` optional. The API stores the image's pixel `width`/`height`, which the article page sets on the `<img>` (with `loading="lazy"`, `decoding="async"`) so nothing shifts. The editor toolbar has no «جدول».
+
+## Client voice V-01: package pricing fields (catalog side)
+
+The package record carries the V-01 pricing fields (`pricing_mode`, `usd_price`, `dollar_id`, `profit_percent`,
+`profit_fixed_toman`, `fixed_price_toman`); BIXY-03 owns the formula and re-pricing (see `BIXY-03.md`). The admin
+Products table shows «قیمت‌گذاری», «قیمت دلاری», «دلار», «سود» and «قیمت فروش (تومان)»; «ثابت» rows show «—».

@@ -43,7 +43,7 @@ function addGame() {
   notConnected('ProductsPage:addGame')
 }
 function addPack() {
-  // API: POST /admin/products/:gameId/packages (form not drawn on this board).
+  // F-UI-08 (b) package form (price mode «از دلار» / «ثابت»); API: POST /admin/products/:gameId/packages.
   notConnected('ProductsPage:addPack')
 }
 function addField() {
@@ -108,7 +108,6 @@ function upload(_kind: 'pack' | 'cover' | 'icon', _index?: number) {
           <div class="prd__sec-head prd__sec-head--wrap">
             <h2 class="prd__h2">بسته‌ها</h2>
             <div class="prd__sec-actions">
-              <StatusChip tone="neutral" icon="clock" size="sm">فرمول نرخ و سود: منتظر تأیید فنی</StatusChip>
               <Button variant="ghost" size="sm" icon="plus" @click="addPack">افزودن بسته</Button>
             </div>
           </div>
@@ -119,7 +118,9 @@ function upload(_kind: 'pack' | 'cover' | 'icon', _index?: number) {
                   <th class="prd__th-img">تصویر</th>
                   <th>بسته</th>
                   <th>قیمت‌گذاری</th>
-                  <th>گروه سود</th>
+                  <th>قیمت دلاری</th>
+                  <th>دلار</th>
+                  <th>سود</th>
                   <th>قیمت فروش (تومان)</th>
                   <th>برچسب</th>
                   <th>فروش</th>
@@ -134,7 +135,9 @@ function upload(_kind: 'pack' | 'cover' | 'icon', _index?: number) {
                   </td>
                   <td class="prd__strong">{{ p.name }}</td>
                   <td class="prd__soft">{{ p.mode }}</td>
-                  <td class="prd__soft">{{ p.group }}</td>
+                  <td class="prd__soft"><bdi v-if="p.usd" dir="ltr">{{ p.usd }}</bdi><template v-else>—</template></td>
+                  <td class="prd__soft">{{ p.dollar || '—' }}</td>
+                  <td class="prd__soft">{{ p.profit || '—' }}</td>
                   <td class="prd__strong">{{ formatToman(p.price) }}</td>
                   <td><StatusChip v-if="p.tag" tone="brand" size="sm">{{ p.tag }}</StatusChip></td>
                   <td><Switch v-model:checked="packOn[i]" :label="packOn[i] ? 'فعال' : 'ناموجود'" /></td>
@@ -158,7 +161,9 @@ function upload(_kind: 'pack' | 'cover' | 'icon', _index?: number) {
               </button>
               <span class="prd__row-text">
                 <b>{{ p.name }}</b>
-                <small>{{ p.mode }}، گروه {{ p.group }}</small>
+                <small v-if="p.usd">{{ p.mode }}، <bdi dir="ltr">{{ p.usd }}</bdi> × {{ p.dollar }}</small>
+                <small v-else>{{ p.mode }}</small>
+                <small v-if="p.profit">سود {{ p.profit }}</small>
               </span>
               <b class="prd__row-price">{{ formatToman(p.price) }}</b>
               <Switch v-model:checked="packOn[i]" :aria-label="`فروش بسته ${p.name}`" />
@@ -257,7 +262,7 @@ function upload(_kind: 'pack' | 'cover' | 'icon', _index?: number) {
   .prd__gh-name { font-size: 18px; line-height: 28px; }
   .prd__h2 { font-size: 16px; line-height: 26px; }
   .prd__scroll { overflow-x: auto; }
-  .prd__table { width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 0; font-size: 13px; line-height: 20px; }
+  .prd__table { width: 100%; min-width: 880px; border-collapse: separate; border-spacing: 0; font-size: 13px; line-height: 20px; }
   .prd__table th { text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800; }
   .prd__table th:first-child { border-radius: 0 10px 10px 0; }
   .prd__table th:last-child { border-radius: 10px 0 0 10px; }

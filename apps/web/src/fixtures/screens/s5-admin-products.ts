@@ -23,13 +23,15 @@ export default {
     { id: 'gplay', icon: 'gift', name: 'Google Play', meta: 'گیفت‌کارت، ۳ بسته', state: 'پیش‌نویس', tone: 'neutral' },
     { id: 'clash', icon: 'mobile', name: 'Clash Royale', meta: 'جم، ۰ بسته', state: 'پنهان', tone: 'neutral' },
   ] as { id: string; icon: string; name: string; meta: string; state: string; tone: 'ok' | 'neutral' }[],
+  // V-01: sale price = USD price × dollar × (1 + percent/100) + fixed profit, whole toman (دلار پابجی = ۸۱٬۰۰۰).
+  // «ثابت» packages have a manual toman price, no dollar and no profit. A package with both profits reads «۸٪ + ۵٬۰۰۰ تومان».
   packs: [
-    { name: '60 یوسی', mode: 'از نرخ', group: 'پایه', price: '89000', tag: '', on: true },
-    { name: '325 یوسی', mode: 'از نرخ', group: 'پایه', price: '412425', tag: 'پرفروش', on: true },
-    { name: '660 یوسی', mode: 'از نرخ', group: 'پایه', price: '815000', tag: '', on: true },
-    { name: '1800 یوسی', mode: 'از نرخ', group: 'عمده', price: '2010000', tag: '', on: true },
-    { name: '3850 یوسی', mode: 'ثابت', group: 'عمده', price: '4190000', tag: '', on: false },
-    { name: 'Royale Pass', mode: 'ثابت', group: 'پایه', price: '498000', tag: 'جدید', on: true },
+    { name: '60 یوسی', mode: 'از دلار', usd: '$0.99', dollar: 'دلار پابجی', profit: '۱۰٪', price: '88209', tag: '', on: true },
+    { name: '325 یوسی', mode: 'از دلار', usd: '$4.99', dollar: 'دلار پابجی', profit: '۱۰٪', price: '444609', tag: 'پرفروش', on: true },
+    { name: '660 یوسی', mode: 'از دلار', usd: '$9.99', dollar: 'دلار پابجی', profit: '۱۰٪', price: '890109', tag: '', on: true },
+    { name: '1800 یوسی', mode: 'از دلار', usd: '$24.99', dollar: 'دلار پابجی', profit: '۶۰٬۰۰۰ تومان', price: '2084190', tag: '', on: true },
+    { name: '3850 یوسی', mode: 'ثابت', usd: '', dollar: '', profit: '', price: '4190000', tag: '', on: false },
+    { name: 'Royale Pass', mode: 'ثابت', usd: '', dollar: '', profit: '', price: '498000', tag: 'جدید', on: true },
   ],
   fields: [
     { label: 'آی‌دی بازیکن', meta: 'عدد، اجباری، ۸ تا ۱۲ رقم' },
