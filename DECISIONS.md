@@ -53,7 +53,7 @@ Mark with `[x]`. ★ = recommended. Until an item is marked, work proceeds on th
 - [ ] PRD model with a real rounding increment (contradicts "never round")
 
 **9. Wallet and refunds**
-- [ ] ★ Wallet in the MVP; minimum top-up is an admin setting; "no withdrawal" and "refund to wallet only" stay review-required until legal sign-off
+- [x] ★ Wallet in the MVP; minimum top-up is an admin setting; "no withdrawal" and "refund to wallet only" stay review-required until legal sign-off
 - [ ] Wallet, but refunds go back to the gateway by default
 - [ ] No wallet in the MVP
 
@@ -63,25 +63,35 @@ Mark with `[x]`. ★ = recommended. Until an item is marked, work proceeds on th
 - [ ] `view` opens it with the phone always masked
 
 **11. Blog category tabs (boards draw them; P06 says no new filters without a decision)**
-- [ ] ★ Keep, categories managed in admin
+- [x] ★ Keep, categories managed in admin
 - [ ] Remove for the MVP
 - [ ] Only «همه» until there are enough articles
 
 **12. Fully refunded orders in the customer's order tabs**
-- [ ] ★ Under «انجام‌شده» with a refund chip
+- [x] ★ Under «انجام‌شده» with a refund chip
 - [ ] Separate «برگشت‌خورده» tab
 - [ ] Stay under «در حال انجام» until support closes them
 
 **13. Saved game IDs in the customer profile**
-- [ ] ★ Keep; customer saves IDs explicitly, used to prefill package forms; never auto-filled from orders
+- [x] ★ Keep; customer saves IDs explicitly, used to prefill package forms; never auto-filled from orders
 - [ ] Keep, auto-filled from past orders
 - [ ] Remove from the MVP
 
 **14. Failing design variant `s3-checkout-verify-account-cap--mobile-light` (1.02%, reference canvas taller than the board)**
 - [ ] ★ Designer waives it in `qa/waivers.json` (designer's name in `approvedBy`)
-- [ ] Designer re-exports the reference at 390×1762
+- [x] Designer re-exports the reference at 390×1762
 
 | Date | Decision | Approved by | Why / trade-off | Affected BIXY stages |
 | --- | --- | --- | --- | --- |
 | 2026-11-29 | Add `NODE_ENV=staging` for hosted pre-launch deployments (Coolify): production hardening (https origin, secure cookies, non-placeholder secrets) but mock SMS and the pin-protected dev inbox allowed; every `LIVE_*` gate and `PRODUCTION_CHECKOUT_ENABLED` refused | Owner asked for a Coolify deployment; mode chosen by engineering | Lets the stack run on a public URL before an SMS vendor is approved, without weakening production rules | BIXY-01, BIXY-07 |
 | 2026-11-29 | Coolify deploys `docker-compose.coolify.yaml` (no host ports, generated `SERVICE_PASSWORD_*` secrets, one-shot migrate excluded from health checks); nginx trusts `X-Forwarded-For` from private-network peers only | Engineering | Per-IP limits must see the visitor, not the proxy; the local `compose.yaml` stays separate | BIXY-01, BIXY-07 |
+| 2026-12-13 | Item 5 (verification): an admin rule «احراز برای همه‌ی خریدها» can require level 1 before any purchase (V-02); level 1 is checked automatically through a provider adapter, level 2 is manual staff review (V-03). No checklist box ticked: the rule-engine choice stays with engineering | client voice brief 2026-10-17, applied on the owner's instruction | Built as UI and fixtures only (QA fix pack phase V); the backend part is in `docs/stage-notes/BIXY-04.md`. Conflicts with `Requirements.md` stay open as PRD-01 | BIXY-04 |
+| 2026-12-13 | Item 8 (pricing): named dollar rates; package price = package USD price × named dollar × (1 + profit %) + fixed profit, rounded to a whole toman and nothing else; `BULK_COST` comes later (V-01). No checklist box ticked: none matches this model exactly | client voice brief 2026-10-17, applied on the owner's instruction | Built as UI and fixtures only (admin rates and products); the engine is BIXY-03 work (`docs/stage-notes/BIXY-03.md`). Conflicts with PRD §6 stay open as PRD-01 | BIXY-03 |
+| 2026-12-13 | Item 9 (wallet and refunds), ★ ticked: refunds go to the customer's wallet; a manual wallet adjustment is only for «مالی» staff, behind ConfirmDialog and audited | product owner, 2026-12-13 | Legal review still applies before launch (`IMPLEMENTATION_DECISIONS.md` line 25): "no withdrawal" and "refund to wallet only" stay review-required | BIXY-05, BIXY-06 |
+| 2026-12-13 | Item 11 (blog category tabs), ★ ticked: keep them, categories managed in admin | product owner, 2026-12-13 | Matches the boards | BIXY-02 |
+| 2026-12-13 | Item 12 (fully refunded orders), ★ ticked: listed under «انجام‌شده» with a refund chip | product owner, 2026-12-13 | No extra tab | BIXY-05 |
+| 2026-12-13 | Item 13 (saved game IDs), ★ ticked: kept; the customer saves IDs explicitly, they prefill package forms and are never auto-filled from orders | product owner, 2026-12-13 | Avoids storing data the customer did not choose to keep | BIXY-02, BIXY-05 |
+| 2026-12-13 | Item 14 (`s3-checkout-verify-account-cap--mobile-light`): «Designer re-exports the reference» ticked. Until then the variant is a listed QA delta (S-11), with no waiver and no layout change | product owner, 2026-12-13 | The reference PNG is taller than the board; the fix belongs to the designer's export | — |
+| 2026-12-13 | V-04: the admin-defined order field type «رمز» (game password) exists in the UI only until PRD-01 is resolved; no password is collected or stored | client voice brief 2026-10-17, applied on the owner's instruction | `IMPLEMENTATION_DECISIONS.md` line 22 forbids storing game passwords; the tech lead must change it first | BIXY-02, BIXY-05 |
+| 2026-12-13 | V-05: live chat is the main support channel, wired through the `SupportAdapter`; BixyShop-owned tickets stay | client voice brief 2026-10-17, applied on the owner's instruction | A live-chat provider outage must not block tickets (`IMPLEMENTATION_DECISIONS.md`) | BIXY-06 |
+| 2026-12-13 | Images: the game image is the publisher's official store icon; all other art is BixyShop's own. Sample data only (F-IMG) | product owner, 2026-12-13 | Production use needs the owner's legal sign-off and a recorded artwork permission per game (`Requirements.md` line 68) | BIXY-02, BIXY-07 |
