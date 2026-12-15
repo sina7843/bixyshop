@@ -27,3 +27,7 @@ until this stage wires their API (or phase F of the fix pack opens a form for th
 - `GET /api/admin/users` still needs the `settings` permission on the server, while the page is gated by
   `canOnCustomer('view')` (F-11). A colleague with `view` but not `settings` sees the error notice. The customers API of
   this stage should be gated by `canOnCustomer('view')` and replace the users endpoint for this page.
+
+## Design decisions (phase E, owner-approved 2026-12-13)
+
+- D5: the account cap is cumulative from sign-up and never goes down. The total counts every paid purchase since the account was created (no 6/12-month window, no reset); the limits screen shows «از ابتدای عضویت» as fixed text and the settings API has no window field. Checkout labels the line «خریدهای قبلی (از ابتدای عضویت)».

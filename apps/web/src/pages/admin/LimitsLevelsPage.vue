@@ -2,7 +2,7 @@
 // s5-admin-limits-levels: purchase caps and verification levels (stage5/LimitsMobile.dc.html, stage5/LimitsDesktop.dc.html). Requirement A09.
 import { computed, ref, watchEffect } from 'vue'
 import PageState from '@/components/PageState.vue'
-import { Button, Checkbox, Icon, Notice, RadioGroup, SegmentedControl, Select, Switch, TextField, VerificationChip } from '@/ds'
+import { Button, Checkbox, Icon, KeyValueList, Notice, RadioGroup, SegmentedControl, Select, Switch, TextField, VerificationChip } from '@/ds'
 import { useScreen } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
@@ -12,7 +12,6 @@ const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/s
 // Local edit state, seeded once from the screen data.
 interface Form {
   rules: { on: boolean; caps: string[] }[]
-  window: string
   levels: { name: string; docs: boolean[]; method: string }[]
   outage: string
   tab: string
@@ -23,7 +22,6 @@ watchEffect(() => {
   if (!d || form.value) return
   form.value = {
     rules: d.rules.map((r) => ({ on: d.ruleOn, caps: r.levels.map((l) => l.value) })),
-    window: d.window,
     levels: d.levels.map((l) => ({ name: l.name, docs: l.docs.map((x) => x.on), method: d.method })),
     outage: d.outageValue,
     tab: d.levelTab,
@@ -38,7 +36,7 @@ const shownLevels = computed(() => {
 
 const saving = ref(false)
 function save() {
-  // API: PUT /admin/settings/limits (both cap rules, account-cap window, level names/documents/review method, outage fallback).
+  // API: PUT /admin/settings/limits (both cap rules, level names/documents/review method, outage fallback).
   notConnected('LimitsLevelsPage:save')
 }
 function cancel() {
@@ -83,7 +81,8 @@ function cancel() {
             <TextField v-model:value="form.rules[ri].caps[li]" :label="l.label" suffix="تومان" :input-props="{ inputmode: 'numeric', 'aria-label': `${r.title}، ${l.label}، تومان` }" />
           </div>
         </div>
-        <Select v-if="r.hasWindow" v-model:value="form.window" label="بازه محاسبه مجموع" :options="[...fx.windows]" />
+        <!-- D5: the account total is cumulative from sign-up and never goes down, so the window is fixed text, not a choice. -->
+        <KeyValueList v-if="r.hasWindow" :items="[{ label: 'بازه محاسبه مجموع', value: 'از ابتدای عضویت' }]" />
         <span v-if="isDesktop" class="ll-foot">{{ r.foot }}</span>
       </section>
     </div>

@@ -28,12 +28,6 @@ export default {
       ],
     },
   ],
-  windows: [
-    { value: 'all', label: 'از ابتدای عضویت' },
-    { value: '6m', label: '۶ ماه اخیر' },
-    { value: '12m', label: '۱۲ ماه اخیر' },
-  ],
-  window: 'all',
   levels: [
     {
       status: 'l1',

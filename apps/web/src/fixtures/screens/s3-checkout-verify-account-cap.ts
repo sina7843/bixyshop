@@ -10,7 +10,7 @@ export default {
   accountTotal: {
     cap: 20000000,
     capNote: '(نمونه)',
-    previousLabel: 'خریدهای قبلی (از ۶ ماه پیش)',
+    previousLabel: 'خریدهای قبلی (از ابتدای عضویت)',
     previous: 18700000,
     previousPercent: 92,
     cart: 1652880,
