@@ -10,13 +10,15 @@ interface Order {
   done: number
   rows: number
   items: string[]
+  /** DS-06: the order never reached or left the queue; D36: refunded/canceled count as «انجام‌شده» */
+  status?: 'unpaid' | 'failed' | 'refunded' | 'canceled'
 }
 
 const orders: Order[] = [
   { id: '1042', date: '۲۸ مهر، ۱۸:۴۰', total: 1652880, payment: 'confirmed', done: 1, rows: 3, items: ['325 یوسی × ۲ اکانت', '520 الماس Free Fire'] },
   { id: '1038', date: '۲۵ مهر', total: 412300, payment: 'confirmed', done: 1, rows: 1, items: ['520 الماس Free Fire'] },
   { id: '1031', date: '۱۹ مهر', total: 1278240, payment: 'confirmed', done: 2, rows: 2, items: ['325 یوسی × ۲ اکانت'] },
-  { id: '1024', date: '۱۰ مهر', total: 639120, payment: 'refunded', done: 0, rows: 1, items: ['325 یوسی، برگشت به کیف پول'] },
+  { id: '1024', date: '۱۰ مهر', total: 639120, payment: 'refunded', status: 'refunded', done: 0, rows: 1, items: ['325 یوسی، برگشت به کیف پول'] },
 ]
 
 export default {

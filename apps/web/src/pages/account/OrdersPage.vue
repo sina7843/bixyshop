@@ -24,8 +24,10 @@ watchEffect(() => {
 })
 
 // API: GET /account/orders?status=&page= — the filter and the page are server-side; until then the loaded page is narrowed locally.
+// D36: a refunded (or canceled) order is finished: it goes under «انجام‌شده» with its «برگشت وجه شد» chip.
+const finished = (o: { done: number; rows: number; status?: string }) => o.status === 'refunded' || o.status === 'canceled' || o.done >= o.rows
 const orders = computed(() =>
-  (board.value?.orders ?? []).filter((o) => filter.value === 0 || (filter.value === 1 ? o.done < o.rows : o.done >= o.rows)),
+  (board.value?.orders ?? []).filter((o) => filter.value === 0 || (filter.value === 1) !== finished(o)),
 )
 </script>
 
