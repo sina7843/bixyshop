@@ -29,6 +29,12 @@ export const ERROR_CODES = [
   'QUOTE_EXPIRED',
   'QUOTE_INVALID',
   'QUOTE_CONFIRMATION_REQUIRED',
+  'INVALID_NATIONAL_CODE',
+  'KYC_REQUIRED',
+  'KYC_REVIEW_REQUIRED',
+  'KYC_REQUEST_OPEN',
+  'KYC_LEVEL_NOT_ALLOWED',
+  'CALLBACK_INVALID',
   'INTERNAL_ERROR',
 ] as const
 export type ErrorCode = (typeof ERROR_CODES)[number]
@@ -66,6 +72,12 @@ export const ERROR_MESSAGES_FA: Record<ErrorCode, string> = {
   QUOTE_EXPIRED: 'مهلت این قیمت تمام شده است. قیمت تازه را ببینید و تأیید کنید.',
   QUOTE_INVALID: 'این پیش‌فاکتور معتبر نیست. دوباره قیمت بگیرید.',
   QUOTE_CONFIRMATION_REQUIRED: 'قیمت عوض شده است. قیمت تازه را تأیید کنید.',
+  INVALID_NATIONAL_CODE: 'کد ملی درست نیست. ۱۰ رقم کد ملی را بدون خط تیره وارد کنید.',
+  KYC_REQUIRED: 'برای این خرید، پیش از پرداخت احراز هویت لازم است.',
+  KYC_REVIEW_REQUIRED: 'این خرید پیش از پرداخت باید به‌دست همکار بررسی شود.',
+  KYC_REQUEST_OPEN: 'درخواست احراز قبلی شما هنوز در حال بررسی است.',
+  KYC_LEVEL_NOT_ALLOWED: 'این سطح احراز الان برای شما در دسترس نیست.',
+  CALLBACK_INVALID: 'امضای درخواست معتبر نیست.',
   INTERNAL_ERROR: 'خطایی رخ داد. کمی بعد دوباره امتحان کنید.',
 }
 

@@ -18,6 +18,7 @@ import { staffRoutes } from './modules/staff'
 import { adminRoutes } from './modules/admin'
 import { catalogRoutes } from './modules/catalog'
 import { pricingRoutes } from './modules/pricing'
+import { kycRoutes, type KycPluginOptions } from './modules/kyc'
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -37,6 +38,8 @@ export interface BuildAppOptions {
   /** Inject a database (tests); otherwise one is created from DATABASE_URL and closed with the app. */
   db?: Db
   sms?: SmsProvider
+  /** Tests: a scripted verification provider and its deadline. */
+  kyc?: KycPluginOptions
   /** Tests: capture the JSON log lines (level info) instead of the silent test logger. */
   logStream?: { write(line: string): void }
 }
@@ -100,5 +103,6 @@ export async function buildApp(config: Config, opts: BuildAppOptions = {}): Prom
   await app.register(adminRoutes)
   await app.register(catalogRoutes)
   await app.register(pricingRoutes)
+  await app.register(kycRoutes, opts.kyc ?? {})
   return app
 }

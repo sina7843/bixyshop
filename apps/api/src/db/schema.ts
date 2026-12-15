@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { bigint, boolean, check, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
+import { bigint, boolean, check, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import { FULFILLMENT_TYPES, GAME_STATUSES, PACKAGE_TAGS, ROLES, STORED_FIELD_TYPES } from '@bixyshop/shared'
 
 const tz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' })
@@ -182,6 +182,8 @@ export const games = pgTable(
     status: gameStatus('status').notNull().default('draft'),
     /** Fictional demo item: browse-only, never purchasable. */
     isDemo: boolean('is_demo').notNull().default(false),
+    /** BIXY-04: a game risk flag (PRD §5.3), read by `sku_high_risk` KYC conditions. */
+    kycHighRisk: boolean('kyc_high_risk').notNull().default(false),
     /** foldSearch(nameFa + nameEn + slug), written by the api. */
     searchText: text('search_text').notNull(),
     createdBy: uuid('created_by'),
@@ -224,10 +226,18 @@ export const packages = pgTable(
     /** BIXY-03: the sku_prices row behind price_irr, and the rate series that price depends on (null = no FX). */
     skuPriceId: uuid('sku_price_id'),
     fxSeriesId: uuid('fx_series_id'),
+    /** BIXY-04 (PRD §5.3): verification at any price (at least L2), a minimum KYC level and a risk flag. */
+    kycAlwaysRequired: boolean('kyc_always_required').notNull().default(false),
+    kycMinLevel: smallint('kyc_min_level').notNull().default(0),
+    kycHighRisk: boolean('kyc_high_risk').notNull().default(false),
     createdAt: createdAt(),
     updatedAt: tz('updated_at').notNull().defaultNow(),
   },
-  (t) => [index('packages_game_idx').on(t.gameId), check('packages_price_nonneg', sql`${t.priceIrr} is null or ${t.priceIrr} >= 0`)],
+  (t) => [
+    index('packages_game_idx').on(t.gameId),
+    check('packages_price_nonneg', sql`${t.priceIrr} is null or ${t.priceIrr} >= 0`),
+    check('packages_kyc_min_level', sql`${t.kycMinLevel} between 0 and 3`),
+  ],
 )
 
 /** PRD product_fulfillment_fields: the identifiers a package's order form asks for. */
@@ -520,3 +530,209 @@ export const priceQuotes = pgTable(
   },
   (t) => [index('price_quotes_user_idx').on(t.userId, t.createdAt)],
 )
+
+// ---- BIXY-04 KYC: versioned policies, verification requests, reviewer decisions, risk flags, exceptions ------
+
+/** One immutable policy version (PRD kyc_rule_sets): levels, limits settings and outage mode; the latest applies. */
+export const kycRuleSets = pgTable('kyc_rule_sets', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  version: integer('version').notNull().unique(),
+  levels: jsonb('levels').$type<unknown[]>().notNull(),
+  limits: jsonb('limits').$type<Record<string, unknown>>().notNull(),
+  outage: text('outage').notNull(),
+  note: text('note').notNull(),
+  createdBy: uuid('created_by').notNull(),
+  createdAt: createdAt(),
+})
+
+/** Immutable rules of a version (custom rules and the ones the limits settings generate). */
+export const kycRules = pgTable(
+  'kyc_rules',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ruleSetId: uuid('rule_set_id')
+      .notNull()
+      .references(() => kycRuleSets.id, { onDelete: 'restrict' }),
+    key: text('key').notNull(),
+    origin: text('origin').notNull(),
+    name: text('name').notNull(),
+    enabled: boolean('enabled').notNull(),
+    priority: integer('priority').notNull(),
+    scope: jsonb('scope').$type<{ gameIds: string[]; packageIds: string[] }>().notNull(),
+    effectiveFrom: tz('effective_from'),
+    effectiveTo: tz('effective_to'),
+    operator: text('operator').notNull(),
+    conditions: jsonb('conditions').$type<unknown[]>().notNull(),
+    requiredLevel: smallint('required_level').notNull(),
+    action: text('action').notNull(),
+    mandatory: boolean('mandatory').notNull(),
+    message: text('message').notNull(),
+  },
+  (t) => [uniqueIndex('kyc_rules_set_key_uq').on(t.ruleSetId, t.key)],
+)
+
+/** The customer's verification state, apart from `users` (PRD §10). No national code, only its keyed hash and last 4. */
+export const kycProfiles = pgTable(
+  'kyc_profiles',
+  {
+    userId: uuid('user_id')
+      .primaryKey()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    level: smallint('level').notNull().default(1),
+    source: text('source').notNull(),
+    providerRef: text('provider_ref'),
+    nationalCodeHash: text('national_code_hash'),
+    nationalCodeLast4: text('national_code_last4'),
+    verifiedAt: tz('verified_at'),
+    updatedBy: uuid('updated_by'),
+    updatedAt: tz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [index('kyc_profiles_code_hash_idx').on(t.nationalCodeHash), check('kyc_profiles_level', sql`${t.level} between 0 and 3`)],
+)
+
+export const kycRequests = pgTable(
+  'kyc_requests',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    level: smallint('level').notNull(),
+    status: text('status').notNull(),
+    /** D11 «نتیجه بررسی»: provider | manual | provider_error. */
+    source: text('source').notNull(),
+    provider: text('provider'),
+    providerResult: text('provider_result'),
+    providerRef: text('provider_ref'),
+    nationalCodeHash: text('national_code_hash'),
+    nationalCodeLast4: text('national_code_last4'),
+    consentVersion: text('consent_version').notNull(),
+    consentAt: tz('consent_at').notNull(),
+    evaluationId: uuid('evaluation_id'),
+    note: text('note'),
+    reasonId: text('reason_id'),
+    message: text('message'),
+    decidedBy: uuid('decided_by'),
+    decidedAt: tz('decided_at'),
+    appealOf: uuid('appeal_of'),
+    createdAt: createdAt(),
+    updatedAt: tz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [
+    index('kyc_requests_user_idx').on(t.userId, t.createdAt),
+    index('kyc_requests_status_idx').on(t.status, t.createdAt),
+    uniqueIndex('kyc_requests_provider_ref_uq').on(t.providerRef),
+    uniqueIndex('kyc_requests_appeal_uq').on(t.appealOf),
+    // One open request per customer.
+    uniqueIndex('kyc_requests_open_uq').on(t.userId).where(sql`${t.status} in ('provider_pending', 'manual_review')`),
+  ],
+)
+
+/** Sensitive material kept apart and only while the request is open (deleted at the decision). AES-256-GCM. */
+export const kycIdentityVault = pgTable('kyc_identity_vault', {
+  requestId: uuid('request_id')
+    .primaryKey()
+    .references(() => kycRequests.id, { onDelete: 'cascade' }),
+  nationalCodeEnc: text('national_code_enc').notNull(),
+  createdAt: createdAt(),
+})
+
+/** Append-only reviewer decisions (PRD review_decisions). */
+export const kycReviewDecisions = pgTable('kyc_review_decisions', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  requestId: uuid('request_id')
+    .notNull()
+    .references(() => kycRequests.id, { onDelete: 'restrict' }),
+  reviewerId: uuid('reviewer_id').notNull(),
+  decision: text('decision').notNull(),
+  reasonId: text('reason_id'),
+  message: text('message'),
+  createdAt: createdAt(),
+})
+
+/** Immutable checkout gate decisions: matched rule ids/versions, amounts and the context snapshot (PRD kyc_evaluations). */
+export const kycEvaluations = pgTable(
+  'kyc_evaluations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    quoteId: uuid('quote_id'),
+    ruleSetId: uuid('rule_set_id'),
+    ruleSetVersion: integer('rule_set_version').notNull(),
+    outcome: text('outcome').notNull(),
+    currentLevel: smallint('current_level').notNull(),
+    requiredLevel: smallint('required_level').notNull(),
+    decision: jsonb('decision').$type<Record<string, unknown>>().notNull(),
+    snapshot: jsonb('snapshot').$type<Record<string, unknown>>().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('kyc_evaluations_user_idx').on(t.userId, t.createdAt), index('kyc_evaluations_quote_idx').on(t.quoteId)],
+)
+
+/**
+ * Spend the policy counts (rolling windows, account total): one row per order the order workflow commits through
+ * the gate (BIXY-05 voids it when the order is cancelled unpaid). Unique per quote, so a re-check never double counts.
+ */
+export const kycExposures = pgTable(
+  'kyc_exposures',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    quoteId: uuid('quote_id').notNull().unique(),
+    evaluationId: uuid('evaluation_id').notNull(),
+    amountIrr: bigint('amount_irr', { mode: 'bigint' }).notNull(),
+    createdAt: createdAt(),
+    voidedAt: tz('voided_at'),
+  },
+  (t) => [index('kyc_exposures_user_idx').on(t.userId, t.createdAt), check('kyc_exposures_amount', sql`${t.amountIrr} >= 0`)],
+)
+
+export const riskFlags = pgTable(
+  'risk_flags',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    kind: text('kind').notNull(),
+    note: text('note').notNull(),
+    /** null = raised by the system (provider mismatch, duplicate identity). */
+    raisedBy: uuid('raised_by'),
+    createdAt: createdAt(),
+    resolvedAt: tz('resolved_at'),
+    resolvedBy: uuid('resolved_by'),
+    resolutionNote: text('resolution_note'),
+  },
+  (t) => [index('risk_flags_user_idx').on(t.userId, t.resolvedAt)],
+)
+
+/** Reviewed, time-limited exceptions; never waive a mandatory rule or a product requirement. */
+export const kycExceptions = pgTable(
+  'kyc_exceptions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    ruleKey: text('rule_key'),
+    reason: text('reason').notNull(),
+    grantedBy: uuid('granted_by').notNull(),
+    createdAt: createdAt(),
+    expiresAt: tz('expires_at').notNull(),
+    revokedAt: tz('revoked_at'),
+    revokedBy: uuid('revoked_by'),
+  },
+  (t) => [index('kyc_exceptions_user_idx').on(t.userId, t.expiresAt)],
+)
+
+/** Provider callback event ids already processed (replay protection). */
+export const kycProviderEvents = pgTable('kyc_provider_events', {
+  eventId: text('event_id').primaryKey(),
+  provider: text('provider').notNull(),
+  requestId: uuid('request_id'),
+  receivedAt: tz('received_at').notNull().defaultNow(),
+})
