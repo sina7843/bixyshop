@@ -191,7 +191,10 @@ export function evaluateKyc(rules: EngineRule[], ctx: KycContext, ruleSetVersion
     if (!r.enabled || !effective(r, now)) continue
     const lines = ctx.lines.filter((l) => inScope(r, l))
     if (!lines.length) continue
-    const results = r.conditions.map((c) => evalCondition(c, ctx, amounts, lines))
+    // A scoped rule measures its own lines: cart total = the scoped lines' total; rolling and account totals =
+    // earlier spend (whole account, history is not kept per game) + the scoped lines.
+    const a = lines.length === ctx.lines.length ? amounts : amountsOf({ ...ctx, lines })
+    const results = r.conditions.map((c) => evalCondition(c, ctx, a, lines))
     if (!combine(r.operator, results)) {
       notMatched.push({ key: r.key, name: r.name, conditions: results })
       continue

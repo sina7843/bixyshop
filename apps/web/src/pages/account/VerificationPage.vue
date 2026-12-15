@@ -126,8 +126,9 @@ async function appeal() {
   if (!r) return
   sending.value = true
   try {
-    await kycAppeal(r.id, appealText.value)
+    await kycAppeal(r.id, appealText.value, r.level === 2 ? nationalCode.value : undefined)
     toast('درخواست بازبینی ثبت شد.')
+    nationalCode.value = ''
     await retry()
   } catch (e) {
     formError.value = errorMessage(e)
@@ -215,9 +216,12 @@ async function appeal() {
           </Notice>
           <template v-if="live.request?.appealable">
             <TextField v-model:value="appealText" label="درخواست بازبینی (توضیح شما)" multiline :rows="3" />
-            <Button variant="secondary" icon="refresh" :loading="sending" :disabled="appealText.trim().length < 5" disabled-reason="توضیح کوتاهی بنویسید" @click="appeal">ارسال درخواست بازبینی</Button>
+            <!-- The full code is not kept after a decision, so an L2 appeal sends it again for the reviewer. -->
+            <TextField v-if="live.request.level === 2" v-model:value="nationalCode" label="کد ملی" placeholder="۱۰ رقم" dir="ltr" required help="برای بررسی دوباره، کد ملی را دوباره وارد کنید." :input-props="{ inputmode: 'numeric', autocomplete: 'off' }" />
+            <p v-if="formError" class="vf-err" role="alert">{{ formError }}</p>
+            <Button variant="secondary" icon="refresh" :loading="sending" :disabled="appealText.trim().length < 5 || (live.request.level === 2 && !nationalCode.trim())" :disabled-reason="appealText.trim().length < 5 ? 'توضیح کوتاهی بنویسید' : 'کد ملی را وارد کنید'" @click="appeal">ارسال درخواست بازبینی</Button>
           </template>
-          <template v-if="nextLevel">
+          <template v-if="nextLevel && !live.request?.appealable">
             <TextField v-if="nextLevel === 2" v-model:value="nationalCode" label="کد ملی" placeholder="۱۰ رقم" dir="ltr" required help="فقط ارقام، بدون خط تیره." :input-props="{ inputmode: 'numeric', autocomplete: 'off' }" />
             <TextField v-else v-model:value="note" label="توضیح برای همکار احراز (اختیاری)" multiline :rows="3" />
             <p class="vf-note">{{ live.consent.purposeFa }} {{ live.consent.retentionFa }}</p>

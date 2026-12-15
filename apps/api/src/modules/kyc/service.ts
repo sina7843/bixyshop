@@ -256,6 +256,12 @@ export async function evaluateCheckout(db: DbLike, userId: string, quote: Pick<Q
   })
 }
 
+/** For the order workflow (BIXY-05): an unpaid order that is cancelled or expires stops counting toward spend. */
+export async function voidExposure(db: DbLike, quoteId: string, now = new Date()) {
+  const rows = await db.update(kycExposures).set({ voidedAt: now }).where(and(eq(kycExposures.quoteId, quoteId), isNull(kycExposures.voidedAt))).returning({ id: kycExposures.id })
+  return rows.length > 0
+}
+
 /** For the order workflow: payment may start only on READY_FOR_PAYMENT (fail closed). */
 export function assertPaymentAllowed(d: KycDecision & { id: string }) {
   if (d.outcome === 'REVIEW_REQUIRED') throw new AppError('KYC_REVIEW_REQUIRED', { details: { evaluationId: d.id, requiredLevel: d.requiredLevel } })
@@ -293,6 +299,26 @@ export async function raiseFlag(db: DbLike, userId: string, kind: RiskFlagKind, 
   return f!.id
 }
 
+/**
+ * One identity backs at most one verified account: true (and a duplicate_identity flag on the requester) when
+ * another account already holds this national-code hash at level 2 or higher. Used on every path that can grant
+ * L2 (provider match, manual submission, reviewer approval).
+ */
+async function isDuplicate(db: DbLike, r: Pick<RequestRow, 'userId' | 'nationalCodeHash'>) {
+  if (!r.nationalCodeHash) return false
+  const dup = await db
+    .select({ userId: kycProfiles.userId })
+    .from(kycProfiles)
+    .where(and(eq(kycProfiles.nationalCodeHash, r.nationalCodeHash), ne(kycProfiles.userId, r.userId), sql`${kycProfiles.level} >= 2`))
+    .limit(1)
+  return dup.length > 0
+}
+export async function flagIfDuplicate(db: DbLike, r: Pick<RequestRow, 'userId' | 'nationalCodeHash'>) {
+  const dup = await isDuplicate(db, r)
+  if (dup) await raiseFlag(db, r.userId, 'duplicate_identity', 'کد ملی برای حساب دیگری تأیید شده است', null)
+  return dup
+}
+
 /** Grants a level (never lowers it here) and records where it came from. */
 async function grantLevel(db: DbLike, r: RequestRow, source: 'provider' | 'manual', by: string | null, now: Date) {
   const level = Math.max(await customerLevel(db, r.userId), r.level)
@@ -322,14 +348,7 @@ export async function applyProviderOutcome(db: DbLike, r: RequestRow, outcome: {
   let status: KycRequestStatus
   switch (outcome.result) {
     case 'match': {
-      const dup = r.nationalCodeHash
-        ? await db
-            .select({ userId: kycProfiles.userId })
-            .from(kycProfiles)
-            .where(and(eq(kycProfiles.nationalCodeHash, r.nationalCodeHash), ne(kycProfiles.userId, r.userId), sql`${kycProfiles.level} >= 2`))
-        : []
-      if (dup.length) {
-        await raiseFlag(db, r.userId, 'duplicate_identity', 'کد ملی برای حساب دیگری تأیید شده است', null)
+      if (await flagIfDuplicate(db, r)) {
         status = 'manual_review'
         await set({ ...base, status, source: 'provider' })
         break
@@ -385,6 +404,9 @@ export async function decideRequest(
     if (!OPEN_STATUSES.includes(r.status as KycRequestStatus)) throw new AppError('CONFLICT', { details: { status: r.status } })
     // Separation of duties: nobody decides their own verification.
     if (r.userId === reviewer.id) throw new AppError('SEPARATION_OF_DUTIES')
+    // The same identity check as the provider path: a reviewer cannot approve a national code that already backs
+    // another verified account (the flag is raised at submission, so the reviewer sees why).
+    if (decision === 'approve' && (await isDuplicate(tx, r))) throw new AppError('CONFLICT', { details: { reason: 'DUPLICATE_IDENTITY' } })
     const now = new Date()
     const status: KycRequestStatus = decision === 'approve' ? 'approved' : decision === 'reject' ? 'rejected' : 'changes_requested'
     await tx

@@ -16,7 +16,6 @@ import {
   exceptionBody,
   gameKycBody,
   gateBody,
-  hasStaffRole,
   kycStartBody,
   levelChangeBody,
   policyBody,
@@ -26,7 +25,6 @@ import {
   skuKycBody,
   type KycStatusDto,
   type Permission,
-  type Role,
 } from '@bixyshop/shared'
 import {
   games,
@@ -59,6 +57,7 @@ import {
   decideRequest,
   engineRules,
   evaluateCheckout,
+  flagIfDuplicate,
   nationalCodeHash,
   openNationalCode,
   publishPolicy,
@@ -137,7 +136,10 @@ export async function kycRoutes(app: FastifyInstance, opts: KycPluginOptions): P
       const [ev] = await app.db.select({ id: kycEvaluations.id }).from(kycEvaluations).where(and(eq(kycEvaluations.id, b.evaluationId), eq(kycEvaluations.userId, s.user.id)))
       evaluationId = ev?.id ?? null
     }
-    const auto = b.level === 2 && policy.levels[1]!.method === 'auto'
+    // After a staff rejection the next request goes to staff too: a fresh code must not bypass the rejection and
+    // its one appeal on the automatic path.
+    const [rejected] = await app.db.select({ id: kycRequests.id }).from(kycRequests).where(and(eq(kycRequests.userId, s.user.id), eq(kycRequests.status, 'rejected'))).limit(1)
+    const auto = b.level === 2 && policy.levels[1]!.method === 'auto' && !rejected
     const now = new Date()
     let row: RequestRow
     try {
@@ -161,6 +163,7 @@ export async function kycRoutes(app: FastifyInstance, opts: KycPluginOptions): P
           })
           .returning()
         if (b.level === 2) await tx.insert(kycIdentityVault).values({ requestId: r!.id, nationalCodeEnc: sealNationalCode(app.config, r!.id, b.nationalCode) })
+        if (!auto) await flagIfDuplicate(tx, r!)
         await writeAudit(tx, { ...actor(req), action: 'kyc.request.start', targetType: 'kyc_request', targetId: r!.id, metadata: { level: b.level, method: auto ? 'auto' : 'manual', consentVersion: b.consentVersion } })
         return r!
       })
@@ -188,6 +191,9 @@ export async function kycRoutes(app: FastifyInstance, opts: KycPluginOptions): P
     const [r] = await app.db.select().from(kycRequests).where(eq(kycRequests.id, uuidParam(req.params.id)))
     if (!r || r.userId !== me) throw new AppError('NOT_FOUND')
     if (r.status !== 'rejected' || r.appealOf) throw new AppError('CONFLICT', { details: { status: r.status } })
+    // The full code was deleted at the rejection; an L2 appeal re-sends it so the reviewer can check it again.
+    if (r.level === 2 && !b.nationalCode) throw new AppError('VALIDATION_FAILED', { details: [{ path: 'nationalCode', code: 'required', message: 'required for a level 2 appeal' }] })
+    const code = r.level === 2 ? b.nationalCode! : null
     const now = new Date()
     try {
       const appeal = await app.db.transaction(async (tx) => {
@@ -198,8 +204,8 @@ export async function kycRoutes(app: FastifyInstance, opts: KycPluginOptions): P
             level: r.level,
             status: 'manual_review',
             source: 'manual',
-            nationalCodeHash: r.nationalCodeHash,
-            nationalCodeLast4: r.nationalCodeLast4,
+            nationalCodeHash: code ? nationalCodeHash(app.config, code) : null,
+            nationalCodeLast4: code ? code.slice(-4) : null,
             consentVersion: r.consentVersion,
             consentAt: r.consentAt,
             evaluationId: r.evaluationId,
@@ -209,6 +215,10 @@ export async function kycRoutes(app: FastifyInstance, opts: KycPluginOptions): P
             updatedAt: now,
           })
           .returning()
+        if (code) {
+          await tx.insert(kycIdentityVault).values({ requestId: a!.id, nationalCodeEnc: sealNationalCode(app.config, a!.id, code) })
+          await flagIfDuplicate(tx, a!)
+        }
         await writeAudit(tx, { ...actor(req), action: 'kyc.request.appeal', targetType: 'kyc_request', targetId: a!.id, metadata: { appealOf: r.id, level: r.level } })
         return a!
       })
@@ -459,6 +469,8 @@ export async function kycRoutes(app: FastifyInstance, opts: KycPluginOptions): P
     const now = Date.now()
     if (expiresAt.getTime() <= now || expiresAt.getTime() > now + MAX_EXCEPTION_DAYS * 86_400_000)
       throw new AppError('VALIDATION_FAILED', { details: [{ path: 'expiresAt', code: 'range', message: `within ${MAX_EXCEPTION_DAYS} days` }] })
+    // A broad exemption waives every non-mandatory rule (caps, review holds): super admin only (DECISIONS).
+    if (!b.ruleKey && !req.session!.user.roles.includes('super_admin')) throw new AppError('FORBIDDEN', { details: { reason: 'BROAD_EXCEPTION_SUPER_ADMIN' } })
     if (b.ruleKey) {
       const rule = (await currentPolicy(app.db)).rules.find((r) => r.key === b.ruleKey)
       if (!rule) throw new AppError('VALIDATION_FAILED', { details: [{ path: 'ruleKey', code: 'unknown', message: 'no such rule' }] })
@@ -514,12 +526,16 @@ export async function kycRoutes(app: FastifyInstance, opts: KycPluginOptions): P
 
   app.get('/api/admin/customers', { preHandler: requirePermission('view') }, async (req) => {
     const perms = req.session!.user.permissions
-    // ponytail: newest 200; add search + paging with the customers screen's server filters.
-    const rows = await app.db.select().from(users).orderBy(desc(users.createdAt)).limit(200)
+    // ponytail: newest 200 customers; add search + paging with the customers screen's server filters.
+    const rows = await app.db
+      .select()
+      .from(users)
+      .where(sql`not exists (select 1 from ${userRoles} where ${userRoles.userId} = ${users.id} and ${userRoles.role} <> 'customer')`)
+      .orderBy(desc(users.createdAt))
+      .limit(200)
     const ids = rows.map((u) => u.id)
-    const [roles, profiles, totals] = ids.length
+    const [profiles, totals] = ids.length
       ? [
-          await app.db.select().from(userRoles).where(inArray(userRoles.userId, ids)),
           await app.db.select({ userId: kycProfiles.userId, level: kycProfiles.level }).from(kycProfiles).where(inArray(kycProfiles.userId, ids)),
           await app.db
             .select({ userId: kycExposures.userId, total: sql<string>`sum(${kycExposures.amountIrr})::text` })
@@ -527,13 +543,11 @@ export async function kycRoutes(app: FastifyInstance, opts: KycPluginOptions): P
             .where(and(inArray(kycExposures.userId, ids), isNull(kycExposures.voidedAt)))
             .groupBy(kycExposures.userId),
         ]
-      : [[], [], []]
+      : [[], []]
     const policy = await currentPolicy(app.db)
     return {
       levels: policy.levels,
-      customers: rows
-        .filter((u) => !hasStaffRole(roles.filter((r) => r.userId === u.id).map((r) => r.role as Role)))
-        .map((u) => ({
+      customers: rows.map((u) => ({
           id: u.id,
           phone: adminPhone(u.phoneE164, perms),
           displayName: u.displayName,

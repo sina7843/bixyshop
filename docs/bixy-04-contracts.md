@@ -36,7 +36,8 @@ Immutability is enforced by `bixy_guard_immutable` triggers; `bixy_app` has no D
 ## Rules (shared `kyc.ts`, zod `kyc-schemas.ts`)
 
 `KycRuleSpec`: `key`, `name`, `enabled`, `priority` (lower first), `scope { gameIds, packageIds }` (empty = every cart;
-line conditions look only at lines in scope), `effectiveFrom/To`, `operator` AND/OR, `conditions` (≤ 10, groups nest
+line conditions look only at lines in scope; amount conditions use the scoped lines' total, rolling/account
+totals = whole-account history + the scoped lines), `effectiveFrom/To`, `operator` AND/OR, `conditions` (≤ 10, groups nest
 two deep), `requiredLevel` 1–3, `action` `REQUIRE_LEVEL` or `REVIEW` (hold for staff), `mandatory`, `message`.
 
 Conditions: `cart_total`, `line_unit_price` (+`extended`), `sku_always_check`, `sku_high_risk`, `new_customer {days}`,
@@ -60,7 +61,7 @@ Customer (session; CSRF):
 | --- | --- |
 | `GET /api/kyc/status` | `KycStatusDto`: level, levels, latest request (masked code), `canRequest`, caps for the level + account used, consent text/version, `mock` |
 | `POST /api/kyc/start` | `{ level: 2, nationalCode, consent: true, consentVersion, evaluationId? }` or `{ level: 3, consent, consentVersion, note? }`; 5/h per user, 20/h per IP; `INVALID_NATIONAL_CODE` 422, `KYC_LEVEL_NOT_ALLOWED` 409, `KYC_REQUEST_OPEN` 409 |
-| `POST /api/kyc/requests/:id/appeal` | `{ message }`, own rejected request, once (409 after) |
+| `POST /api/kyc/requests/:id/appeal` | `{ message, nationalCode? }` (`nationalCode` required for an L2 appeal, 422 without; sealed in the vault for the reviewer), own rejected request, once (409 after) |
 | `POST /api/kyc/gate` | `{ quoteId }` → `loadValidQuote` then `evaluateCheckout` (no commit, no payment); 30/min per user |
 | `POST /api/kyc/provider-callback` | no session. Headers `x-kyc-timestamp` (unix s, ±300 s), `x-kyc-signature` = hex HMAC-SHA256(provider key, `${ts}.${rawBody}`); body `{ eventId, providerRef, result }`; duplicate event → `{ duplicate: true }`; non-pending request → `{ ignored: true }`; bad signature/timestamp `CALLBACK_INVALID` 401 |
 
@@ -76,7 +77,7 @@ Staff (staff session + MFA):
 | `POST /api/admin/verifications/:id/approve` `{ message? }`, `/request-changes` and `/reject` `{ reasonId, message? }` (row lock: second decision 409; own request `SEPARATION_OF_DUTIES`) | `verification` |
 | `GET /api/admin/customers/:id/kyc`, `POST /api/admin/customers/:id/level { level, reason }` (not self) | `verification` |
 | `POST /api/admin/kyc/risk-flags`, `POST /api/admin/kyc/risk-flags/:id/resolve` (not own flag) | `verification` |
-| `POST /api/admin/kyc/exceptions { userId, ruleKey|null, reason, expiresAt ≤ 30 d }` (not self; mandatory rule → 403 `MANDATORY_RULE`), `/:id/revoke` | `verification` |
+| `POST /api/admin/kyc/exceptions { userId, ruleKey|null, reason, expiresAt ≤ 30 d }` (not self; mandatory rule → 403 `MANDATORY_RULE`; `ruleKey: null` needs super_admin → 403 `BROAD_EXCEPTION_SUPER_ADMIN`), `/:id/revoke` | `verification` |
 | `PATCH /api/admin/kyc/packages/:id { alwaysCheck?, minLevel?, highRisk? }`, `PATCH /api/admin/kyc/games/:id { highRisk }` | `settings` |
 | `GET /api/admin/customers` (customers without staff roles, `kycLevel`, `accountTotalIrr`, phone masked unless `fullPhone`) | `view` |
 
@@ -97,7 +98,9 @@ code → manual review: the mock never approves a real-looking identity. Product
 candidates only. The mock callback key is HKDF(SESSION_SECRET, `bixyshop:kyc-callback:mock:v1`).
 
 Outcomes: match → approved (L2) unless the code hash is already verified on another account (→ staff +
-`duplicate_identity`); mismatch → staff + `identity_mismatch`; manual → staff; unavailable/timeout → staff
+`duplicate_identity`; a manual submission or appeal with such a code is flagged at submission, the reviewer's approve
+gets 409 `CONFLICT` reason `DUPLICATE_IDENTITY`, and `kyc_profiles_identity_uq` (migration 0008) refuses a second
+verified profile with the same hash). After a staff rejection every later L2 request of that customer goes to staff; mismatch → staff + `identity_mismatch`; manual → staff; unavailable/timeout → staff
 (`provider_error`) with outage `manual`, or closed `provider_unavailable` with outage `wait`; pending → callback.
 
 ## For BIXY-05
@@ -105,7 +108,9 @@ Outcomes: match → approved (L2) unless the code hash is already verified on an
 - In the order transaction: `loadValidQuote` (BIXY-03) → `evaluateCheckout(tx, userId, quote, { commit: true })` →
   `assertPaymentAllowed(decision)` → `holdStock`. `commit` takes a per-customer advisory lock and records the order's
   exposure (unique per quote), so parallel split orders are counted.
-- Void the exposure (`kyc_exposures.voided_at`) when an unpaid order is cancelled or expires; paid orders keep it
+- Void the exposure with `voidExposure(tx, quoteId)` (service.ts; sets `voided_at`, false if already voided) when an
+  unpaid order is cancelled or expires. Until BIXY-05 commits exposures, no HTTP route does, so rolling-spend and
+  account-total rules see no history in the running app (split-order protection is proven at service level only); paid orders keep it
   (account total since sign-up, D5).
 - Hold the order (not the payment provider) on `KYC_REQUIRED` / `KYC_REVIEW_REQUIRED`; resume after the level or an
   exception changes (re-run the gate). Payment events, chargebacks and payer mismatch should raise `risk_flags`.

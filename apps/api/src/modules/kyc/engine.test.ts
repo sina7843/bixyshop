@@ -223,3 +223,22 @@ describe('KYC engine: properties (seeded)', () => {
     }
   })
 })
+
+describe('KYC engine: scope', () => {
+  it('a scoped cart-total rule measures only its scoped lines; a broad exemption never waives a rule made mandatory later', () => {
+    const [x, y] = ['00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000b']
+    const scoped = rule([{ type: 'cart_total', op: 'gte', amountIrr: A }], { key: 'game-x', scope: { gameIds: [x], packageIds: [] } })
+    const cheapX = line('1000', { gameId: x })
+    const bigOther = line(A, { gameId: y })
+    const d = run([scoped], ctx([cheapX, bigOther]))
+    expect(d.outcome).toBe('READY_FOR_PAYMENT')
+    expect(d.notMatched[0]!.conditions[0]).toMatchObject({ matched: false, actual: '1000' })
+    expect(d.amounts.cartTotalIrr).toBe((BigInt(A) + 1000n).toString()) // the decision still reports the whole cart
+    expect(run([scoped], ctx([line(A, { gameId: x }), bigOther])).outcome).toBe('KYC_REQUIRED')
+    // An exception granted for a rule key while it was optional does not survive the rule becoming mandatory.
+    const ex = [{ id: 'e1', ruleKey: 'total' }, { id: 'e2', ruleKey: null }]
+    expect(run([totalRule()], ctx([line(A)], { exceptions: ex })).outcome).toBe('READY_FOR_PAYMENT')
+    const mandatory = rule([{ type: 'cart_total', op: 'gte', amountIrr: A }], { key: 'total', mandatory: true })
+    expect(run([mandatory], ctx([line(A)], { exceptions: ex }))).toMatchObject({ outcome: 'KYC_REQUIRED', matched: [{ key: 'total', waivedBy: null }] })
+  })
+})

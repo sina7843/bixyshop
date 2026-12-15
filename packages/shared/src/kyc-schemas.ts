@@ -141,7 +141,8 @@ export const kycStartBody = z.discriminatedUnion('level', [
   z.strictObject({ level: z.literal(2), nationalCode: nationalCodeSchema, consent: z.literal(true), consentVersion: z.string().max(40), evaluationId: z.uuid().optional() }),
   z.strictObject({ level: z.literal(3), consent: z.literal(true), consentVersion: z.string().max(40), note: multiline(500).optional(), evaluationId: z.uuid().optional() }),
 ])
-export const appealBody = z.strictObject({ message: multiline(1000).refine((v) => v.length >= 5, 'too short') })
+/** An L2 appeal re-sends the national code (the full code is deleted at every decision). */
+export const appealBody = z.strictObject({ message: multiline(1000).refine((v) => v.length >= 5, 'too short'), nationalCode: nationalCodeSchema.optional() })
 export const gateBody = z.strictObject({ quoteId: z.uuid() })
 
 const reasonId = z.enum(REVIEW_REASONS.map((r) => r.value) as [string, ...string[]])

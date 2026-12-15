@@ -587,7 +587,12 @@ export const kycProfiles = pgTable(
     updatedBy: uuid('updated_by'),
     updatedAt: tz('updated_at').notNull().defaultNow(),
   },
-  (t) => [index('kyc_profiles_code_hash_idx').on(t.nationalCodeHash), check('kyc_profiles_level', sql`${t.level} between 0 and 3`)],
+  (t) => [
+    index('kyc_profiles_code_hash_idx').on(t.nationalCodeHash),
+    // One identity backs at most one verified account (also enforced in the service, with a flag for the reviewer).
+    uniqueIndex('kyc_profiles_identity_uq').on(t.nationalCodeHash).where(sql`${t.level} >= 2 and ${t.nationalCodeHash} is not null`),
+    check('kyc_profiles_level', sql`${t.level} between 0 and 3`),
+  ],
 )
 
 export const kycRequests = pgTable(

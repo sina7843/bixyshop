@@ -33,7 +33,7 @@ export const LOG_REDACT_PATHS = [
   'res.headers["set-cookie"]',
   'req.remoteAddress', // full IPs are not kept anywhere; use the request's ipHash when correlation is needed
   'req.remotePort',
-  ...['code', 'otp', 'secret', 'password', 'token', 'phone'].flatMap((k) => [k, `*.${k}`]),
+  ...['code', 'otp', 'secret', 'password', 'token', 'phone', 'nationalCode'].flatMap((k) => [k, `*.${k}`]),
   // Query errors: bound values (phones, hashes, session ids) and pg's "Key (col)=(value)" detail.
   ...['params', 'detail'].flatMap((k) => [`err.${k}`, `err.cause.${k}`]),
 ]

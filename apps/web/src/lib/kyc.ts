@@ -23,7 +23,7 @@ export type GateEvaluation = KycDecision & { id: string; quoteId: string; create
 export const kycStatus = () => api<KycStatusDto>('/api/kyc/status')
 export const kycStart = (body: { level: 2; nationalCode: string } | { level: 3; note?: string }, consentVersion: string, evaluationId?: string) =>
   api<{ request: KycRequestDto }>('/api/kyc/start', { method: 'POST', body: { ...body, consent: true, consentVersion, ...(evaluationId ? { evaluationId } : {}) } })
-export const kycAppeal = (id: string, message: string) => api<{ request: KycRequestDto }>(`/api/kyc/requests/${id}/appeal`, { method: 'POST', body: { message } })
+export const kycAppeal = (id: string, message: string, nationalCode?: string) => api<{ request: KycRequestDto }>(`/api/kyc/requests/${id}/appeal`, { method: 'POST', body: { message, ...(nationalCode ? { nationalCode } : {}) } })
 export const kycGate = (quoteId: string) => api<{ evaluation: GateEvaluation; quote: QuoteDto }>('/api/kyc/gate', { method: 'POST', body: { quoteId } })
 
 export const adminQueue = (tab: 'open' | 'changes' | 'done') => api<{ items: QueueItem[]; counts: { open: number; changes: number } }>(`/api/admin/verifications?tab=${tab}`)

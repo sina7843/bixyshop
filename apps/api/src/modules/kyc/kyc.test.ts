@@ -13,7 +13,7 @@ import { loginAs, testConfig, testDb } from '../../../test/helpers'
 import { loadValidQuote } from '../pricing/quotes'
 import { callbackSignature } from './index'
 import { MockVerificationProvider, type VerificationProvider } from './provider'
-import { evaluateCheckout } from './service'
+import { evaluateCheckout, voidExposure } from './service'
 
 let app: FastifyInstance
 const logs: string[] = []
@@ -209,6 +209,11 @@ describe('checkout gate on real quotes', () => {
     expect((await testDb.select().from(kycExposures).where(eq(kycExposures.userId, c.user.id))).length).toBe(2)
     // The next split order is caught too, whatever the cart size.
     expect((await commit()).outcome).toBe('KYC_REQUIRED')
+    // A cancelled/expired unpaid order (BIXY-05) voids its exposure and stops counting; voiding twice is a no-op.
+    const passed = a.outcome === 'READY_FOR_PAYMENT' ? a : b
+    expect(await voidExposure(testDb, passed.quoteId)).toBe(true)
+    expect(await voidExposure(testDb, passed.quoteId)).toBe(false)
+    expect((await commit()).outcome).toBe('READY_FOR_PAYMENT')
   })
 })
 
@@ -235,7 +240,8 @@ describe('verification requests and the provider', () => {
     const rows = JSON.stringify([await testDb.select().from(kycRequests), await testDb.select().from(kycProfiles), await testDb.select().from(auditEvents), await testDb.select().from(kycEvaluations)])
     expect(rows).not.toContain(MATCH)
     expect(await testDb.select().from(kycIdentityVault)).toEqual([]) // deleted at the decision
-    expect(logs.join('\n')).not.toContain(MATCH)
+    // Whole-number match only: float noise in responseTime (e.g. 3.4000000001164153) can contain the digits.
+    expect(logs.filter((l) => new RegExp(`(?<![\\d.])${MATCH}(?!\\d)`).test(l))).toEqual([])
   })
 
   it('a mandatory check with the provider unavailable or timing out blocks payment and goes to the staffed queue; "wait" closes it safely', async () => {
@@ -286,16 +292,51 @@ describe('verification requests and the provider', () => {
     const rej = (await call('POST', `/api/admin/verifications/${r.id}/reject`, w.rev.headers, { reasonId: 'mismatch', message: 'با پشتیبانی تماس بگیرید' })).json().request
     expect(rej).toMatchObject({ status: 'rejected', reasonId: 'mismatch', appealable: true })
     expect((await call('POST', `/api/admin/verifications/${r.id}/approve`, w.rev.headers, {})).statusCode).toBe(409)
-    const ap = await call('POST', `/api/kyc/requests/${r.id}/appeal`, c.headers, { message: 'شماره به نام خودم است' })
-    expect(ap.json().request).toMatchObject({ status: 'manual_review', appealOf: r.id })
-    expect((await call('POST', `/api/kyc/requests/${r.id}/appeal`, c.headers, { message: 'دوباره' })).statusCode).toBe(409)
+    // The full code was deleted at the rejection: an L2 appeal sends it again, and the reviewer sees it.
+    expect((await call('POST', `/api/kyc/requests/${r.id}/appeal`, c.headers, { message: 'شماره به نام خودم است' })).statusCode).toBe(422)
+    const ap = await call('POST', `/api/kyc/requests/${r.id}/appeal`, c.headers, { message: 'شماره به نام خودم است', nationalCode: MISMATCH })
+    expect(ap.json().request).toMatchObject({ status: 'manual_review', appealOf: r.id, nationalCodeMasked: `******${MISMATCH.slice(-4)}` })
+    expect((await call('GET', `/api/admin/verifications/${ap.json().request.id}`, w.rev.headers)).json().request.nationalCode).toBe(MISMATCH)
+    expect((await call('POST', `/api/kyc/requests/${r.id}/appeal`, c.headers, { message: 'دوباره', nationalCode: MISMATCH })).statusCode).toBe(409)
     expect((await call('POST', `/api/kyc/requests/${r.id}/appeal`, (await loginAs(['customer'])).headers, { message: 'مال من نیست' })).statusCode).toBe(404)
     // request-changes: reason required, the customer may start again.
     const done = (await call('POST', `/api/admin/verifications/${ap.json().request.id}/request-changes`, w.rev.headers, { reasonId: 'incomplete' })).json().request
     expect(done.status).toBe('changes_requested')
     expect((await call('GET', '/api/kyc/status', c.headers)).json().canRequest).toEqual([2])
     // A real-looking code never "matches" in the mock: it goes to staff.
-    expect((await w.start(c.headers, REAL_LOOKING)).json().request).toMatchObject({ status: 'manual_review', providerResult: 'manual_review' })
+    expect((await w.start((await loginAs(['customer'])).headers, REAL_LOOKING)).json().request).toMatchObject({ status: 'manual_review', providerResult: 'manual_review' })
+  })
+
+  it('after a rejection a fresh code goes to staff, and one identity never backs two verified accounts (provider or manual)', async () => {
+    const w = await world()
+    // A rejected customer cannot get an automatic match with a different code.
+    const c = await loginAs(['customer'])
+    const first = (await w.start(c.headers, REAL_LOOKING)).json().request
+    expect((await call('POST', `/api/admin/verifications/${first.id}/reject`, w.rev.headers, { reasonId: 'other' })).statusCode).toBe(200)
+    const again = (await w.start(c.headers, code('000000012'))).json().request
+    expect(again).toMatchObject({ status: 'manual_review', source: 'manual', providerResult: null })
+    expect((await call('GET', '/api/kyc/status', c.headers)).json().level).toBe(1)
+    expect((await call('POST', `/api/admin/verifications/${again.id}/request-changes`, w.rev.headers, { reasonId: 'incomplete' })).statusCode).toBe(200)
+
+    // Account A verifies MATCH; B with the same code is flagged on the provider path…
+    const a = await loginAs(['customer'])
+    expect((await w.start(a.headers, MATCH)).json().request.status).toBe('approved')
+    const b = await loginAs(['customer'])
+    const dup = (await w.start(b.headers, MATCH)).json().request
+    expect(dup.status).toBe('manual_review')
+    // …and the reviewer cannot approve it either (the flag is in the detail).
+    const detail = (await call('GET', `/api/admin/verifications/${dup.id}`, w.rev.headers)).json().request
+    expect(detail.openFlags.map((f: { kind: string }) => f.kind)).toContain('duplicate_identity')
+    expect((await call('POST', `/api/admin/verifications/${dup.id}/approve`, w.rev.headers, {})).json()).toMatchObject({ errorCode: 'CONFLICT', details: { reason: 'DUPLICATE_IDENTITY' } })
+    expect((await call('GET', '/api/kyc/status', b.headers)).json().level).toBe(1)
+    // The rejected customer's manual request with A's code is flagged at submission and refused at approval.
+    const open = (await w.start(c.headers, MATCH)).json().request
+    expect(open).toMatchObject({ status: 'manual_review', source: 'manual' })
+    expect(await testDb.select({ kind: riskFlags.kind }).from(riskFlags).where(eq(riskFlags.userId, c.user.id))).toEqual([{ kind: 'duplicate_identity' }])
+    expect((await call('POST', `/api/admin/verifications/${open!.id}/approve`, w.rev.headers, {})).statusCode).toBe(409)
+    // The database refuses a second verified profile for the same identity even if the service check were skipped.
+    const [pa] = await testDb.select().from(kycProfiles).where(eq(kycProfiles.userId, a.user.id))
+    await expect(testDb.insert(kycProfiles).values({ userId: b.user.id, level: 2, source: 'manual', nationalCodeHash: pa!.nationalCodeHash })).rejects.toThrow()
   })
 
   it('provider callback: only a signed, fresh, first-seen event changes a pending request; browsers and staff cannot forge it', async () => {
@@ -368,7 +409,9 @@ describe('staff cannot bypass rules', () => {
     const buyer = await loginAs(['customer'])
     expect((await call('POST', '/api/admin/kyc/exceptions', w.rev.headers, { userId: buyer.user.id, ruleKey: 'legal', reason: 'x', expiresAt: future(1) })).json()).toMatchObject({ errorCode: 'FORBIDDEN', details: { reason: 'MANDATORY_RULE' } })
     expect((await call('POST', '/api/admin/kyc/exceptions', w.rev.headers, { userId: buyer.user.id, ruleKey: null, reason: 'x', expiresAt: future(60) })).statusCode).toBe(422) // max 30 days
-    expect((await call('POST', '/api/admin/kyc/exceptions', w.rev.headers, { userId: buyer.user.id, ruleKey: null, reason: 'تأیید شده توسط مدیر', expiresAt: future(1) })).statusCode).toBe(201)
+    // A broad exemption waives caps and review holds: super admin only; a reviewer may waive one named rule.
+    expect((await call('POST', '/api/admin/kyc/exceptions', w.rev.headers, { userId: buyer.user.id, ruleKey: null, reason: 'x', expiresAt: future(1) })).json()).toMatchObject({ errorCode: 'FORBIDDEN', details: { reason: 'BROAD_EXCEPTION_SUPER_ADMIN' } })
+    expect((await call('POST', '/api/admin/kyc/exceptions', w.boss.headers, { userId: buyer.user.id, ruleKey: null, reason: 'تأیید شده توسط مدیر', expiresAt: future(1) })).statusCode).toBe(201)
     const ev = await w.gate(buyer.headers, (await w.quote(buyer.headers, [[p.id, 1]])).id)
     expect(ev).toMatchObject({ outcome: 'KYC_REQUIRED', requiredLevel: 2, deciding: 'legal' })
     expect(ev.matched.find((m: { key: string }) => m.key === 'soft').waivedBy).toBeTruthy()

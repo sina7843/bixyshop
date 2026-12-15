@@ -3,13 +3,13 @@
 - [x] BIXY-01 (accepted 2026-12-15 on the owner's instruction; see `IMPLEMENTATION_STATUS.md`)
 - [x] BIXY-02 (accepted 2026-12-15 with mocks after the review fixes; merged into `main`; no real supplier/publisher/PSP approval exists; see `IMPLEMENTATION_STATUS.md`)
 - [x] BIXY-03 (accepted 2026-12-15 with mocks after the review fixes; merged into `main`; no live rate feed, no supplier/PSP approval, quotes are not real-money evidence; see `IMPLEMENTATION_STATUS.md`)
-- [ ] BIXY-04 (implemented on `stage/bixy-04` 2026-12-15 with mocks; awaiting review and acceptance; no KYC vendor, legal or retention approval; see `IMPLEMENTATION_STATUS.md`)
+- [x] BIXY-04 (accepted 2026-12-15 with mocks after the review fixes; merged into `main`; no KYC vendor, legal or retention approval, blocked for production identity checks; see `IMPLEMENTATION_STATUS.md`)
 - [ ] BIXY-05 (not started; UI with sample data only)
 - [ ] BIXY-06 (not started; UI with sample data only)
 - [ ] BIXY-07 (not started)
 
 ## Current work
-- Active item: `BIXY-04` (implemented on `stage/bixy-04`, awaiting review and acceptance; BIXY-05 becomes eligible after that).
-- Last completed item: `BIXY-03` (pricing engine, named USD→IRR rate versions with second approval, BULK_COST on actual paid cost, signed quotes; merged 2026-12-15). Before it: `BIXY-02` (catalog, suppliers, compliance gate, inventory, store browsing; merged 2026-12-15) and `BIXY-01` (foundation, customer OTP sign-in with mock SMS, staff RBAC + TOTP MFA, compose stack, E2E smoke; review fixes 2026-11-30 and QA fix pack 2026-12-12 merged into `main` as b78e63a).
+- Active item: `BIXY-05` (eligible, not started; must commit KYC exposures in the order transaction, see `docs/bixy-04-contracts.md` "For BIXY-05").
+- Last completed item: `BIXY-04` (KYC policy engine with versioned AND/OR rules and simulator, checkout gate, mock verification provider with signed callback, reviewer queue and appeal; merged 2026-12-15). Before it: `BIXY-03` (pricing engine, named USD→IRR rate versions with second approval, BULK_COST on actual paid cost, signed quotes; merged 2026-12-15). Before it: `BIXY-02` (catalog, suppliers, compliance gate, inventory, store browsing; merged 2026-12-15) and `BIXY-01` (foundation, customer OTP sign-in with mock SMS, staff RBAC + TOTP MFA, compose stack, E2E smoke; review fixes 2026-11-30 and QA fix pack 2026-12-12 merged into `main` as b78e63a).
 - Side work (owner request, 2026-11-23): design handoff UI layer in `apps/web`, fixture-driven. It completes no BIXY stage; the backend parts the QA fix pack found are written into `docs/stage-notes/BIXY-02.md` … `BIXY-07.md`.
 - Blockers: PRD-01 (the client-voice overrides need a human edit of `Requirements.md` and `IMPLEMENTATION_DECISIONS.md`, table in `docs/stage-notes/README.md`); legal/commercial integration approvals are required before live sales, not before mock development.

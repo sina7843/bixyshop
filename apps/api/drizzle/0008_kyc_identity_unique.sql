@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "kyc_profiles_identity_uq" ON "kyc_profiles" USING btree ("national_code_hash") WHERE "kyc_profiles"."level" >= 2 and "kyc_profiles"."national_code_hash" is not null;
