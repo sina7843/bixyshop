@@ -85,7 +85,7 @@ watchEffect(() => (range.value ??= fx.value?.range))
               <td class="dash-table__items">{{ r.items }}</td>
               <td class="dash-table__total">{{ formatToman(r.total) }}</td>
               <td><PaymentChip :status="r.payment" size="sm" /></td>
-              <td><FulfillmentChip :status="r.ful" size="sm" /></td>
+              <td><FulfillmentChip v-if="r.ful" :status="r.ful" size="sm" /></td>
             </tr>
           </tbody>
         </table>
@@ -101,7 +101,7 @@ watchEffect(() => (range.value ??= fx.value?.range))
           <div class="dash-order__foot">
             <b>{{ formatToman(r.total) }} <span>تومان</span></b>
             <PaymentChip :status="r.payment" size="sm" />
-            <FulfillmentChip :status="r.ful" size="sm" />
+            <FulfillmentChip v-if="r.ful" :status="r.ful" size="sm" />
           </div>
         </RouterLink>
       </template>

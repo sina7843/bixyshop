@@ -119,7 +119,7 @@ function exportFile() {
                 <td class="ord__td"><PaymentChip :status="r.payment" size="sm" /></td>
                 <td class="ord__td">
                   <div class="ord__ful">
-                    <FulfillmentChip :status="r.ful" size="sm" />
+                    <FulfillmentChip v-if="r.ful" :status="r.ful" size="sm" />
                     <span class="ord__sub">{{ r.rows }}</span>
                   </div>
                 </td>
@@ -156,7 +156,7 @@ function exportFile() {
           <span>مسئول: {{ r.owner }}</span>
         </div>
         <div class="ord__row ord__item-foot">
-          <FulfillmentChip :status="r.ful" size="sm" />
+          <FulfillmentChip v-if="r.ful" :status="r.ful" size="sm" />
           <span class="ord__sub ord__grow">{{ r.rows }}</span>
           <b class="ord__item-total">{{ formatToman(r.total) }} <span class="ord__unit">تومان</span></b>
         </div>

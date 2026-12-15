@@ -8,7 +8,7 @@ const tasks = [
 
 const recent = [
   { id: '1046', ago: '۲ دقیقه پیش', phone: '0935 ••• 4410', items: '660 یوسی × ۱ اکانت', total: 984000, payment: 'confirmed', ful: 'queue' },
-  { id: '1045', ago: '۵ دقیقه پیش', phone: '0912 ••• 6789', items: '520 الماس Free Fire', total: 412300, payment: 'pending', ful: 'queue' },
+  { id: '1045', ago: '۵ دقیقه پیش', phone: '0912 ••• 6789', items: '520 الماس Free Fire', total: 412300, payment: 'pending', ful: null },
   { id: '1044', ago: '۸ دقیقه پیش', phone: '0901 ••• 2290', items: '660 یوسی × ۲ اکانت', total: 1968000, payment: 'confirmed', ful: 'partial' },
   { id: '1043', ago: '۹ دقیقه پیش', phone: '0919 ••• 0071', items: '520 الماس Free Fire', total: 412300, payment: 'confirmed', ful: 'progress' },
   { id: '1042', ago: '۱۴ دقیقه پیش', phone: '0912 ••• 6789', items: '325 یوسی × ۲، 520 الماس', total: 1652880, payment: 'confirmed', ful: 'partial' },

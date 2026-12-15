@@ -2,7 +2,7 @@
 // s5-admin-customers (A07): customer list with the open customer's detail (side card on desktop, bottom sheet on mobile).
 import { computed, ref, watch } from 'vue'
 import { STAFF_ROLES, type AdminUsersResponse } from '@bixyshop/shared'
-import { BottomSheet, Button, ConfirmDialog, DataTable, EmptyState, FilterBar, FulfillmentChip, KeyValueList, Notice, Pagination, Skeleton, StatusChip, VerificationChip } from '@/ds'
+import { BottomSheet, Button, ConfirmDialog, DataTable, EmptyState, FilterBar, FulfillmentChip, KeyValueList, Notice, Pagination, PaymentChip, Skeleton, StatusChip, VerificationChip } from '@/ds'
 import type { FilterChip } from '@/ds/FilterBar.vue'
 import PageState from '@/components/PageState.vue'
 import { fixturesOn, useScreen } from '@/fixtures'
@@ -156,7 +156,8 @@ function confirmBlock() {
             <RouterLink v-for="o in fx.selected.orders" :key="o.id" class="cus__order" :to="{ name: 'admin-order', params: { orderId: o.id } }">
               <bdi class="bx-id cus__order-id">#{{ o.id }}</bdi>
               <span class="cus__order-date">{{ o.date }}</span>
-              <FulfillmentChip :status="o.ful" size="sm" />
+              <FulfillmentChip v-if="o.ful" :status="o.ful" size="sm" />
+              <PaymentChip v-else status="pending" size="sm" />
             </RouterLink>
           </div>
           <div class="cus__actions">

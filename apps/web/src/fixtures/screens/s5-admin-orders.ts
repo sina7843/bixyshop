@@ -1,7 +1,7 @@
 // Sample data of pages/source/stage5/OrdersMobile.dc.html and OrdersDesktop.dc.html.
 const rows = [
   { id: '1046', date: '۱۸:۵۸', phone: '0935 ••• 4410', ver: 'none', items: '660 یوسی', total: 984000, payment: 'confirmed', ful: 'queue', rows: '۰ از ۱ انجام شد', owner: 'بدون مسئول', sel: true },
-  { id: '1045', date: '۱۸:۵۵', phone: '0912 ••• 6789', ver: 'l1', items: '520 الماس Free Fire', total: 412300, payment: 'pending', ful: 'queue', rows: 'منتظر پرداخت', owner: '—', sel: false },
+  { id: '1045', date: '۱۸:۵۵', phone: '0912 ••• 6789', ver: 'l1', items: '520 الماس Free Fire', total: 412300, payment: 'pending', ful: null, rows: 'منتظر پرداخت', owner: '—', sel: false },
   { id: '1044', date: '۱۸:۵۲', phone: '0901 ••• 2290', ver: 'l1', items: '660 یوسی × ۲ اکانت', total: 1968000, payment: 'confirmed', ful: 'partial', rows: '۱ از ۲ انجام شد', owner: 'رضا', sel: true },
   { id: '1043', date: '۱۸:۵۱', phone: '0919 ••• 0071', ver: 'none', items: '520 الماس Free Fire', total: 412300, payment: 'confirmed', ful: 'progress', rows: '۰ از ۱ انجام شد', owner: 'سارا', sel: false },
   { id: '1042', date: '۱۸:۴۰', phone: '0912 ••• 6789', ver: 'l1', items: '325 یوسی × ۲ اکانت، 520 الماس', total: 1652880, payment: 'confirmed', ful: 'partial', rows: '۱ از ۳ انجام شد', owner: 'سارا', sel: false },

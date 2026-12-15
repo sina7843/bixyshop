@@ -51,7 +51,8 @@ export default {
       { label: 'سقف یک خرید', value: '۵٬۰۰۰٬۰۰۰ تومان' },
     ],
     orders: [
-      { id: '1045', date: 'امروز ۱۸:۵۵', ful: ful('queue') },
+      // D3: unpaid, so not in the queue: the page shows «در انتظار پرداخت» instead of a fulfillment chip.
+      { id: '1045', date: 'امروز ۱۸:۵۵', ful: null },
       { id: '1042', date: 'امروز ۱۸:۴۰', ful: ful('partial') },
       { id: '1038', date: '۲۵ مهر', ful: ful('done') },
     ],
