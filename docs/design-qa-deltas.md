@@ -36,6 +36,7 @@ variants listed here; any other failure is a regression. The designer re-exports
 | `s5-admin-wallet` desktop ×2 (already over the gate from D7; desktop-light now 5.49 %) | D29 | The desktop transactions table gets the column «وضعیت» with a StatusChip («انجام‌شده» ok / «ناموفق» err / «نامشخص» warn, text + icon); all sample transactions are done. |
 | `s5-admin-customers` (under the gate: mobile-light 0.14 %) | D30 | A near-cap row says so in text: «۸٫۲ از ۱۰ میلیون، نزدیک سقف» (desktop table cell and mobile list meta, `--warn`, bold) next to the warn bar. |
 | `s5-admin-rates` desktop (under the gate) | D31 | The order Select label and the lead sentence say «ترتیب سود و تخفیف» (was «ترتیب سود ترکیبی»), matching its options «اول سود …، بعد تخفیف» / «اول تخفیف، بعد سود …». |
+| `s4-contact` mobile ×2 (over the gate: mobile-light 3.96 %), desktop under the gate | D32 | Subject «پیگیری سفارش» removed from the «موضوع» options; under the field the help line «برای پیگیری سفارش از پشتیبانی حساب کاربری پیام بدهید.» with «پشتیبانی حساب کاربری» linking to `/account/support` (brand-fg, bold); content below moves down one line. |
 
 ## New UI
 

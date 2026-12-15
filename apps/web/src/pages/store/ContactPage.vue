@@ -10,7 +10,8 @@ import { copied, notConnected } from '@/lib/toast'
 // ST-02: the page and its form are static and render without fixtures. Phone, hours and email are admin-panel
 // values (BIXY-02 texts): only the boards' samples exist, so the info list shows with fixtures only.
 const fx = useScreenData<typeof import('@/fixtures/screens/s4-contact').default>('s4-contact')
-const subjects = ['پیگیری سفارش', 'پرداخت و کیف پول', 'احراز هویت', 'همکاری', 'سایر']
+// D32: order follow-up belongs to the panel support (help line under the field), not to this form.
+const subjects = ['پرداخت و کیف پول', 'احراز هویت', 'همکاری', 'سایر']
 
 useShell(() => ({ nav: 'تماس با ما', tab: false, footer: 'both', cartCount: fx.value?.cartCount ?? null }))
 
@@ -69,7 +70,10 @@ function startChat() {
             <TextField v-model:value="name" label="نام" placeholder="نام شما" :input-props="{ name: 'name', autocomplete: 'name' }" />
             <TextField v-model:value="contact" label="موبایل یا ایمیل" placeholder="برای پاسخ" dir="ltr" required :error="err(contact)" :input-props="{ name: 'contact' }" />
           </div>
-          <Select v-model:value="subject" label="موضوع" placeholder="انتخاب کنید" :options="subjects" />
+          <div class="contact__subject">
+            <Select v-model:value="subject" label="موضوع" placeholder="انتخاب کنید" :options="subjects" />
+            <div class="bx-field__help"><span>برای پیگیری سفارش از <RouterLink class="contact__link" to="/account/support">پشتیبانی حساب کاربری</RouterLink> پیام بدهید.</span></div>
+          </div>
           <TextField v-model:value="message" label="پیام" placeholder="پیامتان را بنویسید" multiline :rows="isDesktop ? 5 : 4" required :error="err(message)" :input-props="{ name: 'message' }" />
           <div class="contact__submit">
             <span v-if="isDesktop" class="contact__note">شماره، ساعت پاسخ‌گویی و متن این صفحه از پنل مدیر تنظیم می‌شوند. مقادیر فعلی نمونه‌اند.</span>
@@ -169,6 +173,15 @@ h2 {
   font-size: 18px;
   line-height: 28px;
   font-weight: 800;
+}
+.contact__subject {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.contact__link {
+  color: var(--brand-fg);
+  font-weight: 700;
 }
 .contact__pair {
   display: contents;
