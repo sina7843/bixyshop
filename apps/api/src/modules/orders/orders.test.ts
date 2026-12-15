@@ -13,6 +13,7 @@ import { loginAs, testConfig, testDb } from '../../../test/helpers'
 import { MockPaymentProvider, paymentCallbackSignature } from '../payments/provider'
 import { reconcilePayments } from '../payments/service'
 import { sweepOrders } from './service'
+import { seedMockSale } from '../../cli/seed-mock-sale'
 
 let app: FastifyInstance
 let psp: MockPaymentProvider
@@ -414,5 +415,16 @@ describe('manual fulfilment, failures, disputes and refunds', () => {
     const pay2 = await start(c.headers, o2.id)
     await ok(call('POST', `/api/payments/mock/${authorityOf(pay2.redirectUrl)}/complete`, c.headers, { outcome: 'success' }))
     expect((await call('POST', `/api/admin/orders/${o2.number}/rows/1/refund`, fin.headers, { reason: 'x' })).json().details.reason).toBe('REFUND_NOT_ELIGIBLE')
+  })
+})
+
+describe('mock-sale seed (E2E fixture)', () => {
+  it('stocks a sellable fictional game under a simulated approval, and is refused in production and staging', async () => {
+    expect(await seedMockSale(testDb, testConfig())).toBe(2)
+    expect(await seedMockSale(testDb, testConfig())).toBe(2) // idempotent game, more stock
+    const g = (await ok(call('GET', '/api/games/mock-arcade-test'))).game
+    expect(g.packages.map((p: { purchasable: boolean }) => p.purchasable)).toEqual([true, true])
+    await expect(seedMockSale(testDb, { ...testConfig(), NODE_ENV: 'staging' })).rejects.toThrow(/refused/)
+    await expect(seedMockSale(testDb, { ...testConfig(), NODE_ENV: 'production' })).rejects.toThrow(/refused/)
   })
 })

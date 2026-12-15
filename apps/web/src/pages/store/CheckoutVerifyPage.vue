@@ -1,7 +1,8 @@
 <!-- s3-checkout-verify-cart-cap, s3-checkout-verify-account-cap (C03, P03): verification gate before payment. -->
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import { orderResume, paymentStart } from '@/lib/orders'
 import PageState from '@/components/PageState.vue'
 import { Button, Checkbox, Icon, LevelCard, Notice, OrderSummary, ProgressSteps, StatusChip, TextField } from '@/ds'
 import { useScreen } from '@/fixtures'
@@ -78,6 +79,32 @@ const { data: fx, state: screen, retry } = useScreen<Screen>(
   { load },
 )
 const live = computed(() => fx.value?.live ?? null)
+
+// BIXY-05: the held order (`?order=`) re-runs the gate on the server; only then the gateway opens.
+const router = useRouter()
+const orderId = computed(() => (typeof route.query.order === 'string' ? route.query.order : ''))
+const canPay = computed(() => !!orderId.value && !!live.value?.evaluation.paymentAllowed)
+const paying = ref(false)
+async function payNow() {
+  paying.value = true
+  formError.value = ''
+  try {
+    const { order } = await orderResume(orderId.value)
+    if (order.status === 'QUOTE_EXPIRED') {
+      formError.value = 'مهلت این پیش‌فاکتور تمام شد. از سبد دوباره «ادامه و پرداخت» را بزنید تا قیمت تازه را ببینید.'
+      return
+    }
+    if (order.status !== 'PAYMENT_PENDING' && order.status !== 'PAYMENT_FAILED') {
+      formError.value = 'احراز این خرید هنوز کامل نیست.'
+      return
+    }
+    await router.push((await paymentStart(order.id)).redirectUrl)
+  } catch (e) {
+    formError.value = errorMessage(e)
+  } finally {
+    paying.value = false
+  }
+}
 
 useShell(() => ({ tab: 2, cartCount: fx.value?.cartCount ?? null, user: fx.value?.user ?? null }))
 
@@ -207,6 +234,7 @@ async function submit() {
         <template v-if="!isDesktop">
           <div class="vf__actions">
             <Button v-if="!live || fx.fields.length" variant="primary" size="lg" block icon="shield" :loading="sending" @click="submit">ارسال برای بررسی</Button>
+            <Button v-if="canPay" variant="primary" size="lg" block icon="lock" :loading="paying" @click="payNow">ادامه و پرداخت</Button>
             <Button variant="ghost" block icon="chevron-right" to="/cart">بازگشت به سبد</Button>
           </div>
           <p class="vf__small vf__center">اگر سرویس احراز موقتاً پاسخ ندهد، این به معنی رد هویت شما نیست. {{ fx.fallbackNote }}</p>
@@ -215,7 +243,7 @@ async function submit() {
 
       <aside v-if="isDesktop" class="vf__aside">
         <OrderSummary :lines="fx.summary.lines" :total="fx.summary.total" />
-        <Button variant="secondary" size="lg" block icon="lock" disabled :disabled-reason="live?.evaluation.paymentAllowed ? 'پرداخت هنوز ساخته نشده است (مرحله‌ی بعد)' : 'بعد از تأیید احراز فعال می‌شود'">پرداخت</Button>
+        <Button :variant="canPay ? 'primary' : 'secondary'" size="lg" block icon="lock" :disabled="!canPay" :loading="paying" :disabled-reason="live?.evaluation.paymentAllowed ? 'از سبد خرید پرداخت کنید' : 'بعد از تأیید احراز فعال می‌شود'" @click="payNow">پرداخت</Button>
         <p class="vf__small vf__center">بعد از تأیید، قیمت زنده و نیاز به احراز یک بار دیگر بررسی می‌شود و بعد به پرداخت می‌روید.</p>
       </aside>
     </div>

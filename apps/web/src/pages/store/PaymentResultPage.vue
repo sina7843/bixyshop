@@ -3,8 +3,8 @@
 // D25 / F-UI-10: «در انتظار تأیید» (pending: the bank answered, confirmation is on its way) is not «نامشخص» (unknown:
 // no answer yet); both re-check by themselves.
 // F-UI-09: /account/wallet/result?status=success|failed|pending|unknown is the wallet top-up result on the same template.
-import { computed, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { Button, DeliveryRow, ResultState, Spinner } from '@/ds'
 import type { DeliveryAccountItem, DeliveryFulfillmentStatus, DeliveryPaymentStatus } from '@/ds/DeliveryRow.vue'
 import type { KeyValueItem } from '@/ds/KeyValueList.vue'
@@ -14,7 +14,9 @@ import { asset } from '@/lib/assets'
 import { formatToman } from '@/lib/format'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
-import { notConnected } from '@/lib/toast'
+import { notConnected, toast } from '@/lib/toast'
+import { errorMessage } from '@/lib/api'
+import { paymentRecheck, paymentStart, paymentStatus, type PaymentStatusDto } from '@/lib/orders'
 
 type Status = 'success' | 'failed' | 'pending' | 'unknown' | 'canceled'
 
@@ -42,7 +44,28 @@ interface ResultData {
 const route = useRoute()
 const wallet = computed(() => route.path.startsWith('/account/wallet/'))
 const statuses = computed<Status[]>(() => (wallet.value ? ['success', 'failed', 'pending', 'unknown'] : ['success', 'failed', 'pending', 'unknown', 'canceled']))
-const status = computed<Status>(() => statuses.value.find((s) => s === route.query.status) ?? 'success')
+// BIXY-05: `?payment=<id>` polls the server (never the redirect) and stops on a final state.
+const paymentId = computed(() => (typeof route.query.payment === 'string' ? route.query.payment : ''))
+const live = shallowRef<PaymentStatusDto | null>(null)
+const liveStatus = computed<Status | null>(() => {
+  const s = live.value?.payment.status
+  return !s ? null : s === 'paid' ? 'success' : s === 'failed' || s === 'expired' ? 'failed' : s === 'pending' ? 'pending' : 'unknown'
+})
+let timer: ReturnType<typeof setTimeout> | undefined
+let delay = 2000
+async function poll() {
+  clearTimeout(timer)
+  if (!paymentId.value) return
+  try {
+    live.value = await paymentStatus(paymentId.value)
+  } catch {
+    /* keep the last state; the next poll tries again */
+  }
+  if (liveStatus.value === 'pending' || liveStatus.value === 'unknown' || !live.value) timer = setTimeout(poll, (delay = Math.min(delay * 1.5, 15_000)))
+}
+watch(paymentId, () => ((delay = 2000), void poll()), { immediate: true })
+onBeforeUnmount(() => clearTimeout(timer))
+const status = computed<Status>(() => liveStatus.value ?? statuses.value.find((s) => s === route.query.status) ?? 'success')
 
 // ST-02: the static copy of each status, so the page renders without fixtures (as in production). Order number,
 // amounts and row count come with the payment API (BIXY-05); only the boards' samples (?fixture=design) have them.
@@ -93,6 +116,17 @@ const walletResult: Record<Exclude<Status, 'canceled'>, ResultData> = {
 const walletSample = useScreenData<{ details: Board['details'] }>('s4-wallet-result')
 const sample = useScreenData<ResultData>(() => `s3-payment-result-${status.value}`)
 const fx = computed<ResultData>(() => {
+  if (!wallet.value && live.value) {
+    const base = staticResult[status.value]
+    const p = live.value.payment
+    const details: Board['details'] = [
+      { label: 'شماره سفارش', value: `#${live.value.order.number}`, ltr: true, copy: true },
+      { label: status.value === 'success' ? 'مبلغ پرداخت‌شده' : 'مبلغ', amount: Number(BigInt(p.amountIrr) / 10n) },
+      ...(p.refId ? [{ label: 'کد پیگیری درگاه', value: p.refId, ltr: true, copy: true }] : []),
+    ]
+    const b = (x: Board) => ({ ...x, details })
+    return { ...base, orderId: live.value.order.id, mobile: b(base.mobile), desktop: b(base.desktop), autoCheck: status.value === 'pending' || status.value === 'unknown' ? 'بررسی خودکار تا روشن شدن نتیجه' : undefined }
+  }
   if (!wallet.value) return sample.value ?? staticResult[status.value]
   const base = walletResult[status.value as Exclude<Status, 'canceled'>]
   if (!walletSample.value) return base
@@ -112,13 +146,29 @@ useShell(() => ({
 }))
 
 const busy = ref(false)
-function retryPayment() {
-  // API: POST /checkout/pay (re-checks prices and required verification, then redirects to the gateway)
-  notConnected('PaymentResultPage:retryPayment')
+const router = useRouter()
+async function retryPayment() {
+  if (!live.value) return notConnected('PaymentResultPage:retryPayment')
+  busy.value = true
+  try {
+    // The server re-checks the order deadline and the KYC decision, then opens a new attempt.
+    await router.push((await paymentStart(live.value.order.id)).redirectUrl)
+  } catch (e) {
+    toast(errorMessage(e), 'err')
+  } finally {
+    busy.value = false
+  }
 }
-function recheck() {
-  // API: GET /payments/:id/status (same call the automatic check repeats)
-  notConnected('PaymentResultPage:recheck')
+async function recheck() {
+  if (!paymentId.value || wallet.value) return notConnected('PaymentResultPage:recheck')
+  busy.value = true
+  try {
+    live.value = await paymentRecheck(paymentId.value)
+  } catch (e) {
+    toast(errorMessage(e), 'err')
+  } finally {
+    busy.value = false
+  }
 }
 </script>
 

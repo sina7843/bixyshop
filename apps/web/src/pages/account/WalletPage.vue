@@ -9,8 +9,41 @@ import { formatToman } from '@/lib/format'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
+import { faWhen, toman, walletGet } from '@/lib/orders'
 
-const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s4-account-wallet').default>('s4-account-wallet')
+type Fixture = typeof import('@/fixtures/screens/s4-account-wallet').default
+const AMOUNTS = [
+  { value: '200000', label: '۲۰۰ هزار' },
+  { value: '500000', label: '۵۰۰ هزار' },
+  { value: '1000000', label: '۱ میلیون' },
+  { value: '2000000', label: '۲ میلیون' },
+]
+// BIXY-05 loader: balance and history from the wallet ledger (refunds credit it, DECISIONS item 9). Top-up through
+// the gateway is not built yet (stage notes F-UI-09); its form stays, «شارژ» answers «not connected».
+async function load(): Promise<Fixture> {
+  const w = await walletGet()
+  return {
+    cartCount: 0,
+    user: 'حساب من',
+    balance: toman(w.balanceIrr),
+    topUp: { amount: '500000', min: 50000, help: 'شارژ کیف پول هنوز فعال نیست.' },
+    mobile: { amounts: AMOUNTS.slice(0, 3) },
+    desktop: { amounts: AMOUNTS },
+    kinds: [
+      { value: 'all', label: 'همه' },
+      { value: 'in', label: 'شارژ و برگشت وجه' },
+      { value: 'out', label: 'پرداخت' },
+    ],
+    tx: w.transactions.map((t) => {
+      const a = toman(t.amountIrr)
+      return { kind: a >= 0 ? 'in' : 'out', icon: t.kind === 'refund' ? 'refresh' : a >= 0 ? 'plus' : 'receipt', title: t.kindFa, ref: t.id.slice(0, 8).toUpperCase(), date: faWhen(t.createdAt), amount: a, balance: toman(t.balanceAfterIrr) }
+    }),
+    page: 1,
+    pages: 1,
+  } as unknown as Fixture
+}
+
+const { data: fx, state: screen, retry } = useScreen<Fixture>('s4-account-wallet', { load })
 
 useShell(() => ({ tab: 4, user: fx.value?.user ?? null, cartCount: fx.value?.cartCount ?? null }))
 

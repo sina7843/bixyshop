@@ -178,8 +178,9 @@ const PAGE = 20
 export async function orderRoutes(app: FastifyInstance): Promise<void> {
   const auth = { preHandler: requireAuth }
   const me = (req: FastifyRequest) => req.session!.user.id
+  /** The buyer's own order by id or by its number («1042», as the design links it). */
   const ownOrder = async (db: Db | DbLike, id: string, userId: string) => {
-    const [o] = await db.select().from(orders).where(eq(orders.id, uuidParam(id)))
+    const [o] = await db.select().from(orders).where(/^\d{1,12}$/.test(id) ? eq(orders.number, Number(id)) : eq(orders.id, uuidParam(id)))
     if (!o || o.userId !== userId) throw new AppError('NOT_FOUND')
     return o
   }

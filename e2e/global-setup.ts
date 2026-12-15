@@ -32,6 +32,8 @@ export default async function globalSetup() {
   }).toString()
   // BIXY-02: the fictional, browse-only demo catalog (e2e/catalog.spec.ts).
   execFileSync(process.execPath, ['--import', 'tsx', 'src/cli/seed-demo.ts'], { cwd: apiDir, env: { ...process.env, DATABASE_URL: E2E_ENV.DATABASE_URL } })
+  // BIXY-05: one fictional game sellable under a simulated approval (tests only; refused in production/staging).
+  execFileSync(process.execPath, ['--import', 'tsx', 'src/cli/seed-mock-sale.ts'], { cwd: apiDir, env: { ...process.env, ...E2E_ENV } })
   // The one-time TOTP enrollment code the operator hands over (F-02); workers read it from the environment.
   process.env.E2E_ENROLLMENT_CODE = out.match(/enrollment code \(valid 24 h, single use\): (\S+)/)![1]
 }
