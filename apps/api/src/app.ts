@@ -16,6 +16,7 @@ import { authRoutes } from './modules/auth'
 import { accountRoutes } from './modules/account'
 import { staffRoutes } from './modules/staff'
 import { adminRoutes } from './modules/admin'
+import { catalogRoutes } from './modules/catalog'
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -96,5 +97,6 @@ export async function buildApp(config: Config, opts: BuildAppOptions = {}): Prom
   await app.register(accountRoutes)
   await app.register(staffRoutes)
   await app.register(adminRoutes)
+  await app.register(catalogRoutes)
   return app
 }

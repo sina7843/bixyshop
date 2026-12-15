@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // S-03: games directory. Category tabs come from the catalog; `?category=<slug>` preselects one and the
-// tab keeps the URL linkable. BIXY-02 owns the data (sample catalog until then).
+// tab keeps the URL linkable. Data: the catalog API (BIXY-02), the sample catalog under ?fixture=design.
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import NoResults from '@/components/NoResults.vue'
@@ -12,7 +12,7 @@ import { useShell } from '@/lib/shell'
 
 const route = useRoute()
 const router = useRouter()
-const catalog = useCatalog()
+const { data: catalog, state, retry } = useCatalog()
 
 const categories = computed(() => catalog.value?.categories ?? [])
 const tabIndex = computed({
@@ -39,8 +39,7 @@ useShell(() => ({ nav: route.query.category === 'gift-cards' ? 'گیفت‌کا�
     <NoResults v-else-if="tabIndex" @clear="tabIndex = 0" />
     <EmptyState v-else title="هنوز موردی ثبت نشده" />
   </main>
-  <!-- ST-01: the catalog API comes with BIXY-02 -->
-  <PageState v-else state="unavailable" />
+  <PageState v-else :state="state" :empty="{ title: 'هنوز بازی‌ای منتشر نشده' }" @retry="retry" />
 </template>
 
 <style scoped>

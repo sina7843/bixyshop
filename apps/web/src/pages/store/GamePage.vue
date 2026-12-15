@@ -7,14 +7,82 @@ import LoginFields from '@/components/LoginFields.vue'
 import PageState from '@/components/PageState.vue'
 import { Accordion, Breadcrumb, Button, BuyBar, Notice, PackagePicker, ProgressSteps, RadioGroup, SegmentedControl, StatusChip, Tabs, TextField } from '@/ds'
 import type { Tone } from '@/ds/StatusChip.vue'
+import OrderFields from '@/components/OrderFields.vue'
+import { checkOrderFields, FULFILLMENT_LABELS_FA, PLATFORM_LABELS_FA, REGION_LABELS_FA, type OrderFieldDef, type PublicGameDetail, type PublicPackage } from '@bixyshop/shared'
 import { useScreen } from '@/fixtures'
+import { api, errorMessage } from '@/lib/api'
 import { asset } from '@/lib/assets'
+import { etaFa, irrToToman, unavailableLabel } from '@/lib/catalog'
 import { faDigits } from '@/lib/format'
+import { setPageMeta } from '@/lib/seo'
 import { useShell } from '@/lib/shell'
 import { isDesktop, isTablet } from '@/lib/viewport'
-import { notConnected } from '@/lib/toast'
+import { notConnected, toast } from '@/lib/toast'
 
-const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s2-game').default>('s2-game')
+type Fixture = typeof import('@/fixtures/screens/s2-game').default
+/** BIXY-02: the API game mapped onto the board's shape; `live` carries what the boards have no slot for. */
+type GameScreen = Fixture & { live?: { demo: boolean; packages: Record<string, PublicPackage> } }
+
+const TAG_FA = { none: '', bestseller: 'پرفروش', new: 'جدید' } as const
+/** Delivery, ETA and region facts of one package, shown under the account fields (PRD §3.2 transparency). */
+function factsOf(p: PublicPackage): string {
+  const region = `منطقه: ${REGION_LABELS_FA[p.region]}${p.regionLocked ? '، فقط برای اکانت همین منطقه' : ''}.`
+  const code = p.fulfillmentType === 'code' ? ' کد بعد از پرداخت فقط در حساب شما نمایش داده می‌شود و بعد از استفاده برگشت ندارد.' : ''
+  return `${FULFILLMENT_LABELS_FA[p.fulfillmentType]}، تحویل ${etaFa(p.etaMinutes)}. ${region}${code}${p.restrictions ? ` ${p.restrictions}` : ''}`
+}
+
+async function loadGame(slug: string): Promise<GameScreen> {
+  const { game: g } = await api<{ game: PublicGameDetail }>(`/api/games/${encodeURIComponent(slug)}`)
+  const pkgs = g.packages
+  const notice = 'هر بسته برای یک اکانت است. بیکسی‌شاپ فروشنده‌ی رسمی ناشر بازی نیست.'
+  return {
+    cartCount: null as unknown as number,
+    crumbs: [{ label: 'خانه', to: '/' }, { label: 'بازی‌ها', to: '/games' }, g.nameEn] as unknown as Fixture['crumbs'],
+    game: {
+      name: g.nameEn,
+      cover: g.image ?? '',
+      coverAlt: `تصویر ${g.nameEn}`,
+      tagline: g.nameFa,
+      chips: [
+        ...g.platforms.map((pl) => ({ tone: 'brand', icon: pl === 'mobile' ? 'mobile' : 'computer', label: PLATFORM_LABELS_FA[pl] })),
+        ...(g.isDemo ? [{ tone: 'warn', icon: 'info', label: 'نمونه‌ی نمایشی، قابل خرید نیست' }] : []),
+      ],
+      about: g.about ?? g.deliveryNote ?? '',
+    },
+    seo: [],
+    services: [],
+    service: '',
+    unit: g.unitName,
+    priceNote: 'قیمت به تومان',
+    selected: pkgs.find((p) => p.purchasable)?.id ?? '',
+    packages: pkgs.map((p) => ({
+      id: p.id,
+      amount: p.label,
+      ...(p.unitName !== g.unitName ? { unit: p.unitName } : {}),
+      price: irrToToman(p.priceIrr) ?? 0,
+      ...(TAG_FA[p.tag] || p.note ? { note: TAG_FA[p.tag] || p.note! } : {}),
+      ...(p.purchasable ? {} : { disabled: true, disabledLabel: unavailableLabel(p.reasons) }),
+    })),
+    login: { packages: [], notice: '', types: [], sample: { account: '', password: '', type: '' } },
+    account: { label: 'آی‌دی بازی', value: '', success: '' },
+    infoTabs: ['معرفی'],
+    infoTab: 0,
+    guide: [],
+    mobile: { notice, faq: [] },
+    desktop: { notice, faq: [] },
+    live: { demo: g.isDemo, packages: Object.fromEntries(pkgs.map((p) => [p.id, p])) },
+  } as unknown as GameScreen
+}
+
+const route = useRoute()
+const slug = computed(() => String(route.params.gameSlug ?? ''))
+const { data: fx, state: screen, retry } = useScreen<GameScreen>('s2-game', { load: () => loadGame(slug.value) })
+watch(slug, () => void retry())
+watch(fx, (d) => {
+  if (!d?.live) return
+  const unit = d.unit
+  setPageMeta(`خرید ${unit} ${d.game.name}`, `${d.game.tagline}: بسته‌های ${unit}، قیمت به تومان، زمان تحویل و منطقه‌ی هر بسته.`, `/games/${slug.value}`)
+})
 
 useShell(() => ({ nav: 'بازی‌ها', tab: 1, footer: 'desktop', cartCount: fx.value?.cartCount ?? null }))
 
@@ -22,7 +90,6 @@ useShell(() => ({ nav: 'بازی‌ها', tab: 1, footer: 'desktop', cartCount: 
 const wide = isTablet
 const bp = computed(() => (fx.value ? (isDesktop.value || wide.value ? fx.value.desktop : fx.value.mobile) : null))
 
-const route = useRoute()
 const login = ref({ account: '', password: '', type: '' })
 const service = ref<string>()
 const selected = ref<string>()
@@ -71,10 +138,26 @@ watch(seoBody, async (el) => {
 // ponytail: the field types/validation are still open (awaiting technical confirmation), so only the
 // board's validated sample value shows the success state; real validation comes with the game's field schema.
 // DS-04: the BuyBar says why it is disabled.
+// Live data: the selected package's own fields (shared checkOrderFields, the same rules as the server).
+const livePkg = computed(() => (pkg.value ? fx.value?.live?.packages[pkg.value.id] : undefined))
+const liveFields = computed<OrderFieldDef[]>(() => livePkg.value?.fields ?? [])
+const values = ref<Record<string, string>>({})
+const touched = ref(false)
+watch(selected, () => {
+  values.value = {}
+  touched.value = false
+})
+const liveIssues = computed(() => (livePkg.value ? checkOrderFields(liveFields.value, livePkg.value.id, livePkg.value.fulfillmentType, values.value).issues : []))
+const liveFacts = computed(() => (livePkg.value ? factsOf(livePkg.value) : undefined))
+
 const buyReason = computed(() =>
   !pkg.value
     ? 'اول یک بسته انتخاب کنید.'
-    : loginPkg.value
+    : fx.value?.live
+      ? liveIssues.value.length
+        ? 'اطلاعات اکانت را کامل و درست وارد کنید.'
+        : undefined
+      : loginPkg.value
       ? !login.value.account.trim() || !login.value.password || !login.value.type
         ? 'اطلاعات ورود به اکانت را کامل وارد کنید.'
         : undefined
@@ -84,9 +167,19 @@ const buyReason = computed(() =>
 )
 const idOk = computed(() => !!fx.value && gameId.value === fx.value.account.value)
 
-function addToCart() {
-  // API: POST /cart/rows { packageId, account fields } — one row = one package for one game account.
+async function addToCart() {
+  // API: POST /cart/rows { packageId, account fields } — one row = one package for one game account (BIXY-05).
   // V-04: «رمز» values are not sent until PRD-01 allows them (docs/stage-notes/BIXY-05.md).
+  if (livePkg.value) {
+    touched.value = true
+    try {
+      // The server re-checks the identifiers (BIXY-02); nothing is stored yet.
+      await api(`/api/packages/${livePkg.value.id}/fields/check`, { method: 'POST', body: { values: values.value } })
+    } catch (e) {
+      toast(errorMessage(e), 'err')
+      return
+    }
+  }
   notConnected('GamePage:addToCart')
 }
 </script>
@@ -128,9 +221,10 @@ function addToCart() {
             <h2 class="gp-h2">{{ step(3) }}. اطلاعات اکانت<template v-if="pkg"> برای بسته <bdi class="bx-id">{{ pkg.amount }}</bdi> {{ fx.unit }}</template></h2>
           </div>
           <div class="gp-account__grid">
-            <LoginFields v-if="loginPkg" v-model="login" :notice="fx.login.notice" :types="fx.login.types" />
+            <OrderFields v-if="fx.live" v-model="values" :fields="liveFields" :issues="liveIssues" :touched="touched || Object.keys(values).length > 0" />
+            <LoginFields v-else-if="loginPkg" v-model="login" :notice="fx.login.notice" :types="fx.login.types" />
             <TextField v-else v-model:value="gameId" :label="fx.account.label" dir="ltr" required :success="idOk && fx.account.success" :input-props="{ inputmode: 'numeric', autocomplete: 'off' }" />
-            <Notice tone="info">{{ bp.notice }}</Notice>
+            <Notice tone="info">{{ liveFacts ? `${liveFacts} ${bp.notice}` : bp.notice }}</Notice>
           </div>
         </div>
 
@@ -144,11 +238,11 @@ function addToCart() {
           <h2 class="gp-h2">درباره <span dir="auto">{{ fx.game.name }}</span></h2>
           <p class="gp-about">{{ fx.game.about }}</p>
         </section>
-        <section class="gp-panel">
+        <section v-if="fx.guide.length" class="gp-panel">
           <h2 class="gp-h2">راهنمای ورود اطلاعات</h2>
           <ProgressSteps :steps="fx.guide" />
         </section>
-        <section class="gp-faq">
+        <section v-if="bp.faq.length" class="gp-faq">
           <h2 class="gp-h2">پرسش‌های پرتکرار</h2>
           <Accordion v-model:open="faqOpen" :items="bp.faq" />
         </section>
@@ -187,15 +281,16 @@ function addToCart() {
           <h2 class="gp-h2">{{ step(3) }}. اطلاعات اکانت</h2>
           <span v-if="pkg" class="gp-for">برای بسته <bdi>{{ pkg.amount }}</bdi> {{ fx.unit }}</span>
         </div>
-        <LoginFields v-if="loginPkg" v-model="login" :notice="fx.login.notice" :types="fx.login.types" />
+        <OrderFields v-if="fx.live" v-model="values" :fields="liveFields" :issues="liveIssues" :touched="touched || Object.keys(values).length > 0" />
+            <LoginFields v-else-if="loginPkg" v-model="login" :notice="fx.login.notice" :types="fx.login.types" />
         <TextField v-else v-model:value="gameId" :label="fx.account.label" dir="ltr" required :success="idOk && fx.account.success" :input-props="{ inputmode: 'numeric', autocomplete: 'off' }" />
-        <Notice tone="info">{{ bp.notice }}</Notice>
+        <Notice tone="info">{{ liveFacts ? `${liveFacts} ${bp.notice}` : bp.notice }}</Notice>
       </section>
 
       <section class="gp-info">
         <h2 class="gp-h2">درباره <span dir="auto">{{ fx.game.name }}</span></h2>
         <p class="gp-about">{{ fx.game.about }}</p>
-        <Tabs v-model:active="infoTab" variant="pill" :items="fx.infoTabs" />
+        <Tabs v-if="fx.infoTabs.length > 1" v-model:active="infoTab" variant="pill" :items="fx.infoTabs" />
         <ProgressSteps v-if="infoTab === 1" :steps="fx.guide" />
         <Accordion v-else-if="infoTab === 2" v-model:open="faqOpen" :items="bp.faq" />
       </section>

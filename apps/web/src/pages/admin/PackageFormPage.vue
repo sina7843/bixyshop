@@ -2,28 +2,44 @@
 // F-UI-08 (b): new package of a game, own page (more than 5 fields). Price mode «از دلار» (V-01) or «ثابت».
 // Review: /admin/products/pubg/packages/new?fixture=design (&state=sample fills the 325 یوسی sample).
 import { computed, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
-import { Breadcrumb, Button, Icon, SegmentedControl, Select, Switch, TextField, formatToman } from '@/ds'
+import { useRoute, useRouter } from 'vue-router'
+import { Breadcrumb, Button, Icon, Notice, SegmentedControl, Select, Switch, TextField, formatToman } from '@/ds'
 import PageState from '@/components/PageState.vue'
 import { fixturesOn, useScreen } from '@/fixtures'
-import { toLatinDigits } from '@bixyshop/shared'
+import { FULFILLMENT_LABELS_FA, FULFILLMENT_TYPES, PLATFORMS, PLATFORM_LABELS_FA, REGIONS, REGION_LABELS_FA, parseDecimal, toLatinDigits, type Platform, type Region } from '@bixyshop/shared'
+import { api, errorMessage } from '@/lib/api'
+import { tomanToIrr, type AdminGame, type AdminPackage } from '@/lib/admin-catalog'
 import { isDesktop } from '@/lib/viewport'
-import { notConnected } from '@/lib/toast'
+import { notConnected, toast } from '@/lib/toast'
 
-const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s5-admin-products').default>('s5-admin-products')
+type Fixture = typeof import('@/fixtures/screens/s5-admin-products').default
+type Screen = Fixture & { live?: { game: AdminGame } }
 const route = useRoute()
+const router = useRouter()
+// BIXY-02: the game comes from the API; named dollars (s5-admin-rates) arrive with BIXY-03, so the list is empty.
+async function loadForm(): Promise<Screen> {
+  const { game } = await api<{ game: AdminGame }>(`/api/admin/products/${encodeURIComponent(String(route.params.gameId))}`)
+  return { gameOptions: [{ value: game.id, label: game.nameEn }], game: { name: game.nameEn }, dollars: [], live: { game } } as unknown as Screen
+}
+const { data: fx, state: screen, retry } = useScreen<Screen>('s5-admin-products', { load: loadForm })
+const live = computed(() => fx.value?.live)
+const FULFILLMENT_OPTIONS = FULFILLMENT_TYPES.map((f) => ({ value: f, label: FULFILLMENT_LABELS_FA[f] }))
+const platformOptions = computed(() => (live.value?.game.platforms ?? PLATFORMS).map((p: Platform) => ({ value: p, label: PLATFORM_LABELS_FA[p] })))
+const regionOptions = computed(() => (live.value?.game.regions ?? REGIONS).map((r: Region) => ({ value: r, label: REGION_LABELS_FA[r] })))
 
 const gameName = computed(() => fx.value?.gameOptions.find((g) => g.value === route.params.gameId)?.label ?? fx.value?.game.name ?? '')
 const crumbs = computed(() => [{ label: 'بازی‌ها و بسته‌ها', to: { name: 'admin-products' } }, gameName.value, 'بسته تازه'])
 
 const MODES = ['از دلار', 'ثابت']
 const TAGS = ['بدون برچسب', 'پرفروش', 'جدید']
-const form = ref({ amount: '', mode: 'از دلار', usd: '', dollar: '', percent: '', fixed: '', price: '', tag: 'بدون برچسب', note: '', on: true })
+const form = ref({ amount: '', mode: 'از دلار', usd: '', dollar: '', percent: '', fixed: '', price: '', tag: 'بدون برچسب', note: '', on: true, fulfillment: 'player_topup', platform: '', region: '', eta: '30', restrictions: '' })
 watch(
   fx,
   (d) => {
     if (!d) return
     form.value.dollar ||= d.dollars[1]?.name ?? ''
+    form.value.platform ||= platformOptions.value[0]?.value ?? ''
+    form.value.region ||= regionOptions.value[0]?.value ?? ''
     if (fixturesOn && route.query.state === 'sample') Object.assign(form.value, { amount: '325', usd: '4.99', percent: '10', fixed: '0' })
   },
   { immediate: true },
@@ -50,7 +66,7 @@ const today = computed<bigint | 'fraction' | null>(() => {
 })
 
 const errors = ref<Record<string, string | undefined>>({})
-function save() {
+async function save() {
   const f = form.value
   const fromDollar = f.mode === 'از دلار'
   errors.value = {
@@ -59,11 +75,38 @@ function save() {
     percent: !fromDollar || percentOk.value ? undefined : 'درصد را با عدد بنویسید.',
     fixed: !fromDollar || fixedOk.value ? undefined : 'سود ثابت را به تومان و بدون اعشار بنویسید.',
     price: fromDollar || priceOk.value ? undefined : 'قیمت را به تومان و بدون اعشار بنویسید.',
+    eta: /^\d{1,5}$/.test(latin(f.eta)) ? undefined : 'زمان تحویل را به دقیقه و با عدد بنویسید.',
   }
   if (Object.values(errors.value).some(Boolean)) return
-  // API: POST /admin/products/:gameId/packages (docs/stage-notes/BIXY-02.md, price fields BIXY-03)
-  notConnected('PackageFormPage:ذخیره بسته')
+  if (!live.value) return notConnected('PackageFormPage:ذخیره بسته')
+  // POST /api/admin/products/:gameId/packages; prices travel as IRR (toman × 10). The «از دلار» price is BIXY-03's.
+  const body = {
+    label: latin(f.amount),
+    platform: f.platform,
+    region: f.region,
+    fulfillmentType: f.fulfillment,
+    etaMinutes: Number(latin(f.eta)),
+    restrictions: f.restrictions,
+    priceMode: fromDollar ? 'usd' : 'fixed',
+    ...(fromDollar
+      ? { usdCents: parseDecimal(f.usd, 2)!.toString(), dollarName: f.dollar, profitPercentBp: Number(parseDecimal(f.percent || '0', 2)), profitFixedIrr: tomanToIrr(f.fixed || '0') }
+      : { priceIrr: tomanToIrr(f.price) }),
+    tag: ({ 'پرفروش': 'bestseller', 'جدید': 'new' } as Record<string, string>)[f.tag] ?? 'none',
+    note: f.note,
+    available: f.on,
+  }
+  saving.value = true
+  try {
+    const r = await api<{ package: AdminPackage }>(`/api/admin/products/${live.value.game.id}/packages`, { method: 'POST', body })
+    toast('بسته ذخیره شد. برای فروش، بررسی انطباق و خرید از تأمین‌کننده را ثبت کنید.')
+    void router.push({ name: 'admin-package', params: { packageId: r.package.id } })
+  } catch (e) {
+    toast(errorMessage(e), 'err')
+  } finally {
+    saving.value = false
+  }
 }
+const saving = ref(false)
 </script>
 
 <template>
@@ -76,6 +119,16 @@ function save() {
 
     <section class="pk__card" aria-label="بسته">
       <TextField v-model:value="form.amount" label="مقدار" dir="ltr" required placeholder="325" :error="errors.amount" />
+      <!-- DESIGN REVIEW NEEDED: BIXY-02 delivery, platform, region and ETA fields -->
+      <div class="pk__pair">
+        <Select v-model:value="form.fulfillment" label="روش تحویل" :options="FULFILLMENT_OPTIONS" />
+        <TextField v-model:value="form.eta" label="زمان تقریبی تحویل (دقیقه)" dir="ltr" required :error="errors.eta" :input-props="{ inputmode: 'numeric', autocomplete: 'off' }" />
+      </div>
+      <div class="pk__pair">
+        <Select v-model:value="form.platform" label="پلتفرم" :options="platformOptions" />
+        <Select v-model:value="form.region" label="منطقه" :options="regionOptions" />
+      </div>
+      <TextField v-model:value="form.restrictions" label="محدودیت‌ها و شرایط بازگشت" placeholder="مثلاً: بعد از استفاده‌ی کد برگشت ندارد." help="به مشتری نشان داده می‌شود." />
       <div class="pk__field">
         <span class="pk__label" aria-hidden="true">روش قیمت</span>
         <SegmentedControl v-model:value="form.mode" :options="MODES" label="روش قیمت" />
@@ -96,6 +149,7 @@ function save() {
           <b v-else>قیمت فروش امروز: —</b>
           <span>با تغییر نرخ {{ form.dollar }}، این قیمت هم عوض می‌شود.</span>
         </div>
+        <Notice v-if="live && !fx.dollars.length" tone="info">نرخ دلارها با مرحله‌ی قیمت‌گذاری وصل می‌شود؛ تا آن موقع این بسته قیمت فروش ندارد و فروخته نمی‌شود.</Notice>
       </template>
       <TextField v-else v-model:value="form.price" label="قیمت فروش (تومان)" dir="ltr" required :error="errors.price" :input-props="{ inputmode: 'numeric', autocomplete: 'off' }" />
 
@@ -116,7 +170,7 @@ function save() {
     </section>
 
     <div class="pk__actions">
-      <Button variant="primary" :block="!isDesktop" icon="check" @click="save">ذخیره بسته</Button>
+      <Button variant="primary" :block="!isDesktop" icon="check" :loading="saving" @click="save">ذخیره بسته</Button>
       <Button variant="ghost" :block="!isDesktop" :to="{ name: 'admin-products' }">انصراف</Button>
     </div>
   </main>

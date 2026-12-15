@@ -1,19 +1,42 @@
 <script setup lang="ts">
-// S-02: search field + client-side results over the store catalog (BIXY-02 moves it to the server).
-// Enter opens /search?q=… so the result can be linked.
-import { computed, onMounted, useTemplateRef } from 'vue'
+// S-02: search field + results: server search over the published catalog (BIXY-02), or the sample catalog
+// filtered on the client under ?fixture=design. Enter opens /search?q=… so the result can be linked.
+import { computed, onMounted, onUnmounted, shallowRef, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import EmptyState from '@/ds/EmptyState.vue'
 import GameCard from '@/ds/GameCard.vue'
 import Icon from '@/ds/Icon.vue'
 import TextField from '@/ds/TextField.vue'
-import { matchGames, useCatalog } from '@/lib/catalog'
+import { fixturesOn } from '@/fixtures'
+import { matchGames, searchGames, useCatalog, type CatalogGame } from '@/lib/catalog'
 
 const q = defineModel<string>('q', { default: '' })
 const emit = defineEmits<{ done: [] }>()
 const router = useRouter()
-const catalog = useCatalog()
-const results = computed(() => matchGames(catalog.value?.games ?? [], q.value))
+const sample = fixturesOn ? useCatalog().data : null
+const remote = shallowRef<CatalogGame[]>([])
+const searching = shallowRef(false)
+let timer: ReturnType<typeof setTimeout> | undefined
+watch(
+  q,
+  (v) => {
+    if (sample) return
+    clearTimeout(timer)
+    const term = v.trim()
+    remote.value = []
+    searching.value = !!term
+    if (!term) return
+    timer = setTimeout(async () => {
+      const hits = await searchGames(term).catch(() => [])
+      if (q.value.trim() !== term) return
+      remote.value = hits
+      searching.value = false
+    }, 250)
+  },
+  { immediate: true },
+)
+onUnmounted(() => clearTimeout(timer))
+const results = computed(() => (sample ? matchGames(sample.value?.games ?? [], q.value) : remote.value))
 
 const root = useTemplateRef<HTMLElement>('root')
 // After the surrounding Modal / BottomSheet took the initial focus.
@@ -43,7 +66,7 @@ function submit() {
         <GameCard layout="row" :name="g.name" :meta="`${g.faName}، ${g.meta}`" :to="{ name: 'game', params: { gameSlug: g.slug } }" />
       </li>
     </ul>
-    <EmptyState v-else-if="q.trim()" size="sm" title="چیزی پیدا نشد" description="نام بازی را کوتاه‌تر یا به انگلیسی بنویسید." />
+    <EmptyState v-else-if="q.trim() && !searching" size="sm" title="چیزی پیدا نشد" description="نام بازی را کوتاه‌تر یا به انگلیسی بنویسید." />
   </div>
 </template>
 

@@ -4,13 +4,46 @@ import BxPicture from '@/ds/_Picture.vue'
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import PageState from '@/components/PageState.vue'
 import { ArticleCard, Button, CategoryTile, GameCard, HeroBanner, IconButton } from '@/ds'
+import type { GamesPage } from '@bixyshop/shared'
 import { useScreen } from '@/fixtures'
+import { api } from '@/lib/api'
 import { asset } from '@/lib/assets'
+import { loadCategories } from '@/lib/catalog'
 import { faDigits } from '@/lib/format'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
 
-const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s4-home').default>('s4-home')
+type Home = typeof import('@/fixtures/screens/s4-home').default & { gamesTitle?: string }
+
+// BIXY-02: categories and games come from the catalog API. Banners, offers and articles are content screens of a
+// later step (DECISIONS item 4, not approved yet), so those sections stay empty and hidden (C3) without fixtures.
+const CATEGORY_ICON: Record<string, string> = {
+  'mobile-games': 'Icons/icon-mobile-games.png',
+  'pc-games': 'Icons/icon-pc-games.png',
+  'gift-cards': 'Icons/icon-gift-card.png',
+  'game-currency': 'Icons/icon-coins.png',
+}
+const FEATURES = [
+  { image: 'Icons/icon-support.png', title: 'پشتیبانی واقعی', mobile: '', desktop: 'چت آنلاین و تیکت، همراه شماره سفارش' },
+  { image: 'Icons/icon-wallet.png', title: 'کیف پول و درگاه', mobile: '', desktop: 'پرداخت از کیف پول، درگاه یا هر دو' },
+  { image: 'Icons/icon-verification.png', title: 'پیگیری هر ردیف', mobile: '', desktop: 'وضعیت هر بسته و اکانت جدا' },
+]
+async function loadHome(): Promise<Home> {
+  const [cats, page] = await Promise.all([loadCategories(), api<GamesPage>('/api/games?pageSize=8')])
+  const view = (k: 'mobile' | 'desktop', allGames: string) => ({ allGames, offers: [], articles: [], features: FEATURES.map((f) => ({ image: f.image, title: f.title, text: f[k] })) })
+  return {
+    heading: 'بیکسی‌شاپ، خرید ارز و گیفت‌کارت بازی',
+    cartCount: null as unknown as number,
+    hero: { active: 0, slides: [] },
+    categories: cats.map((c) => ({ slug: c.slug, image: CATEGORY_ICON[c.slug] ?? 'Icons/icon-coins.png', title: c.titleFa, meta: `${faDigits(c.gameCount)} بازی` })),
+    games: page.games.map((g) => ({ slug: g.slug, name: g.nameEn, meta: g.unitName, cover: g.image ?? '' })),
+    gamesTitle: 'بازی‌ها',
+    mobile: view('mobile', 'همه'),
+    desktop: view('desktop', 'همه بازی‌ها'),
+  } as Home
+}
+
+const { data: fx, state: screen, retry } = useScreen<Home>('s4-home', { load: loadHome })
 
 useShell(() => ({ nav: 'خانه', tab: 0, footer: 'both', cartCount: fx.value?.cartCount ?? null }))
 
@@ -119,7 +152,7 @@ const article = (articleSlug: string) => ({ name: 'article', params: { articleSl
 
     <section v-if="fx.games.length" class="sec">
       <div class="sec__head">
-        <h2 class="sec__title">پرفروش‌ها</h2>
+        <h2 class="sec__title">{{ fx.gamesTitle ?? 'پرفروش‌ها' }}</h2>
         <RouterLink :to="{ name: 'games' }" class="sec__more">{{ view.allGames }}</RouterLink>
       </div>
       <div class="games">

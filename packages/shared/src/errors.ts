@@ -17,6 +17,12 @@ export const ERROR_CODES = [
   'MFA_ENROLL_CODE_INVALID',
   'USER_BLOCKED',
   'NOT_FOUND',
+  'CONFLICT',
+  'APPROVAL_REQUIRED',
+  'SEPARATION_OF_DUTIES',
+  'FIELD_TYPE_BLOCKED',
+  'FIELDS_INVALID',
+  'OUT_OF_STOCK',
   'INTERNAL_ERROR',
 ] as const
 export type ErrorCode = (typeof ERROR_CODES)[number]
@@ -42,6 +48,12 @@ export const ERROR_MESSAGES_FA: Record<ErrorCode, string> = {
   MFA_ENROLL_CODE_INVALID: 'کد فعال‌سازی درست نیست یا منقضی شده است. از مدیر کد تازه بگیرید.',
   USER_BLOCKED: 'حساب شما مسدود است. با پشتیبانی تماس بگیرید.',
   NOT_FOUND: 'موردی پیدا نشد.',
+  CONFLICT: 'این مورد با اطلاعات فعلی جور نیست. صفحه را تازه کنید و دوباره بررسی کنید.',
+  APPROVAL_REQUIRED: 'این بسته تا تأیید کامل تأمین‌کننده، ناشر و درگاه پرداخت قابل فروش نیست.',
+  SEPARATION_OF_DUTIES: 'کسی که بررسی را ثبت کرده نمی‌تواند خودش آن را تأیید کند.',
+  FIELD_TYPE_BLOCKED: 'فیلد «رمز» فعلاً پذیرفته نمی‌شود؛ رمز اکانت بازی جمع‌آوری یا ذخیره نمی‌شود.',
+  FIELDS_INVALID: 'اطلاعات اکانت را بررسی کنید.',
+  OUT_OF_STOCK: 'موجودی کافی نیست.',
   INTERNAL_ERROR: 'خطایی رخ داد. کمی بعد دوباره امتحان کنید.',
 }
 
