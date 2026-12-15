@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { Button, BuyBar, CartRow, CouponField, Icon, Notice, OrderSummary, PaymentMethod, VerificationChip } from '@/ds'
 import type { PaymentMethodValue } from '@/ds/PaymentMethod.vue'
 import PageState from '@/components/PageState.vue'
@@ -29,6 +29,11 @@ watch(
 )
 
 const cover = (path: string) => (theme.value === 'dark' && asset(path.replace('.png', '-dark.png'))) || asset(path)
+
+// V-04: `?state=login` adds a login-delivery row (staging review state); the server sends «رمز» masked.
+const route = useRoute()
+type Row = NonNullable<typeof fx.value>['rows'][number]
+const rows = computed<Row[]>(() => (!fx.value ? [] : route.query.state === 'login' ? [...fx.value.rows, fx.value.loginRow] : fx.value.rows))
 
 // C13: «افزودن بسته برای اکانت دیگر» opens the package step of the cart's latest game.
 const addMoreTo = computed(() => {
@@ -72,7 +77,7 @@ function pay() {
     <div class="cart-cols">
       <section class="cart-rows" aria-label="ردیف‌های سبد">
         <CartRow
-          v-for="r in fx.rows"
+          v-for="r in rows"
           :key="r.id"
           :game="r.game"
           :pkg="r.pkg"

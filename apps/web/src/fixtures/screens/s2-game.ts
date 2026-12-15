@@ -27,6 +27,14 @@ export default {
     { id: 'e', amount: '3850', price: 6984200, note: 'ورود به اکانت' },
     { id: 'f', amount: '8100', price: 14127900, disabled: true, disabledLabel: 'ناموجود' },
   ],
+  // V-04 (client voice): packages with the note «ورود به اکانت» ask for login fields instead of the game ID.
+  // Staging review state `?state=login` selects 1800 یوسی with sample values (nothing is sent or stored).
+  login: {
+    packages: ['d', 'e'],
+    notice: 'رمز فقط برای انجام همین سفارش استفاده می‌شود و بعد از انجام، از سیستم پاک می‌شود. بعد از واریز، رمز اکانت را عوض کنید.',
+    types: ['گوگل', 'فیسبوک', 'توییتر', 'اپل'],
+    sample: { account: 'player@example.com', password: 'sample-only-1234', type: 'گوگل' },
+  },
   account: {
     label: 'آی‌دی بازی',
     value: '5123456789',
@@ -40,7 +48,6 @@ export default {
     { title: 'در فرم «آی‌دی بازی» بچسبانید', state: 'current' as const },
   ],
   mobile: {
-    fieldsChip: 'نوع فیلدهای فرم: منتظر تأیید فنی',
     notice: 'هر بسته برای یک اکانت است. برای اکانت دیگر، همین بسته را با آی‌دی همان اکانت دوباره به سبد اضافه کنید.',
     faq: [
       { q: 'آی‌دی بازی را از کجا پیدا کنم؟', a: 'در بازی به پروفایل بروید و عدد زیر نام را کپی کنید. فقط ارقام را وارد کنید.' },
@@ -50,7 +57,6 @@ export default {
     ],
   },
   desktop: {
-    fieldsChip: 'نوع فیلدها: منتظر تأیید فنی',
     notice: 'هر بسته برای یک اکانت است. برای اکانت دیگر، همین بسته را با آی‌دی همان اکانت دوباره اضافه کنید.',
     faq: [
       { q: 'بسته کی به اکانت می‌رسد؟', a: 'همکاران سفارش‌ها را به ترتیب صف انجام می‌دهند. وضعیت هر ردیف را در «سفارش‌ها» می‌بینید.' },

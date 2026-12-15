@@ -33,6 +33,10 @@ const pay = computed(() => {
   ]
 })
 
+// V-04: `?state=login` adds a login-delivery row (staging review state); the server sends «رمز» masked.
+type Row = NonNullable<typeof fx.value>['rows'][number]
+const rows = computed<Row[]>(() => (!fx.value ? [] : route.query.state === 'login' ? [...fx.value.rows, fx.value.loginRow] : fx.value.rows))
+
 // Customers cannot edit or cancel a placed order: the only action is a support request, which carries the order (C2).
 const route = useRoute()
 const support = computed(() => ({ name: 'account-support-new', query: { order: String(route.params.orderId ?? '') } }))
@@ -53,7 +57,7 @@ const support = computed(() => ({ name: 'account-support-new', query: { order: S
     <div class="od__cols">
       <section class="od__rows">
         <h2>ردیف‌ها</h2>
-        <DeliveryRow v-for="r in fx.rows" :key="r.index" v-bind="r" />
+        <DeliveryRow v-for="r in rows" :key="r.index" v-bind="r" />
       </section>
 
       <aside class="od__side">

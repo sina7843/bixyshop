@@ -34,3 +34,19 @@ until this stage wires their API (or phase F of the fix pack opens a form for th
 - D8: manual wallet increase/decrease stays, only for staff with «مالی» (`finance`). The server rejects an adjustment without `finance`, without a reason, with a non-integer or zero amount, or a «کاهش» above the balance («موجودی کیف پول کمتر از این مبلغ است.»). Each adjustment is a wallet transaction of type «اصلاح دستی» with staff name, time, reason, amount and the balance after it (append-only, audited). The customer's own history shows «اصلاح کیف پول» and the amount, never the internal reason. The form fills the customer line and balance from `GET /admin/customers?phone=`.
 - D14: a taken row has «تغییر مسئول» (`POST /admin/orders/:orderId/rows/:row/assign { staff }`, only staff with «انجام سفارش» can be chosen) and «برگشت به صف» (`…/unassign { reason }`, reason required; the row becomes unassigned and free in the queue). Both need the `assign` permission, are audited with the staff name and reason, and run after ConfirmDialog. The mobile «⋮» menu gets the same actions (F-UI-07).
 - D29: every wallet transaction has a status (`done` «انجام‌شده», `failed` «ناموفق», `unknown` «نامشخص», e.g. a gateway charge whose result is not yet known); the admin transactions API returns it and only `done` transactions change the balance.
+
+## Client voice V-04: sensitive order fields («رمز») (2026-10-17 brief)
+
+Security gate: `IMPLEMENTATION_DECISIONS.md` line 22 ("do not … store game passwords") and `Requirements.md` §1.2 still
+forbid this. BIXY-02 and BIXY-05 must not collect or store real passwords until the tech lead has changed line 22
+(PRD-01). Even after PRD-01, email OTPs and recovery codes are never stored.
+
+When PRD-01 allows it:
+- Sensitive values are encrypted at rest with their own key.
+- The API sends them masked: cart, customer order detail and admin order detail show «رمز: ••••••», never the value
+  (staging review state `?state=login` on `/cart`, `/account/orders/:id`, `/admin/orders/:id`, `/admin/queue`).
+- Only the row's assignee can reveal them, and only while the row is «در حال انجام» (ghost Button «نمایش رمز» on the
+  colleague queue and admin order detail: `QueuePage:نمایش رمز`, `OrderDetailPage:نمایش رمز`,
+  `POST /admin/orders/:orderId/rows/:row/secret`). Every reveal is audited: who, when and which row.
+- Values are purged when the row becomes «واریز شد», is refunded or is canceled.
+- Values never appear in logs, SMS, chat, exports, analytics or error reports.

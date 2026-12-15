@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // s2-colleague-queue (A01): shared colleague queue. Mobile = QueueCard list, desktop = stats + table.
 import { computed, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import PageState from '@/components/PageState.vue'
 import NoResults from '@/components/NoResults.vue'
 import { Button, FilterBar, FulfillmentChip, IconButton, Notice, Pagination, PaymentChip, QueueCard, StatCard, Tabs, VerificationChip } from '@/ds'
@@ -14,6 +14,13 @@ import { copied, notConnected } from '@/lib/toast'
 
 const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s2-colleague-queue').default>('s2-colleague-queue')
 const router = useRouter()
+// V-04: `?state=login` adds a login-delivery row (staging review state).
+const route = useRoute()
+const loginState = computed(() => route.query.state === 'login')
+function revealSecret(id: string) {
+  // API: POST /admin/orders/:orderId/rows/:row/secret (assignee only, row «در حال انجام»; audited: who, when, which row).
+  notConnected('QueuePage:نمایش رمز')
+}
 const symbol = asset('Logos/bixy-symbol-orange.svg')
 
 // The colleague board has its own mobile top bar (no search) and its own TabBar.
@@ -59,8 +66,10 @@ function visible<T extends { state: string; fulfillment: string; game: string; a
     return !q || idOf(r).includes(q) || r.account.includes(q) || r.game.toLowerCase().includes(q)
   })
 }
-const cards = computed(() => (fx.value ? visible(fx.value.mobile.cards, (c) => `${c.orderId}-${c.row}`) : []))
-const rows = computed(() => (fx.value ? visible(fx.value.desktop.rows, (r) => r.id) : []))
+const cards = computed(() => (fx.value ? visible(loginState.value ? [...fx.value.mobile.cards, fx.value.mobile.loginCard] : fx.value.mobile.cards, (c) => `${c.orderId}-${c.row}`) : []))
+const rows = computed(() => (fx.value ? visible(loginState.value ? [...fx.value.desktop.rows, fx.value.desktop.loginRow] : fx.value.desktop.rows, (r) => r.id) : []))
+// Only the assignee of a row in progress may reveal its «رمز» field.
+const canReveal = (r: { state: string; fulfillment: string }) => 'secret' in r && r.state === 'mine' && r.fulfillment === 'progress'
 </script>
 
 <template>
@@ -130,6 +139,7 @@ const rows = computed(() => (fx.value ? visible(fx.value.desktop.rows, (r) => r.
                 <td>
                   <Button v-if="r.state === 'free'" variant="primary" size="sm" icon="hand" :loading="claiming.has(r.id)" @click="claim(r.id)">برداشتن</Button>
                   <Button v-else-if="r.state === 'mine'" variant="ghost" size="sm" icon-end="chevron-left" :to="orderTo(r.orderId)">جزئیات و ثبت</Button>
+                  <Button v-if="canReveal(r)" variant="ghost" size="sm" icon="eye" @click="revealSecret(r.id)">نمایش رمز</Button>
                   <span v-else class="q-taken">برداشته شده</span>
                 </td>
               </tr>
@@ -149,26 +159,27 @@ const rows = computed(() => (fx.value ? visible(fx.value.desktop.rows, (r) => r.
       <FilterBar v-model:chips="chipList" v-model:query="query" />
       <Notice tone="warn" :title="fx.mobile.notice.title">{{ fx.mobile.notice.text }}</Notice>
       <div class="q-cards">
-        <QueueCard
-          @copy="copied"
-          v-for="c in cards"
-          :key="`${c.orderId}-${c.row}`"
-          :order-id="c.orderId"
-          :row="c.row"
-          :of="c.of"
-          :game="c.game"
-          :service="c.service || undefined"
-          :pkg="c.pkg"
-          :account="c.account"
-          :payment="c.payment"
-          :verification="c.verification"
-          :fulfillment="c.fulfillment"
-          :owner="c.owner || undefined"
-          :ago="c.ago"
-          :state="claiming.has(`${c.orderId}-${c.row}`) ? 'claiming' : c.state"
-          @claim="claim(`${c.orderId}-${c.row}`)"
-          @deposit="router.push(orderTo(c.orderId))"
-        />
+        <template v-for="c in cards" :key="`${c.orderId}-${c.row}`">
+          <QueueCard
+            @copy="copied"
+            :order-id="c.orderId"
+            :row="c.row"
+            :of="c.of"
+            :game="c.game"
+            :service="c.service || undefined"
+            :pkg="c.pkg"
+            :account="c.account"
+            :payment="c.payment"
+            :verification="c.verification"
+            :fulfillment="c.fulfillment"
+            :owner="c.owner || undefined"
+            :ago="c.ago"
+            :state="claiming.has(`${c.orderId}-${c.row}`) ? 'claiming' : c.state"
+            @claim="claim(`${c.orderId}-${c.row}`)"
+            @deposit="router.push(orderTo(c.orderId))"
+          />
+          <Button v-if="canReveal(c)" variant="ghost" icon="eye" @click="revealSecret(`${c.orderId}-${c.row}`)">نمایش رمز</Button>
+        </template>
       </div>
       <NoResults v-if="!cards.length" @clear="clearFilters" />
     </template>

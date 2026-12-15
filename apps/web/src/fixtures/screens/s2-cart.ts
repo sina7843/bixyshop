@@ -19,6 +19,8 @@ export default {
     },
     { id: 3, slug: 'free-fire', game: 'Free Fire', pkg: '520 الماس', cover, fields: [{ label: 'آی‌دی بازی', value: '884120931', ltr: true }], price: 412300 },
   ],
+  // V-04 staging state `?state=login`: a login-delivery row; the server sends «رمز» masked, never the value.
+  loginRow: { id: 4, slug: 'pubg-mobile', game: 'PUBG Mobile', pkg: '1800 یوسی', cover, fields: [{ label: 'ایمیل یا شماره‌ی اکانت', value: 'player@example.com', ltr: true }, { label: 'رمز', value: '••••••', ltr: false }, { label: 'نوع ورود', value: 'گوگل', ltr: false }], price: 3381500 },
   coupon: { value: 'BIXY50', state: 'applied' as const, message: '۵۰٬۰۰۰ تومان از جمع سبد کم شد (نمونه).' },
   verification: { status: 'l2' as const, text: 'لازم: سطح ۲ (نمونه)، سطح شما کافی است' },
   payment: { value: 'mixed' as const, wallet: 500000 },

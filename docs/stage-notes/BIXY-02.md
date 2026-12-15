@@ -53,3 +53,17 @@ until this stage wires their API (or phase F of the fix pack opens a form for th
 The package record carries the V-01 pricing fields (`pricing_mode`, `usd_price`, `dollar_id`, `profit_percent`,
 `profit_fixed_toman`, `fixed_price_toman`); BIXY-03 owns the formula and re-pricing (see `BIXY-03.md`). The admin
 Products table shows «قیمت‌گذاری», «قیمت دلاری», «دلار», «سود» and «قیمت فروش (تومان)»; «ثابت» rows show «—».
+
+## Client voice V-04: order-form field schema (2026-10-17 brief)
+
+UI with fixtures only (`/admin/products` sample field «رمز اکانت»; game page `?state=login`). Nothing is collected or
+stored until PRD-01 changes `IMPLEMENTATION_DECISIONS.md` line 22 and `Requirements.md` §1.2.
+
+- A field schema per game, or per service when the game has services: type (`text | number | password | select`, shown
+  as «متن», «عدد», «رمز», «انتخابی»), label, required («اجباری»), help, options (for «انتخابی»), package scope
+  («برای بسته‌های»: «همه» or chosen packages), validation, and `sensitive: true` for «رمز».
+- The game page renders the fields of the selected package: «رمز» as a password field (LTR, `autocomplete="off"`, reveal
+  toggle «نمایش رمز» / «پنهان کردن رمز») under the notice «رمز فقط برای انجام همین سفارش استفاده می‌شود و بعد از انجام،
+  از سیستم پاک می‌شود. بعد از واریز، رمز اکانت را عوض کنید.»; «انتخابی» as a Select (sample «نوع ورود به اکانت»:
+  «گوگل» / «فیسبوک» / «توییتر» / «اپل»).
+- The admin form is F-UI-08 (c).

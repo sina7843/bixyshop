@@ -27,6 +27,8 @@ export default {
       { orderId: '1042', row: 1, of: 3, game: 'PUBG Mobile', service: 'یوسی', pkg: '325 یوسی', account: '5123456789', payment: 'confirmed', verification: 'l1', fulfillment: 'progress', owner: 'شما', ago: '۱۲ دقیقه پیش', state: 'mine' },
       { orderId: '1040', row: 1, of: 1, game: 'Free Fire', service: '', pkg: '520 الماس', account: '772300118', payment: 'confirmed', verification: 'none', fulfillment: 'progress', owner: 'رضا', ago: 'همین الان', state: 'taken' },
     ],
+    // V-04 staging state `?state=login`: a login-delivery row in progress for you (it has a «رمز» field).
+    loginCard: { orderId: '1047', row: 1, of: 1, game: 'PUBG Mobile', service: 'یوسی', pkg: '1800 یوسی', account: 'player@example.com', payment: 'confirmed', verification: 'l1', fulfillment: 'progress', owner: 'شما', ago: 'همین الان', state: 'mine', secret: true },
     tabBar: [
       { icon: 'layers', label: 'صف', badge: 9, to: '/admin/queue' },
       { icon: 'receipt', label: 'سفارش‌ها', to: '/admin/orders' },
@@ -67,6 +69,8 @@ export default {
       { id: '1039-1', orderId: '1039', rowFa: '۱ از ۳', ago: '۳۴ دقیقه پیش', pkg: '880 سی‌پی', game: 'Call of Duty Mobile', account: '6620001934', payment: 'confirmed', verification: 'l2', fulfillment: 'followup', owner: 'شما', state: 'mine' },
       { id: '1040-1', orderId: '1040', rowFa: '۱ از ۱', ago: 'همین الان', pkg: '520 الماس', game: 'Free Fire', account: '772300118', payment: 'confirmed', verification: 'none', fulfillment: 'progress', owner: 'رضا', state: 'taken' },
     ],
+    // V-04 staging state `?state=login` (see mobile.loginCard).
+    loginRow: { id: '1047-1', orderId: '1047', rowFa: '۱ از ۱', ago: 'همین الان', pkg: '1800 یوسی', game: 'PUBG Mobile', account: 'player@example.com', payment: 'confirmed', verification: 'l1', fulfillment: 'progress', owner: 'شما', state: 'mine', secret: true },
     page: 1,
     pages: 2,
   },

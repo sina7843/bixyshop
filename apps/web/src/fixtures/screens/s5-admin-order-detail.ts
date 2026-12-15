@@ -20,6 +20,8 @@ export default {
     { index: 2, pkg: '325 یوسی', game: 'PUBG Mobile', price: 620290, account: [{ label: 'آی‌دی بازی', value: '5198700112', ltr: true }], payment: 'confirmed', fulfillment: 'progress', updated: 'برداشته شد، ۴ دقیقه پیش، سارا' },
     { index: 3, pkg: '520 الماس', game: 'Free Fire', price: 412300, account: [{ label: 'آی‌دی بازی', value: '884120931', ltr: true }], payment: 'confirmed', fulfillment: 'queue', updated: 'در صف، بدون مسئول' },
   ] as DeliveryRowItem[],
+  // V-04 staging state `?state=login` (display review only): a login-delivery row taken by the signed-in staff.
+  loginRow: { index: 4, pkg: '1800 یوسی', game: 'PUBG Mobile', price: 3381500, account: [{ label: 'ایمیل یا شماره‌ی اکانت', value: 'player@example.com', ltr: true }, { label: 'رمز', value: '••••••', ltr: false }, { label: 'نوع ورود', value: 'گوگل', ltr: false }], payment: 'confirmed', fulfillment: 'progress', updated: 'برداشته شد، همین الان، شما', mine: true, secret: true } as DeliveryRowItem,
   // D6: the coupon shows like the customer side (s2-cart). 1,290,580 + 412,300 − 50,000 = 1,652,880; the 325 rows'
   // paid prices (620,290 each = 1,290,580 − 50,000) already carry the coupon.
   lines: [

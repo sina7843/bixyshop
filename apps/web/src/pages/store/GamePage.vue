@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // s2-game: game page (P02). Mobile board: stage2/Main.dc.html, desktop board: stage2/GameDesktop.dc.html.
-import { computed, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import LoginFields from '@/components/LoginFields.vue'
 import PageState from '@/components/PageState.vue'
 import { Accordion, Breadcrumb, BuyBar, Notice, PackagePicker, ProgressSteps, SegmentedControl, StatusChip, Tabs, TextField } from '@/ds'
 import type { Tone } from '@/ds/StatusChip.vue'
@@ -19,6 +21,8 @@ useShell(() => ({ nav: 'بازی‌ها', tab: 1, footer: 'desktop', cartCount: 
 const wide = isTablet
 const bp = computed(() => (fx.value ? (isDesktop.value || wide.value ? fx.value.desktop : fx.value.mobile) : null))
 
+const route = useRoute()
+const login = reactive({ account: '', password: '', type: '' })
 const service = ref<string>()
 const selected = ref<string>()
 const gameId = ref<string>()
@@ -29,7 +33,10 @@ watch(
   (d) => {
     if (!d) return
     service.value = d.service
-    selected.value = d.selected
+    // V-04 staging review state: `?state=login` selects 1800 یوسی («ورود به اکانت») with sample login values.
+    const loginState = route.query.state === 'login'
+    selected.value = loginState ? d.login.packages[0] : d.selected
+    Object.assign(login, loginState ? d.login.sample : { account: '', password: '', type: '' })
     gameId.value = d.account.value
     infoTab.value = d.infoTab
   },
@@ -37,17 +44,30 @@ watch(
 )
 
 const pkg = computed(() => fx.value?.packages.find((p) => p.id === selected.value))
+// V-04: a «ورود به اکانت» package asks for login fields (with a «رمز» field) instead of the game ID.
+const loginPkg = computed(() => !!pkg.value && (fx.value?.login.packages as readonly string[] | undefined)?.includes(pkg.value.id) === true)
 // C4: the service choice appears only with 2+ services; the later steps renumber without it.
 const multiService = computed(() => (fx.value?.services.length ?? 0) >= 2)
 const step = (n: number) => faDigits(multiService.value ? n : n - 1)
 // ponytail: the field types/validation are still open (awaiting technical confirmation), so only the
 // board's validated sample value shows the success state; real validation comes with the game's field schema.
 // DS-04: the BuyBar says why it is disabled.
-const buyReason = computed(() => (!pkg.value ? 'اول یک بسته انتخاب کنید.' : !gameId.value?.trim() ? 'آی‌دی بازی را درست وارد کنید.' : undefined))
+const buyReason = computed(() =>
+  !pkg.value
+    ? 'اول یک بسته انتخاب کنید.'
+    : loginPkg.value
+      ? !login.account.trim() || !login.password || !login.type
+        ? 'اطلاعات ورود به اکانت را کامل وارد کنید.'
+        : undefined
+      : !gameId.value?.trim()
+        ? 'آی‌دی بازی را درست وارد کنید.'
+        : undefined,
+)
 const idOk = computed(() => !!fx.value && gameId.value === fx.value.account.value)
 
 function addToCart() {
   // API: POST /cart/rows { packageId, account fields } — one row = one package for one game account.
+  // V-04: «رمز» values are not sent until PRD-01 allows them (docs/stage-notes/BIXY-05.md).
   notConnected('GamePage:addToCart')
 }
 </script>
@@ -86,10 +106,10 @@ function addToCart() {
         <div class="gp-account">
           <div class="gp-step__head gp-step__head--wrap">
             <h2 class="gp-h2">{{ step(3) }}. اطلاعات اکانت<template v-if="pkg"> برای بسته <bdi class="bx-id">{{ pkg.amount }}</bdi> {{ fx.unit }}</template></h2>
-            <StatusChip tone="neutral" icon="clock" size="sm">{{ bp.fieldsChip }}</StatusChip>
           </div>
           <div class="gp-account__grid">
-            <TextField v-model:value="gameId" :label="fx.account.label" dir="ltr" required :success="idOk && fx.account.success" :input-props="{ inputmode: 'numeric', autocomplete: 'off' }" />
+            <LoginFields v-if="loginPkg" v-model="login" :notice="fx.login.notice" :types="fx.login.types" />
+            <TextField v-else v-model:value="gameId" :label="fx.account.label" dir="ltr" required :success="idOk && fx.account.success" :input-props="{ inputmode: 'numeric', autocomplete: 'off' }" />
             <Notice tone="info">{{ bp.notice }}</Notice>
           </div>
         </div>
@@ -146,8 +166,8 @@ function addToCart() {
           <h2 class="gp-h2">{{ step(3) }}. اطلاعات اکانت</h2>
           <span v-if="pkg" class="gp-for">برای بسته <bdi>{{ pkg.amount }}</bdi> {{ fx.unit }}</span>
         </div>
-        <TextField v-model:value="gameId" :label="fx.account.label" dir="ltr" required :success="idOk && fx.account.success" :input-props="{ inputmode: 'numeric', autocomplete: 'off' }" />
-        <StatusChip tone="neutral" icon="clock" size="sm">{{ bp.fieldsChip }}</StatusChip>
+        <LoginFields v-if="loginPkg" v-model="login" :notice="fx.login.notice" :types="fx.login.types" />
+        <TextField v-else v-model:value="gameId" :label="fx.account.label" dir="ltr" required :success="idOk && fx.account.success" :input-props="{ inputmode: 'numeric', autocomplete: 'off' }" />
         <Notice tone="info">{{ bp.notice }}</Notice>
       </section>
 

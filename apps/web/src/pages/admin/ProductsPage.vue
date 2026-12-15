@@ -47,7 +47,7 @@ function addPack() {
   notConnected('ProductsPage:addPack')
 }
 function addField() {
-  // API: POST /admin/products/:gameId/fields (form not drawn; field types are an open item).
+  // F-UI-08 (c) field form (types «متن», «عدد», «رمز», «انتخابی»); API: POST /admin/products/:gameId/fields.
   notConnected('ProductsPage:addField')
 }
 function editField(_index: number) {
@@ -183,7 +183,7 @@ function upload(_kind: 'pack' | 'cover' | 'icon', _index?: number) {
               <span class="prd__field-text"><b>{{ f.label }}</b><small>{{ f.meta }}</small></span>
               <IconButton icon="edit" :label="`ویرایش فیلد ${f.label}`" variant="ghost" :size="isDesktop ? 'sm' : 'md'" @click="editField(i)" />
             </div>
-            <span v-if="isDesktop" class="prd__hint">نوع فیلدها: منتظر تأیید فنی. مشتری این فیلدها را برای هر اکانت جدا پر می‌کند.</span>
+            <span v-if="isDesktop" class="prd__hint">مشتری این فیلدها را برای هر اکانت جدا پر می‌کند.</span>
           </section>
 
           <section class="prd__card prd__images">

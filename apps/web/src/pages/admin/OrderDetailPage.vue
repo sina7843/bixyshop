@@ -11,13 +11,17 @@ export interface DeliveryRowItem {
   payment: DeliveryPaymentStatus
   fulfillment: DeliveryFulfillmentStatus
   updated: string
+  /** V-04: the signed-in staff is the row's assignee (server-computed). */
+  mine?: boolean
+  /** V-04: the row has a «رمز» field; the API sends it masked («••••••»). */
+  secret?: boolean
 }
 </script>
 
 <script setup lang="ts">
 // s5-admin-order-detail (A02, A11): one order with its rows, per-row actions, payment, internal note and history.
 import { computed, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import PageState from '@/components/PageState.vue'
 import { Button, ConfirmDialog, DeliveryRow, FulfillmentChip, Icon, IconButton, KeyValueList, OrderSummary, PaymentChip, ProgressSteps } from '@/ds'
 import { useScreen } from '@/fixtures'
@@ -27,6 +31,14 @@ import { copied, notConnected } from '@/lib/toast'
 import { can } from '@/lib/session'
 
 const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s5-admin-order-detail').default>('s5-admin-order-detail')
+
+// V-04: `?state=login` adds a login-delivery row (staging review state).
+const route = useRoute()
+const rows = computed(() => (!fx.value ? [] : route.query.state === 'login' ? [...fx.value.rows, fx.value.loginRow] : fx.value.rows))
+function revealSecret(row: number) {
+  // API: POST /admin/orders/:orderId/rows/:row/secret — only the assignee, only while «در حال انجام»; audited (who, when, row).
+  notConnected('OrderDetailPage:نمایش رمز')
+}
 
 // Key of the action waiting for the server, e.g. "done-2". Results come from the API, never faked here.
 const busy = ref<string | null>(null)
@@ -87,10 +99,10 @@ function act(action: 'done' | 'followup' | 'refund' | 'assign' | 'reassign' | 'u
 
     <div class="od-grid">
       <div class="od-col od-col--main">
-        <h2 class="od-h2 od-rows-title">ردیف‌ها ({{ faDigits(fx.rows.length) }})</h2>
+        <h2 class="od-h2 od-rows-title">ردیف‌ها ({{ faDigits(rows.length) }})</h2>
 
-        <div v-for="r in fx.rows" :key="r.index" class="od-row" :class="{ 'od-row--current': r.fulfillment === 'progress' }">
-          <DeliveryRow :index="r.index" :of="fx.rows.length" :pkg="r.pkg" :game="r.game" :account="r.account" :payment="r.payment" :fulfillment="r.fulfillment" :updated="r.updated" />
+        <div v-for="r in rows" :key="r.index" class="od-row" :class="{ 'od-row--current': r.fulfillment === 'progress' }">
+          <DeliveryRow :index="r.index" :of="rows.length" :pkg="r.pkg" :game="r.game" :account="r.account" :payment="r.payment" :fulfillment="r.fulfillment" :updated="r.updated" />
           <div v-if="r.fulfillment === 'progress'" class="od-actions">
             <Button class="od-actions__wide" variant="primary" :size="isDesktop ? 'sm' : 'md'" :block="!isDesktop" icon="check" :loading="busy === `done-${r.index}`" @click="act('done', r.index)">ثبت انجام ردیف {{ faDigits(r.index) }}</Button>
             <Button variant="ghost" :size="isDesktop ? 'sm' : 'md'" icon="alert" :loading="busy === `followup-${r.index}`" @click="act('followup', r.index)">نیازمند پیگیری</Button>
@@ -99,6 +111,7 @@ function act(action: 'done' | 'followup' | 'refund' | 'assign' | 'reassign' | 'u
               <Button variant="ghost" :size="isDesktop ? 'sm' : 'md'" icon="user" :loading="busy === `reassign-${r.index}`" @click="moveRow = { kind: 'reassign', row: r }">تغییر مسئول</Button>
               <Button variant="ghost" :size="isDesktop ? 'sm' : 'md'" icon="layers" :loading="busy === `unassign-${r.index}`" @click="moveRow = { kind: 'unassign', row: r }">برگشت به صف</Button>
             </template>
+            <Button v-if="r.secret && r.mine" variant="ghost" :size="isDesktop ? 'sm' : 'md'" icon="eye" @click="revealSecret(r.index)">نمایش رمز</Button>
           </div>
           <div v-else-if="r.fulfillment === 'queue'" class="od-actions">
             <Button variant="secondary" :size="isDesktop ? 'sm' : 'md'" icon="user" :loading="busy === `assign-${r.index}`" @click="act('assign', r.index)">{{ isDesktop ? 'تخصیص به همکار' : 'تخصیص' }}</Button>
