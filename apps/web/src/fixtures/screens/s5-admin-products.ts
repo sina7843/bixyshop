@@ -26,12 +26,12 @@ export default {
   // V-01: sale price = USD price × dollar × (1 + percent/100) + fixed profit, whole toman (دلار پابجی = ۸۱٬۰۰۰).
   // «ثابت» packages have a manual toman price, no dollar and no profit. A package with both profits reads «۸٪ + ۵٬۰۰۰ تومان».
   packs: [
-    { name: '60 یوسی', mode: 'از دلار', usd: '$0.99', dollar: 'دلار پابجی', profit: '۱۰٪', price: '88209', tag: '', on: true },
-    { name: '325 یوسی', mode: 'از دلار', usd: '$4.99', dollar: 'دلار پابجی', profit: '۱۰٪', price: '444609', tag: 'پرفروش', on: true },
-    { name: '660 یوسی', mode: 'از دلار', usd: '$9.99', dollar: 'دلار پابجی', profit: '۱۰٪', price: '890109', tag: '', on: true },
-    { name: '1800 یوسی', mode: 'از دلار', usd: '$24.99', dollar: 'دلار پابجی', profit: '۶۰٬۰۰۰ تومان', price: '2084190', tag: '', on: true },
-    { name: '3850 یوسی', mode: 'ثابت', usd: '', dollar: '', profit: '', price: '4190000', tag: '', on: false },
-    { name: 'Royale Pass', mode: 'ثابت', usd: '', dollar: '', profit: '', price: '498000', tag: 'جدید', on: true },
+    { name: '60 یوسی', mode: 'از دلار', usd: '$0.99', dollar: 'دلار پابجی', profit: '۱۰٪', price: '88209', tag: '', on: true, image: 'Currency/currency-uc-1.png' },
+    { name: '325 یوسی', mode: 'از دلار', usd: '$4.99', dollar: 'دلار پابجی', profit: '۱۰٪', price: '444609', tag: 'پرفروش', on: true, image: 'Currency/currency-uc-2.png' },
+    { name: '660 یوسی', mode: 'از دلار', usd: '$9.99', dollar: 'دلار پابجی', profit: '۱۰٪', price: '890109', tag: '', on: true, image: 'Currency/currency-uc-3.png' },
+    { name: '1800 یوسی', mode: 'از دلار', usd: '$24.99', dollar: 'دلار پابجی', profit: '۶۰٬۰۰۰ تومان', price: '2084190', tag: '', on: true, image: 'Currency/currency-uc-4.png' },
+    { name: '3850 یوسی', mode: 'ثابت', usd: '', dollar: '', profit: '', price: '4190000', tag: '', on: false, image: 'Currency/currency-uc-4.png' },
+    { name: 'Royale Pass', mode: 'ثابت', usd: '', dollar: '', profit: '', price: '498000', tag: 'جدید', on: true, image: 'Currency/pass-premium.png' },
   ],
   // F-UI-08 forms: «دسته» of a new game or service; the named dollars (s5-admin-rates) of the package form.
   categories: ['بازی موبایل', 'بازی کامپیوتر', 'گیفت‌کارت', 'ارز بازی'],

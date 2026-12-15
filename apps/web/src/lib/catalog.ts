@@ -2,7 +2,7 @@
 // replaces matchGames, see docs/stage-notes/BIXY-02.md).
 import { useScreenData } from '@/fixtures'
 
-export interface CatalogGame { slug: string; name: string; faName: string; meta: string; categories: string[] }
+export interface CatalogGame { slug: string; name: string; faName: string; meta: string; categories: string[]; cover?: string }
 export interface Catalog { categories: { slug: string; title: string }[]; games: CatalogGame[] }
 
 export const useCatalog = () => useScreenData<Catalog>('store-catalog')

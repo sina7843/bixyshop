@@ -31,12 +31,13 @@ export default {
     { slug: 'game-currency', image: 'Icons/icon-coins.png', title: 'ارز بازی', meta: '۱۸ بازی' },
   ],
   games: [
-    { slug: 'pubg-mobile', name: 'PUBG Mobile', meta: 'یوسی' },
-    { slug: 'free-fire', name: 'Free Fire', meta: 'الماس' },
-    { slug: 'call-of-duty-mobile', name: 'Call of Duty Mobile', meta: 'سی‌پی' },
-    { slug: 'clash-royale', name: 'Clash Royale', meta: 'جواهر' },
-    { slug: 'brawl-stars', name: 'Brawl Stars', meta: 'جواهر' },
-    { slug: 'steam', name: 'Steam', meta: 'گیفت‌کارت' },
+    // F-IMG-01: sample art only (publisher store icons, dev/staging); real data brings its own image (BIXY-02).
+    { slug: 'pubg-mobile', name: 'PUBG Mobile', meta: 'یوسی', cover: 'Games/pubg-mobile-store-icon.png' },
+    { slug: 'free-fire', name: 'Free Fire', meta: 'الماس', cover: 'Games/free-fire-store-icon.png' },
+    { slug: 'call-of-duty-mobile', name: 'Call of Duty Mobile', meta: 'سی‌پی', cover: 'Games/call-of-duty-mobile-store-icon.png' },
+    { slug: 'clash-royale', name: 'Clash Royale', meta: 'جواهر', cover: 'Games/clash-royale-store-icon.png' },
+    { slug: 'brawl-stars', name: 'Brawl Stars', meta: 'جواهر', cover: 'Games/brawl-stars-store-icon.png' },
+    { slug: 'steam', name: 'Steam', meta: 'گیفت‌کارت', cover: 'Games/steam-store-icon.png' },
   ],
   mobile: {
     allGames: 'همه',
@@ -52,7 +53,7 @@ export default {
     offers: withText(offers, ['تا پایان هفته، فقط برای همین بسته.', 'منطقه کارت را با منطقه اکانت یکی کنید.']),
     features: withText(features, ['چت آنلاین و تیکت، همراه شماره سفارش', 'پرداخت از کیف پول، درگاه یا هر دو', 'وضعیت هر بسته و اکانت جدا']),
     articles: [
-      { slug: 'find-pubg-id', image: 'Articles/article-offer-wide.png', title: 'آی‌دی پابجی را از کجا پیدا کنیم؟', excerpt: 'آی‌دی عددی بازی را از پروفایل داخل بازی کپی کنید؛ نام کاربری کافی نیست.', date: '۲۰ مهر', readTime: '۳ دقیقه' },
+      { slug: 'find-pubg-id', image: 'Articles/article-game-id-wide.png', title: 'آی‌دی پابجی را از کجا پیدا کنیم؟', excerpt: 'آی‌دی عددی بازی را از پروفایل داخل بازی کپی کنید؛ نام کاربری کافی نیست.', date: '۲۰ مهر', readTime: '۳ دقیقه' },
       { slug: 'royal-pass-vs-uc', image: 'Articles/article-topup-wide.png', title: 'فرق رویال پس و یوسی', excerpt: 'کدام برای خرید ماهانه به‌صرفه‌تر است؟', date: '۱۸ مهر', readTime: '۴ دقیقه' },
       { slug: 'gift-card-region', image: 'Articles/article-giftcards-wide.png', title: 'گیفت‌کارت مناسب منطقه اکانت', excerpt: 'منطقه کارت باید با منطقه اکانت یکی باشد.', date: '۱۲ مهر', readTime: '۲ دقیقه' },
     ],

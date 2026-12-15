@@ -30,7 +30,7 @@ export default {
   category: 'راهنمای خرید',
   title: 'آی‌دی پابجی را از کجا پیدا کنیم؟',
   meta: '۲۰ مهر، ۳ دقیقه مطالعه',
-  image: 'Articles/article-offer-wide.png',
+  image: 'Articles/article-game-id-wide.png',
   body,
   inlineImageBody,
   product: {

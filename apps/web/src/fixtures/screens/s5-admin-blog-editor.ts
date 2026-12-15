@@ -9,7 +9,7 @@ const tools = [
 
 export default {
   statusLabel: 'پیش‌نویس',
-  cover: 'Articles/article-topup-wide.png',
+  cover: 'Articles/article-game-id-wide.png',
   title: 'آی‌دی پابجی را از کجا پیدا کنیم؟',
   titleHelp: '۳۳ نویسه',
   status: 'draft',

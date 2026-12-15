@@ -6,6 +6,7 @@ import { useRoute, useRouter } from 'vue-router'
 import NoResults from '@/components/NoResults.vue'
 import PageState from '@/components/PageState.vue'
 import { Breadcrumb, EmptyState, GameCard, Tabs } from '@/ds'
+import { asset } from '@/lib/assets'
 import { useCatalog } from '@/lib/catalog'
 import { useShell } from '@/lib/shell'
 
@@ -33,7 +34,7 @@ useShell(() => ({ nav: route.query.category === 'gift-cards' ? 'گیفت‌کا�
     <h1 class="games-dir__title">همه بازی‌ها</h1>
     <Tabs v-if="categories.length" v-model:active="tabIndex" :items="['همه', ...categories.map((c) => c.title)]" />
     <div v-if="games.length" class="games-dir__grid">
-      <GameCard v-for="g in games" :key="g.slug" :name="g.name" :meta="g.meta" :to="{ name: 'game', params: { gameSlug: g.slug } }" />
+      <GameCard v-for="g in games" :key="g.slug" :name="g.name" :meta="g.meta" :cover="asset(g.cover ?? '')" :to="{ name: 'game', params: { gameSlug: g.slug } }" />
     </div>
     <NoResults v-else-if="tabIndex" @clear="tabIndex = 0" />
     <EmptyState v-else title="هنوز موردی ثبت نشده" />

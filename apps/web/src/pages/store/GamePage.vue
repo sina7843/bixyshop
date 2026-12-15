@@ -98,7 +98,7 @@ function addToCart() {
     <div v-if="wide" class="gp-cols">
       <section class="gp-card">
         <div class="gp-head">
-          <img class="gp-cover" :src="asset(fx.game.cover)" :alt="fx.game.coverAlt" />
+          <img class="gp-cover" :src="asset(fx.game.cover) || asset('Banners/game-placeholder.png')" :alt="fx.game.coverAlt" />
           <div class="gp-head__body">
             <h1 dir="auto" class="gp-title">{{ fx.game.name }}</h1>
             <p class="gp-tagline">{{ fx.game.tagline }}</p>
@@ -157,7 +157,7 @@ function addToCart() {
     <!-- mobile: one column -->
     <template v-else>
       <section class="gp-head gp-head--card">
-        <img class="gp-cover" :src="asset(fx.game.cover)" :alt="fx.game.coverAlt" />
+        <img class="gp-cover" :src="asset(fx.game.cover) || asset('Banners/game-placeholder.png')" :alt="fx.game.coverAlt" />
         <div class="gp-head__body">
           <h1 dir="auto" class="gp-title">{{ fx.game.name }}</h1>
           <p class="gp-tagline">{{ fx.game.tagline }}</p>

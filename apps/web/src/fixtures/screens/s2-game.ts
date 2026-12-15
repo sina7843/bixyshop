@@ -6,7 +6,7 @@ export default {
   crumbs: ['خانه', 'بازی‌های موبایل', 'PUBG Mobile'],
   game: {
     name: 'PUBG Mobile',
-    cover: 'Banners/game-placeholder.png',
+    cover: 'Games/pubg-mobile-store-icon.png',
     coverAlt: 'کاور نمونه PUBG Mobile',
     tagline: 'یوسی و رویال پس، تحویل به آی‌دی بازی شما',
     chips: [

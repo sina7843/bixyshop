@@ -49,7 +49,7 @@ const article = (articleSlug: string) => ({ name: 'article', params: { articleSl
         <RouterLink :to="{ name: 'games' }" class="sec__more">{{ view.allGames }}</RouterLink>
       </div>
       <div class="games">
-        <GameCard v-for="g in fx.games" :key="g.slug" :name="g.name" :meta="g.meta" :to="game(g.slug)" />
+        <GameCard v-for="g in fx.games" :key="g.slug" :name="g.name" :meta="g.meta" :cover="asset(g.cover)" :to="game(g.slug)" />
       </div>
     </section>
 

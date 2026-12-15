@@ -1,26 +1,28 @@
 // Sample data of pages/source/stage2/CartMobile.dc.html and CartDesktop.dc.html.
-const cover = 'Banners/game-placeholder.png'
+// F-IMG-01: each row its game's store icon (sample art, dev/staging only).
+const pubg = 'Games/pubg-mobile-store-icon.png'
+const freeFire = 'Games/free-fire-store-icon.png'
 
 export default {
   cartCount: 3,
   subtitle: '۳ ردیف، یک پرداخت. هر ردیف یک بسته برای یک اکانت است.',
   rows: [
-    { id: 1, slug: 'pubg-mobile', game: 'PUBG Mobile', pkg: '325 یوسی', cover, fields: [{ label: 'آی‌دی بازی', value: '5123456789', ltr: true }], price: 639120 },
+    { id: 1, slug: 'pubg-mobile', game: 'PUBG Mobile', pkg: '325 یوسی', cover: pubg, fields: [{ label: 'آی‌دی بازی', value: '5123456789', ltr: true }], price: 639120 },
     {
       id: 2,
       slug: 'pubg-mobile',
       game: 'PUBG Mobile',
       pkg: '325 یوسی',
-      cover,
+      cover: pubg,
       fields: [{ label: 'آی‌دی بازی', value: '5198700112', ltr: true }],
       price: 651460,
       oldPrice: 639120,
       priceChanged: true,
     },
-    { id: 3, slug: 'free-fire', game: 'Free Fire', pkg: '520 الماس', cover, fields: [{ label: 'آی‌دی بازی', value: '884120931', ltr: true }], price: 412300 },
+    { id: 3, slug: 'free-fire', game: 'Free Fire', pkg: '520 الماس', cover: freeFire, fields: [{ label: 'آی‌دی بازی', value: '884120931', ltr: true }], price: 412300 },
   ],
   // V-04 staging state `?state=login`: a login-delivery row; the server sends «رمز» masked, never the value.
-  loginRow: { id: 4, slug: 'pubg-mobile', game: 'PUBG Mobile', pkg: '1800 یوسی', cover, fields: [{ label: 'ایمیل یا شماره‌ی اکانت', value: 'player@example.com', ltr: true }, { label: 'رمز', value: '••••••', ltr: false }, { label: 'نوع ورود', value: 'گوگل', ltr: false }], price: 3381500 },
+  loginRow: { id: 4, slug: 'pubg-mobile', game: 'PUBG Mobile', pkg: '1800 یوسی', cover: pubg, fields: [{ label: 'ایمیل یا شماره‌ی اکانت', value: 'player@example.com', ltr: true }, { label: 'رمز', value: '••••••', ltr: false }, { label: 'نوع ورود', value: 'گوگل', ltr: false }], price: 3381500 },
   coupon: { value: 'BIXY50', state: 'applied' as const, message: '۵۰٬۰۰۰ تومان از جمع سبد کم شد (نمونه).' },
   verification: { status: 'l2' as const, text: 'لازم: سطح ۲ (نمونه)، سطح شما کافی است' },
   payment: { value: 'mixed' as const, wallet: 500000 },

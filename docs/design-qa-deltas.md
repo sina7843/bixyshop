@@ -49,6 +49,13 @@ variants listed here; any other failure is a regression. The designer re-exports
 | `s2-game` (all 4: mobile-light 3.78 %, desktop-light 1.04 % and 57 px taller) | V-06 | New full-width section «درباره PUBG Mobile» at the end of the page: long SEO text (2 paragraphs, 2 h3 + answers) collapsed to 8 lines with a fade and a ghost «ادامه مطلب» (opens to «بستن»). |
 | `s2-game` (all 4, already over the gate from V-04/V-06: mobile-light 4.73 %, desktop-light 2.63 % and 105 px taller) | V-07 | Packages are a compact list on desktop and mobile (PackagePicker `layout="list"`): one row per package, name with discount/note labels on the start side, price on the end side, selected row lilac with the check; no coin tiles. No other screen shows PackagePicker. |
 | `s5-admin-products` (all 4, already over the gate from V-01/V-04; mobile-light 8.83 %) | F-UI-08 | Each order-field row has four small ghost IconButtons at the end: «بالا بردن فیلد …» (chevron up), «پایین بردن فیلد …», «ویرایش فیلد …», «حذف فیلد …» (desktop lost the drag «dots» icon at the start; mobile edit button is sm). |
+| `s4-home` (all 4: mobile-light 10.58 %, desktop-light 5.05 %) | F-IMG-01 | new art (F-IMG-01): game cards show the publishers' store icons (`Games/<slug>-store-icon.png`, was the initial letter); desktop article «آی‌دی پابجی …» cover `Articles/article-game-id-wide.png`. |
+| `s2-game` (all 4, already over the gate from V-04/V-06/V-07: mobile-light 5.38 %, desktop-light 3.01 %) | F-IMG-01 | new art (F-IMG-01): cover image `Games/pubg-mobile-store-icon.png` (was the 2.5:1 placeholder cropped), placeholder only as fallback. |
+| `s2-cart` mobile ×2 (mobile-light 1.64 %), desktop under the gate | F-IMG-01 | new art (F-IMG-01): row covers are the game store icons (PUBG Mobile rows, Free Fire row). |
+| `s4-blog` (all 4, mobile already over the gate from DS-07: mobile-light 5.70 %, desktop-light 4.53 %) | F-IMG-01 | new art (F-IMG-01): covers by topic, shape kept: «آی‌دی پابجی …» game-id, «چرا برای بعضی خریدها احراز …» verification, «پرداخت ترکیبی …» payment, «خرید برای چند اکانت …» cart. |
+| `s4-article` (all 4: mobile-light 3.35 %, desktop-light 3.70 %) | F-IMG-01 | new art (F-IMG-01): article cover `Articles/article-game-id-wide.png` (was offer-wide). |
+| `s5-admin-blog-editor` (all 4: mobile-light 2.59 %, desktop-light 2.97 %) | F-IMG-01 | new art (F-IMG-01): editor cover `Articles/article-game-id-wide.png` (was topup-wide). |
+| `s5-admin-products` (all 4, already over the gate from V-01/V-04/F-UI-08: mobile-light 9.16 %, desktop-light 1.69 %) | F-IMG-01 | new art (F-IMG-01): package image buttons show the package image (`Currency/currency-uc-1..4.png`, `pass-premium.png`, object-fit contain, label «تغییر تصویر بسته …»). |
 
 ## New UI
 
@@ -88,6 +95,7 @@ variants listed here; any other failure is a regression. The designer re-exports
 | Game page content `/admin/content/games/:gameSlug` (Breadcrumb, game Select, «معرفی», «راهنمای خرید» steps, «پرسش‌های رایج» accordion editor with reorder/delete, «سئو»: نشانی صفحه LTR, عنوان صفحه در گوگل «n از ۶۰», توضیح متا «n از ۱۶۰», Google preview, «متن سئو» with the blog tools (no «جدول») and the image block form) | F-UI-12 (b), D16, V-06 | `/admin/content/games/pubg-mobile?fixture=design` |
 | Texts tabs «پرسش‌های رایج» (site FAQ list, «پرسش تازه» / edit form, delete ConfirmDialog) and «متن صفحه‌ها» (links to home picks and game content, fixed page texts with an edit form) | F-UI-12 (c), D16 | `/admin/content/texts?fixture=design&tab=2`, `&tab=3` |
 | Verification reason sheet «درخواست اصلاح مدارک» (علت اصلاح Select, توضیح برای مشتری multiline, «فرستادن درخواست اصلاح»); «رد درخواست» keeps the D11 ConfirmDialog with required reason | F-UI-13, D11 | `/admin/verification?fixture=design&open=revise`, `&open=reject` |
+| Games directory sample: 12 games with store icons («همه» 12, «بازی موبایل» 7 incl. PUBG Mobile Lite «بی‌سی» and PUBG: New State «ان‌سی», «گیفت‌کارت» 5: Steam, Google Play, PlayStation, Xbox, Apple) | F-IMG-01 | `/games?fixture=design`, `&category=gift-cards` |
 
 ## Contract changes
 

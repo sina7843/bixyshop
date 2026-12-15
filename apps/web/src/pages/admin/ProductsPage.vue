@@ -7,6 +7,7 @@ import FormDialog from '@/components/FormDialog.vue'
 import PageState from '@/components/PageState.vue'
 import NoResults from '@/components/NoResults.vue'
 import { fixturesOn, useScreen } from '@/fixtures'
+import { asset } from '@/lib/assets'
 import { formatToman } from '@/lib/format'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
@@ -179,8 +180,9 @@ function upload(_kind: 'pack' | 'cover' | 'icon', _index?: number) {
               <tbody>
                 <tr v-for="(p, i) in fx.packs" :key="p.name">
                   <td>
-                    <button type="button" class="prd__img" :aria-label="`بارگذاری تصویر بسته ${p.name}`" @click="upload('pack', i)">
-                      <Icon name="image" :size="18" />
+                    <button type="button" class="prd__img" :aria-label="asset(p.image) ? `تغییر تصویر بسته ${p.name}` : `بارگذاری تصویر بسته ${p.name}`" @click="upload('pack', i)">
+                      <img v-if="asset(p.image)" :src="asset(p.image)" alt="" class="prd__img-pic" />
+                      <Icon v-else name="image" :size="18" />
                     </button>
                   </td>
                   <td class="prd__strong">{{ p.name }}</td>
@@ -206,8 +208,9 @@ function upload(_kind: 'pack' | 'cover' | 'icon', _index?: number) {
           <span class="prd__hint">تصویر هر بسته اختیاری است و مدیریت هر وقت بخواهد بارگذاری می‌کند.</span>
           <div class="prd__list">
             <div v-for="(p, i) in fx.packs" :key="p.name" class="prd__row">
-              <button type="button" class="prd__img" :aria-label="`بارگذاری تصویر بسته ${p.name}`" @click="upload('pack', i)">
-                <Icon name="image" :size="18" />
+              <button type="button" class="prd__img" :aria-label="asset(p.image) ? `تغییر تصویر بسته ${p.name}` : `بارگذاری تصویر بسته ${p.name}`" @click="upload('pack', i)">
+                <img v-if="asset(p.image)" :src="asset(p.image)" alt="" class="prd__img-pic" />
+                <Icon v-else name="image" :size="18" />
               </button>
               <span class="prd__row-text">
                 <b>{{ p.name }}</b>
@@ -327,6 +330,7 @@ function upload(_kind: 'pack' | 'cover' | 'icon', _index?: number) {
 .prd__row-text small, .prd__field-text small, .prd__gtext small { font-size: 11.5px; color: var(--fg-3); }
 .prd__row-price { font-size: 13px; font-weight: 800; white-space: nowrap; }
 .prd__img { width: 36px; height: 36px; flex: none; padding: 0; border-radius: 10px; border: 1.5px dashed var(--line-strong); background: var(--surface-2); color: var(--fg-3); display: grid; place-items: center; cursor: pointer; }
+.prd__img-pic { width: 100%; height: 100%; object-fit: contain; border-radius: inherit; }
 .prd__field { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--surface-2); border-radius: 12px; }
 .prd__field-text { display: flex; flex-direction: column; flex-grow: 1; }
 .prd__field-text b { font-size: 13px; line-height: 20px; font-weight: 800; }
