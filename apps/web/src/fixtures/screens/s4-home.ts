@@ -16,7 +16,7 @@ export default {
   heading: 'بیکسی‌شاپ، خرید ارز و گیفت‌کارت بازی',
   cartCount: 0,
   hero: {
-    eyebrow: 'شارژ سریع بازی',
+    eyebrow: 'شارژ بازی با قیمت روز',
     title: 'یوسی و الماس، با قیمت لحظه‌ای',
     description: 'بسته را انتخاب کنید، آی‌دی بازی را بدهید و سفارش هر اکانت را جدا دنبال کنید.',
     cta: 'خرید یوسی',
@@ -40,7 +40,7 @@ export default {
   ],
   mobile: {
     allGames: 'همه',
-    offers: withText(offers, ['پیشنهادها را مدیر دستی انتخاب می‌کند.', 'منطقه کارت را با منطقه اکانت یکی کنید.']),
+    offers: withText(offers, ['', 'منطقه کارت را با منطقه اکانت یکی کنید.']),
     features: withText(features, ['', '', '']),
     articles: [
       { slug: 'royal-pass-vs-uc', image: 'Articles/article-topup-square.png', title: 'فرق رویال پس و یوسی', excerpt: 'کدام برای خرید ماهانه به‌صرفه‌تر است؟', date: '۱۸ مهر', readTime: '' },

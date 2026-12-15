@@ -1,7 +1,7 @@
 // Sample data of pages/source/stage5/BannersMobile.dc.html and BannersDesktop.dc.html (same data on both boards).
 export default {
   banners: [
-    { title: 'شارژ سریع بازی', state: 'فعال', tone: 'ok', selected: true, light: 'Banners/hero-topup-desktop.png', dark: 'Banners/hero-topup-desktop-dark.png', meta: 'مقصد: PUBG Mobile، از ۱ آبان، بدون پایان' },
+    { title: 'شارژ بازی با قیمت روز', state: 'فعال', tone: 'ok', selected: true, light: 'Banners/hero-topup-desktop.png', dark: 'Banners/hero-topup-desktop-dark.png', meta: 'مقصد: PUBG Mobile، از ۱ آبان، بدون پایان' },
     { title: 'گیفت‌کارت‌ها', state: 'زمان‌بندی‌شده', tone: 'info', selected: false, light: 'Banners/hero-giftcards-desktop.png', dark: 'Banners/hero-giftcards-desktop-dark.png', meta: 'مقصد: گیفت‌کارت‌ها، از ۵ آبان تا ۲۰ آبان' },
     { title: 'پیشنهاد ویژه', state: 'پیش‌نویس', tone: 'neutral', selected: false, light: 'Banners/hero-offer-desktop.png', dark: 'Banners/hero-offer-desktop-dark.png', meta: 'مقصد: تعیین نشده' },
   ],
@@ -19,7 +19,7 @@ export default {
   ],
   form: {
     active: true,
-    eyebrow: 'شارژ سریع بازی',
+    eyebrow: 'شارژ بازی با قیمت روز',
     title: 'یوسی و الماس، با قیمت لحظه‌ای',
     button: 'خرید یوسی',
     target: 'pubg',

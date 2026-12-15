@@ -63,7 +63,7 @@ const article = (articleSlug: string) => ({ name: 'article', params: { articleSl
             <!-- a label, not a status (DS-03 icons are for statuses) -->
             <span class="bx-chip bx-chip--brand bx-chip--sm">{{ o.chip }}</span>
             <b class="offer__title" dir="auto">{{ o.title }}</b>
-            <span class="offer__desc">{{ o.text }}</span>
+            <span v-if="o.text" class="offer__desc">{{ o.text }}</span>
             <Button v-if="isDesktop" variant="secondary" size="sm" icon-end="chevron-left" :to="game(o.gameSlug)">دیدن پیشنهاد</Button>
           </div>
           <IconButton v-if="!isDesktop" icon="chevron-left" label="دیدن پیشنهاد" :to="game(o.gameSlug)" />
