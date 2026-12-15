@@ -103,7 +103,7 @@ const adjustWrap = computed(() =>
                 <tr v-for="t in rows" :key="t.ref">
                   <td><bdi class="bx-id wal-table__ref">{{ t.ref }}</bdi><div class="wal-table__sub">{{ t.date }}</div></td>
                   <td><bdi class="bx-id">{{ t.phone }}</bdi><div class="wal-table__sub">{{ t.note }}</div></td>
-                  <td><StatusChip :tone="t.tone" size="sm" :icon="false">{{ t.kind }}</StatusChip></td>
+                  <td><StatusChip :tone="t.tone" size="sm">{{ t.kind }}</StatusChip></td>
                   <td dir="ltr" :class="['wal-table__amount', { 'is-credit': t.credit }]">{{ t.amount }}</td>
                   <td class="wal-table__by">{{ t.by }}</td>
                 </tr>
@@ -116,7 +116,7 @@ const adjustWrap = computed(() =>
         <div v-else class="wal-list">
           <div v-for="t in rows" :key="t.ref" class="wal-row">
             <span class="wal-row__text">
-              <span class="wal-row__top"><StatusChip :tone="t.tone" size="sm" :icon="false">{{ t.kind }}</StatusChip><bdi class="bx-id wal-row__phone">{{ t.phone }}</bdi></span>
+              <span class="wal-row__top"><StatusChip :tone="t.tone" size="sm">{{ t.kind }}</StatusChip><bdi class="bx-id wal-row__phone">{{ t.phone }}</bdi></span>
               <small class="wal-row__meta">{{ t.note }}، {{ t.date }}، {{ t.by }}</small>
             </span>
             <b dir="ltr" :class="['wal-row__amount', { 'is-credit': t.credit }]">{{ t.amount }}</b>

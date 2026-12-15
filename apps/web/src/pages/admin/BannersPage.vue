@@ -40,7 +40,7 @@ function save() {
           <div class="bn-card__top">
             <Icon v-if="isDesktop" name="dots" :size="18" />
             <b class="bn-card__title">{{ b.title }}</b>
-            <StatusChip :tone="b.tone" size="sm" :icon="false">{{ b.state }}</StatusChip>
+            <StatusChip :tone="b.tone" size="sm">{{ b.state }}</StatusChip>
           </div>
           <div v-if="isDesktop" class="bn-card__imgs">
             <img class="bn-img" :src="asset(b.light)" alt="نسخه روشن" />
@@ -68,7 +68,7 @@ function save() {
           <div v-for="s in fx.slots" :key="s.name" class="bn-slot">
             <Icon name="image" :size="18" />
             <span class="bn-slot__text"><b>{{ s.name }}</b><small>{{ s.size }}</small></span>
-            <StatusChip :tone="s.tone" size="sm" :icon="false">{{ s.check }}</StatusChip>
+            <StatusChip :tone="s.tone" size="sm">{{ s.check }}</StatusChip>
           </div>
         </div>
         <Notice v-if="isDesktop" tone="info" title="بررسی رنگ پس‌زمینه">رنگ لبه‌های هر تصویر با رنگ صفحه مقایسه می‌شود. اگر تقریباً هم‌رنگ باشد، هشدار «کم‌کنتراست» می‌آید چون لبه بنر دیده نمی‌شود. بررسی خودکار: منتظر تأیید فنی.</Notice>

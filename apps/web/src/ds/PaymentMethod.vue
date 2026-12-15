@@ -43,7 +43,7 @@ const options = computed<RadioOption[]>(() => [
     @change="emit('change', $event as PaymentMethodValue)"
   >
     <template #aside="{ option }">
-      <StatusChip tone="warn" size="sm" :icon="false">{{ option.aside }}</StatusChip>
+      <StatusChip tone="warn" size="sm">{{ option.aside }}</StatusChip>
     </template>
   </RadioGroup>
 </template>

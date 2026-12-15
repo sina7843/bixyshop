@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import PageState from '@/components/PageState.vue'
-import { ArticleCard, Breadcrumb, Button, Notice, StatusChip } from '@/ds'
+import { ArticleCard, Breadcrumb, Button, Notice } from '@/ds'
 import { useScreen } from '@/fixtures'
 import { asset } from '@/lib/assets'
 import { formatToman } from '@/lib/format'
@@ -24,7 +24,7 @@ const crumbs = computed(() => [
   <main v-if="fx" class="article-page">
     <article class="post">
       <Breadcrumb class="post__crumbs" :items="crumbs" />
-      <StatusChip tone="brand" :icon="false" size="sm">{{ fx.category }}</StatusChip>
+      <span class="bx-chip bx-chip--brand bx-chip--sm">{{ fx.category }}</span>
       <h1 class="post__title">{{ fx.title }}</h1>
       <p class="post__meta">{{ fx.meta }}</p>
       <!-- C7: the cover box renders only when the article has a cover. -->

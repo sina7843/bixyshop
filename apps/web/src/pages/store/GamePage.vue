@@ -76,7 +76,7 @@ function addToCart() {
         <div class="gp-step">
           <div class="gp-step__head">
             <h2 class="gp-h2">{{ step(2) }}. بسته را انتخاب کنید</h2>
-            <StatusChip tone="neutral" :icon="false" size="sm">{{ fx.priceNote }}</StatusChip>
+            <StatusChip tone="neutral" size="sm">{{ fx.priceNote }}</StatusChip>
           </div>
           <PackagePicker id="packages" v-model:selected="selected" :unit="fx.unit" :packages="fx.packages" />
         </div>
@@ -134,7 +134,7 @@ function addToCart() {
       <section class="gp-step">
         <div class="gp-step__head">
           <h2 class="gp-h2">{{ step(2) }}. بسته را انتخاب کنید</h2>
-          <StatusChip tone="neutral" :icon="false" size="sm">{{ fx.priceNote }}</StatusChip>
+          <StatusChip tone="neutral" size="sm">{{ fx.priceNote }}</StatusChip>
         </div>
         <PackagePicker id="packages" v-model:selected="selected" :unit="fx.unit" :packages="fx.packages" />
       </section>

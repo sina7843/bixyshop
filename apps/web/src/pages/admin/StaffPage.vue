@@ -77,7 +77,7 @@ function save() {
           <b class="stf__name">{{ s.name }}</b>
           <small class="stf__meta">{{ roleLabel(s.role) }}، {{ s.today }}</small>
         </span>
-        <StatusChip :tone="s.tone as 'ok'" size="sm" :icon="false">{{ s.state }}</StatusChip>
+        <StatusChip :tone="s.tone as 'ok'" size="sm">{{ s.state }}</StatusChip>
         <IconButton icon="dots" :label="`اقدام‌های همکار، ${s.name}`" variant="ghost" @click="staffActions" />
       </div>
 
@@ -126,7 +126,7 @@ function save() {
                 <td class="stf__role">
                   <Select v-model:value="s.role" size="sm" :options="fx.roleOptions" :aria-label="`نقش ${s.name}`" @change="changeRole" />
                 </td>
-                <td><StatusChip :tone="s.tone as 'ok'" size="sm" :icon="false">{{ s.state }}</StatusChip></td>
+                <td><StatusChip :tone="s.tone as 'ok'" size="sm">{{ s.state }}</StatusChip></td>
                 <td class="stf__today">{{ s.today }}</td>
                 <td class="stf__act">
                   <IconButton icon="dots" :label="`اقدام‌های همکار، ${s.name}`" variant="ghost" size="sm" @click="staffActions" />

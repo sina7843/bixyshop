@@ -3,12 +3,12 @@ import type { Tone } from './StatusChip.vue'
 
 export type ResultStatus = 'success' | 'failed' | 'pending' | 'unknown' | 'canceled'
 
-const statusMap: Record<ResultStatus, { tone: Tone; title: string }> = {
+const statusMap: Record<ResultStatus, { tone: Tone; title: string; icon?: string }> = {
   success: { tone: 'ok', title: 'پرداخت تأیید شده' },
   failed: { tone: 'err', title: 'پرداخت ناموفق بود' },
   pending: { tone: 'warn', title: 'پرداخت در انتظار تأیید' },
   unknown: { tone: 'warn', title: 'نتیجه پرداخت هنوز مشخص نیست' },
-  canceled: { tone: 'neutral', title: 'پرداخت لغو شد' },
+  canceled: { tone: 'neutral', title: 'پرداخت لغو شد', icon: 'x-circle' },
 }
 </script>
 
@@ -38,7 +38,7 @@ const chipText = computed(() =>
 <template>
   <div :class="['bx-result', `bx-result--${status}`]">
     <img v-if="image" class="bx-result__img" :src="image" alt="" />
-    <StatusChip :tone="meta.tone">{{ chipText }}</StatusChip>
+    <StatusChip :tone="meta.tone" :icon="meta.icon">{{ chipText }}</StatusChip>
     <h2 class="bx-result__title"><slot name="title">{{ title || meta.title }}</slot></h2>
     <p v-if="$slots.description || description" class="bx-result__desc"><slot name="description">{{ description }}</slot></p>
     <KeyValueList v-if="details.length > 0" :items="details">

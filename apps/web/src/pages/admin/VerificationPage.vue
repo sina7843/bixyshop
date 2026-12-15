@@ -69,8 +69,8 @@ function reject() {
           </div>
           <bdi class="bx-id vf-q__phone">{{ q.phone }}</bdi>
           <div class="vf-q__chips">
-            <StatusChip tone="info" size="sm" :icon="false">{{ q.level }}</StatusChip>
-            <StatusChip tone="neutral" size="sm" :icon="false">{{ q.reason }}</StatusChip>
+            <StatusChip tone="info" size="sm">{{ q.level }}</StatusChip>
+            <StatusChip tone="neutral" size="sm">{{ q.reason }}</StatusChip>
           </div>
         </RouterLink>
       </section>

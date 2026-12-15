@@ -120,7 +120,7 @@ function sendTest() {
         <div v-for="c in fx.canned" :key="c.title" class="tx-text">
           <div class="tx-text__head">
             <b>{{ c.title }}</b>
-            <StatusChip :tone="c.tone" size="sm" :icon="false">{{ c.state }}</StatusChip>
+            <StatusChip :tone="c.tone" size="sm">{{ c.state }}</StatusChip>
           </div>
           <p>{{ c.body }}</p>
           <span v-if="isDesktop" class="tx-text__meta">{{ c.meta }}</span>

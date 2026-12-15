@@ -3,12 +3,13 @@ import type { Tone } from './StatusChip.vue'
 
 export type FulfillmentStatus = 'queue' | 'progress' | 'followup' | 'done' | 'partial' | 'canceled'
 
-const map: Record<FulfillmentStatus, [Tone, string]> = {
-  queue: ['neutral', 'در صف'],
+// [tone, label, icon]; x for canceled, the rest use the tone icon.
+const map: Record<FulfillmentStatus, [Tone, string, string?]> = {
+  queue: ['neutral', 'در صف', 'clock'],
   progress: ['warn', 'در حال انجام'],
   followup: ['err', 'نیازمند پیگیری'],
   done: ['ok', 'واریز شد'],
-  canceled: ['neutral', 'لغو شده'],
+  canceled: ['neutral', 'لغو شده', 'x-circle'],
   partial: ['info', 'بخشی انجام شده'],
 }
 </script>
@@ -23,5 +24,5 @@ const entry = computed(() => map[props.status] || map.queue)
 </script>
 
 <template>
-  <StatusChip :tone="entry[0]" :size="size" :icon="status === 'queue' ? 'clock' : undefined">{{ entry[1] }}</StatusChip>
+  <StatusChip :tone="entry[0]" :size="size" :icon="entry[2]">{{ entry[1] }}</StatusChip>
 </template>

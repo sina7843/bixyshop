@@ -86,7 +86,7 @@ function upload(_kind: 'pack' | 'cover' | 'icon', _index?: number) {
         >
           <span class="prd__gicon"><Icon :name="g.icon" :size="18" /></span>
           <span class="prd__gtext"><b><span dir="auto">{{ g.name }}</span></b><small>{{ g.meta }}</small></span>
-          <StatusChip :tone="g.tone" size="sm" :icon="false">{{ g.state }}</StatusChip>
+          <StatusChip :tone="g.tone" size="sm">{{ g.state }}</StatusChip>
         </button>
         <NoResults v-if="!games.length" @clear="query = ''" />
       </section>
@@ -136,7 +136,7 @@ function upload(_kind: 'pack' | 'cover' | 'icon', _index?: number) {
                   <td class="prd__soft">{{ p.mode }}</td>
                   <td class="prd__soft">{{ p.group }}</td>
                   <td class="prd__strong">{{ formatToman(p.price) }}</td>
-                  <td><StatusChip v-if="p.tag" tone="brand" size="sm" :icon="false">{{ p.tag }}</StatusChip></td>
+                  <td><StatusChip v-if="p.tag" tone="brand" size="sm">{{ p.tag }}</StatusChip></td>
                   <td><Switch v-model:checked="packOn[i]" :label="packOn[i] ? 'فعال' : 'ناموجود'" /></td>
                 </tr>
               </tbody>

@@ -138,7 +138,7 @@ function closeTicket() {
         <IconButton @click="notConnected('TicketsPage:اقدام‌های بیشتر')" icon="dots" label="اقدام‌های بیشتر" variant="ghost" />
       </div>
       <div class="tk-m-status">
-        <StatusChip :tone="fx.ticket.status.tone" size="sm" :icon="false">{{ fx.ticket.status.label }}</StatusChip>
+        <StatusChip :tone="fx.ticket.status.tone" size="sm">{{ fx.ticket.status.label }}</StatusChip>
         <div class="tk-grow"></div>
         <Select v-model:value="assignee" size="sm" :options="fx.assignees" aria-label="مسئول تیکت" />
       </div>

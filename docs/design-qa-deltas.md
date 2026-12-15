@@ -10,6 +10,7 @@ variants listed here; any other failure is a regression. The designer re-exports
 | `s3-checkout-verify-account-cap--mobile-light` | S-11 | Fails before any change (1.02 %, max 1.00 %): its reference PNG is taller than the board. Known reference issue (canvas taller than the board), DECISIONS item 14; no layout change, no waiver. The tab bar sits where it does on cart-cap. |
 | `s3-login-otp` (all 4: mobile/desktop × light/dark) | F-06 | OTP length 5 → 6 (launch-grade codes): the code row shows 6 boxes instead of 5 (fixture `codeLength: 6`). Still under the 1 % gate (mobile-light 0.95 %). |
 | `s5-admin-modules` (all 4) | C8 | Modules without defined rules: the switch is disabled (`is-disabled`) and the card shows the reason «قواعد این بخش هنوز تعریف نشده است.» under the chips (mobile page 58 px taller); the «روشن/خاموش» chip follows the real state. |
+| `s4-account-support` desktop ×2, `s5-admin-wallet` mobile ×2 (over the gate); also changed under the gate: `s4-account-support-chat`, `s5-admin-tickets`, `-discounts`, `-staff`, `-banners`, `-products`, `-texts-sms`, `-verification`, `-orders`, `s3-payment-result-canceled` | DS-03 | Status chips always show an icon: the `:icon="false"` chips now get their tone icon (ticket, wallet, discount, staff, banner, product, SMS text and verification states); neutral's default icon is info (was dots); canceled (FulfillmentChip, payment-result canceled) shows x-circle. Label chips that are not a status (home offer tag, article category) are plain `bx-chip` spans with no icon, unchanged. |
 
 ## New UI
 

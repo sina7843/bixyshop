@@ -42,6 +42,6 @@ const chip = computed(() => ticketStatus[props.status] || ticketStatus.open)
       <b><slot name="subject">{{ subject }}</slot></b>
       <small><template v-if="orderRef">{{ 'سفارش ' }}<bdi class="bx-id">{{ orderRef }}</bdi>{{ '، ' }}</template><slot name="updated">{{ updated }}</slot></small>
     </span>
-    <StatusChip :tone="chip[0]" size="sm" :icon="false">{{ chip[1] }}</StatusChip>
+    <StatusChip :tone="chip[0]" size="sm">{{ chip[1] }}</StatusChip>
   </BxLink>
 </template>

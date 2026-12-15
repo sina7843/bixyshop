@@ -11,7 +11,7 @@ import StatusChip from '@/ds/StatusChip.vue'
       <StatusChip tone="err">نیازمند اصلاح</StatusChip>
       <StatusChip tone="info">احراز سطح ۱</StatusChip>
       <StatusChip tone="brand">پیشنهاد ویژه</StatusChip>
-      <StatusChip tone="neutral" :icon="false">لغو شده</StatusChip>
+      <StatusChip tone="neutral">لغو شده</StatusChip>
       <StatusChip tone="ok" size="sm">کوچک</StatusChip>
     </div>
   </div>

@@ -100,7 +100,7 @@ function newTicket() {
             <h2 id="sup-thread" class="sup-thread__subject">{{ fx.thread.subject }}</h2>
             <span class="sup-thread__sub">سفارش <bdi class="bx-id">#{{ fx.thread.orderRef }}</bdi>، ساخته‌شده {{ fx.thread.created }}</span>
           </div>
-          <StatusChip :tone="fx.thread.statusTone" size="sm" :icon="false">{{ fx.thread.statusLabel }}</StatusChip>
+          <StatusChip :tone="fx.thread.statusTone" size="sm">{{ fx.thread.statusLabel }}</StatusChip>
           <Button variant="ghost" size="sm" icon="receipt" :to="{ name: 'account-order', params: { orderId: fx.thread.orderRef } }">جزئیات سفارش</Button>
         </header>
         <div class="sup-thread__body">

@@ -86,7 +86,7 @@ function create() {
                 <td class="dsc__td dsc__td--value">{{ c.value }}</td>
                 <td class="dsc__td dsc__td--muted">{{ c.rule }}</td>
                 <td class="dsc__td dsc__td--muted">{{ c.used }}</td>
-                <td class="dsc__td"><StatusChip :tone="c.tone" size="sm" :icon="false">{{ c.state }}</StatusChip></td>
+                <td class="dsc__td"><StatusChip :tone="c.tone" size="sm">{{ c.state }}</StatusChip></td>
               </tr>
             </tbody>
           </table>
@@ -95,7 +95,7 @@ function create() {
           <div v-for="c in fx.codes" :key="c.code" class="dsc__item">
             <div class="dsc__item-top">
               <bdi class="bx-id dsc__item-code">{{ c.code }}</bdi>
-              <StatusChip :tone="c.tone" size="sm" :icon="false">{{ c.state }}</StatusChip>
+              <StatusChip :tone="c.tone" size="sm">{{ c.state }}</StatusChip>
             </div>
             <b class="dsc__item-value">{{ c.value }}</b>
             <span class="dsc__item-rule">{{ c.rule }}، {{ c.range }}</span>

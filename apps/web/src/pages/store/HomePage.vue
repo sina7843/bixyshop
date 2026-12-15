@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import PageState from '@/components/PageState.vue'
-import { ArticleCard, Button, CategoryTile, GameCard, HeroBanner, IconButton, StatusChip } from '@/ds'
+import { ArticleCard, Button, CategoryTile, GameCard, HeroBanner, IconButton } from '@/ds'
 import { useScreen } from '@/fixtures'
 import { asset } from '@/lib/assets'
 import { useShell } from '@/lib/shell'
@@ -60,7 +60,8 @@ const article = (articleSlug: string) => ({ name: 'article', params: { articleSl
         <div v-for="o in view.offers" :key="o.title" class="offer">
           <img :src="asset(o.image)" alt="" class="offer__img" />
           <div class="offer__text">
-            <StatusChip tone="brand" :icon="false" size="sm">{{ o.chip }}</StatusChip>
+            <!-- a label, not a status (DS-03 icons are for statuses) -->
+            <span class="bx-chip bx-chip--brand bx-chip--sm">{{ o.chip }}</span>
             <b class="offer__title" dir="auto">{{ o.title }}</b>
             <span class="offer__desc">{{ o.text }}</span>
             <Button v-if="isDesktop" variant="secondary" size="sm" icon-end="chevron-left" :to="game(o.gameSlug)">دیدن پیشنهاد</Button>

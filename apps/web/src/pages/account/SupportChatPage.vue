@@ -34,7 +34,7 @@ function send(text: string) {
         <b>{{ fx.subject }}</b>
         <span>سفارش <bdi class="bx-id">{{ fx.orderNo }}</bdi></span>
       </div>
-      <StatusChip :tone="fx.status.tone" size="sm" :icon="false">{{ fx.status.label }}</StatusChip>
+      <StatusChip :tone="fx.status.tone" size="sm">{{ fx.status.label }}</StatusChip>
     </header>
     <main class="acct-page chat">
       <h1 class="bx-sr">گفت‌وگو با پشتیبانی</h1>
@@ -44,7 +44,7 @@ function send(text: string) {
           <b>{{ fx.subject }}</b>
           <span>سفارش <bdi class="bx-id">{{ fx.orderNo }}</bdi></span>
         </div>
-        <StatusChip :tone="fx.status.tone" size="sm" :icon="false">{{ fx.status.label }}</StatusChip>
+        <StatusChip :tone="fx.status.tone" size="sm">{{ fx.status.label }}</StatusChip>
       </div>
       <ChatBubble v-for="(m, i) in fx.messages" :key="i" :sender="m.sender" :name="'name' in m ? m.name : undefined" :time="'time' in m ? m.time : undefined">{{ m.text }}</ChatBubble>
       <div v-if="isDesktop" class="chat__composer">
