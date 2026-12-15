@@ -181,7 +181,8 @@ describe('checkout gate on real quotes', () => {
     expect(row).toMatchObject({ ruleSetVersion: policy.version, outcome: 'KYC_REQUIRED', requiredLevel: 2 })
     const ruleId = policy.rules.find((r: { key: string }) => r.key === 'combo-and').id
     expect((row!.decision as { matched: { ruleId: string; ruleSetVersion: number }[] }).matched[0]).toMatchObject({ ruleId, ruleSetVersion: 1 })
-    expect(JSON.stringify(row!.snapshot)).not.toMatch(/\+98|09\d{9}/)
+    // Whole-number phones only: the snapshot's accountAgeHours float (e.g. 0.00020944444444444445) can hold "09…".
+    expect(JSON.stringify(row!.snapshot)).not.toMatch(/\+98\d|(?<![\d.])09\d{9}(?!\d)/)
 
     // The gate never accepts payment and cannot be reached without a valid own quote.
     const other = await loginAs(['customer'])
