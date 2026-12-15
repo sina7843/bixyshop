@@ -107,3 +107,16 @@ Review: `/admin/products?fixture=design&open=game | field | field-choice`, `/adm
   | `secret` | `choice`, required, help, packages `all` | [packageIds], options[] for `choice` }. `PUT
   /api/admin/products/:gameId` saves the field order (rows have up/down buttons). Deleting a field keeps the values
   stored on past orders. `secret` values follow the BIXY-05 rules (encrypted, assignee only, purged after the row is done).
+
+## Admin article list (F-UI-11 / D17, UI built in the QA fix pack phase F)
+
+`/admin/content/blog` (sidebar «بلاگ» now goes here, not to `/new`; review with `?fixture=design`, sample
+`s5-admin-blog-list.ts`): DataTable «عنوان» (link to the editor), «دسته», «وضعیت» (StatusChip «پیش‌نویس» /
+«زمان‌بندی‌شده» / «منتشرشده»), «تاریخ», delete IconButton → ConfirmDialog (`BlogListPage:حذف`). «مطلب جدید» opens
+`/admin/content/blog/new`, which is now an empty editor (no sample article).
+
+- `GET /api/admin/blog/articles?status=&page=` (needs `content`) returns slug, title, category, status, the date to
+  show (draft: last save, scheduled: publish time, published: publish date) and the author.
+- `DELETE /api/admin/blog/articles/:slug`: soft delete, the public URL answers 410 and leaves the sitemap; audited.
+- `POST /api/admin/blog/articles` creates the draft on the first «ذخیره پیش‌نویس» of `/new` and returns its slug
+  (then the editor URL changes to it).

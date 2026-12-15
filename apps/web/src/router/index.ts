@@ -78,6 +78,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'tickets', name: 'admin-tickets', meta: { permission: 'view' }, component: () => import('@/pages/admin/TicketsPage.vue') },
       { path: 'content/banners', name: 'admin-banners', meta: { permission: 'content' }, component: () => import('@/pages/admin/BannersPage.vue') },
       { path: 'content/texts', name: 'admin-texts', meta: { permission: 'content' }, component: () => import('@/pages/admin/TextsSmsPage.vue') },
+      { path: 'content/blog', name: 'admin-blog', meta: { permission: 'content' }, component: () => import('@/pages/admin/BlogListPage.vue') },
       { path: 'content/blog/:articleSlug', name: 'admin-blog-editor', meta: { permission: 'content' }, component: () => import('@/pages/admin/BlogEditorPage.vue') },
       { path: 'settings/limits', name: 'admin-limits', meta: { permission: 'settings' }, component: () => import('@/pages/admin/LimitsLevelsPage.vue') },
       { path: 'settings/staff', name: 'admin-staff', meta: { permission: 'settings' }, component: () => import('@/pages/admin/StaffPage.vue') },

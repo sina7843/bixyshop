@@ -59,7 +59,7 @@ const nav: { title?: string; items: NavItem[] }[] = [
       { icon: 'image', label: 'بنرها و صفحه اصلی', to: '/admin/content/banners', permission: 'content' },
       { icon: 'file', label: 'متن‌ها و پیامک‌ها', to: '/admin/content/texts', permission: 'content' },
       // Only the article editor is designed (A14); the list of articles is not in the handoff yet.
-      { icon: 'article', label: 'بلاگ', to: '/admin/content/blog/new', permission: 'content' },
+      { icon: 'article', label: 'بلاگ', to: '/admin/content/blog', permission: 'content' },
     ],
   },
   {

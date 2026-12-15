@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watchEffect } from 'vue'
+import { useRoute } from 'vue-router'
 import PageState from '@/components/PageState.vue'
 import { Breadcrumb, Button, Checkbox, Icon, IconButton, Select, StatusChip, Tabs, TextField } from '@/ds'
 import { useScreen } from '@/fixtures'
@@ -12,9 +13,19 @@ type Fx = typeof import('@/fixtures/screens/s5-admin-blog-editor').default
 const { data: fx, state: screen, retry } = useScreen<Fx>('s5-admin-blog-editor')
 
 // Editable copy of the article; the fixture is only the initial state.
+// F-UI-11: /admin/content/blog/new is an empty article (the fixture only gives the option lists and the tools).
+const route = useRoute()
+const isNew = computed(() => route.params.articleSlug === 'new')
 const form = ref<Fx | null>(null)
 watchEffect(() => {
-  if (fx.value && !form.value) form.value = structuredClone(fx.value)
+  if (!fx.value || form.value) return
+  const f = structuredClone(fx.value)
+  if (isNew.value) {
+    Object.assign(f, { cover: '', title: '', titleHelp: '', status: 'draft', publishAt: '', onHome: false, slug: '', seoTitle: '', seoTitleHelp: '۰ از ۶۰ نویسه', metaDescription: '', metaHelp: '۰ از ۱۶۰ نویسه', game: 'none' })
+    f.related = f.related.map((r) => ({ ...r, on: false }))
+    for (const v of [f.desktop, f.mobile]) Object.assign(v, { crumbs: ['بلاگ', 'مطلب جدید'], saved: 'هنوز ذخیره نشده', body: [{ type: 'hint', text: 'متن مقاله را اینجا بنویسید.' }] })
+  }
+  form.value = f
 })
 
 const view = computed(() => (form.value ? (isDesktop.value ? form.value.desktop : form.value.mobile) : null))
@@ -47,7 +58,7 @@ function publish() {
     <div class="be__head">
       <div class="be__titles">
         <Breadcrumb :items="view.crumbs" />
-        <h1 class="be__h1">ویرایش مقاله</h1>
+        <h1 class="be__h1">{{ isNew ? 'مطلب جدید' : 'ویرایش مقاله' }}</h1>
         <span class="be__meta"><StatusChip tone="neutral" size="sm" icon="edit">{{ form.statusLabel }}</StatusChip>{{ view.saved }}</span>
       </div>
       <div v-if="isDesktop" class="be__actions">
@@ -64,7 +75,8 @@ function publish() {
       <section v-show="isDesktop || tab === 0" class="be__card be__card--text" aria-label="متن مقاله">
         <TextField v-model:value="form.title" label="عنوان مقاله" :help="isDesktop ? form.titleHelp : undefined" />
         <div class="be__cover">
-          <img :src="asset(form.cover)" alt="کاور مقاله" />
+          <img v-if="asset(form.cover)" :src="asset(form.cover)" alt="کاور مقاله" />
+          <div v-else class="be__cover-empty"><Icon name="image" :size="26" /><span>هنوز کاوری انتخاب نشده</span></div>
           <!-- API: POST /admin/media (cover upload) -->
           <div class="be__cover-act"><Button @click="notConnected('BlogEditorPage:تغییر کاور')" variant="secondary" size="sm" icon="image">تغییر کاور</Button></div>
         </div>
@@ -203,9 +215,21 @@ function publish() {
   aspect-ratio: 16 / 9;
   object-fit: cover;
 }
+.be__cover-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  aspect-ratio: 16 / 7;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: inherit;
+  background: var(--surface-2);
+  color: var(--fg-3);
+  font-size: 12px;
+}
 .be__cover-act {
-  position: absolute;
-  inset-inline-start: 10px;
+  position: absolute;  inset-inline-start: 10px;
   bottom: 10px;
   display: flex;
   gap: 8px;
