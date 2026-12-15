@@ -72,6 +72,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'packages/:packageId', name: 'admin-package', meta: { permission: 'edit' }, component: () => import('@/pages/admin/PackageOpsPage.vue') },
       { path: 'suppliers', name: 'admin-suppliers', meta: { permission: 'edit' }, component: () => import('@/pages/admin/SuppliersPage.vue') },
       { path: 'rates', name: 'admin-rates', meta: { permission: 'rates' }, component: () => import('@/pages/admin/RatesPage.vue') },
+      { path: 'pricing/packages/:packageId', name: 'admin-package-pricing', meta: { permission: 'rates' }, component: () => import('@/pages/admin/PackagePricingPage.vue') },
       { path: 'discounts', name: 'admin-discounts', meta: { permission: 'rates' }, component: () => import('@/pages/admin/DiscountsPage.vue') },
       { path: 'customers', name: 'admin-customers', meta: { customer: 'view' }, component: () => import('@/pages/admin/CustomersPage.vue') },
       { path: 'customers/import', name: 'admin-legacy-import', meta: { permission: 'settings' }, component: () => import('@/pages/admin/LegacyImportPage.vue') },

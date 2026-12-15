@@ -213,6 +213,7 @@ async function moreUnits() {
         <div><dt>روش تحویل</dt><dd>{{ FULFILLMENT_LABELS_FA[pkg.fulfillmentType] }}، {{ etaFa(pkg.etaMinutes) }}</dd></div>
         <div><dt>منطقه و پلتفرم</dt><dd>{{ REGION_LABELS_FA[pkg.region] }}، {{ PLATFORM_LABELS_FA[pkg.platform] }}{{ pkg.regionLocked ? '، قفل منطقه' : '' }}</dd></div>
       </dl>
+      <Button v-if="can('rates')" variant="ghost" size="sm" icon-end="chevron-left" :to="{ name: 'admin-package-pricing', params: { packageId: pkg.id } }">قاعده‌ی قیمت و تاریخچه</Button>
       <Switch :key="switchKey" :checked="pkg.listed" :disabled="busy" label="ثبت برای فروش" description="فقط با بررسی تأییدشده‌ی معتبر روشن می‌شود." @change="setListed" />
       <Notice tone="info">بیکسی‌شاپ فروشنده‌ی رسمی ناشر نیست؛ هیچ بسته‌ای را بدون مدرک، «مجاز از طرف ناشر» معرفی نکنید.</Notice>
     </section>

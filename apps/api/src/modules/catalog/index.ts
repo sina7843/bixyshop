@@ -29,13 +29,19 @@ import {
   type PublicPackage,
 } from '@bixyshop/shared'
 import type { DbLike } from '../../db/client'
-import { categories, games, orderFields, packages, policyReviews, suppliers } from '../../db/schema'
+import { categories, games, orderFields, packages, policyReviews, supplierBatches, suppliers } from '../../db/schema'
 import { AppError } from '../../core/errors'
 import { writeAudit } from '../../core/audit'
 import { enforceRateLimit } from '../../core/rate-limit'
 import { requirePermission } from '../../core/auth-hooks'
 import { availabilityOf, complianceOf, gateReasons, hasPlayerField, loadGateFacts } from './gate'
 import { adjustBatch, batchDto, batchesOf, createBatch, unitsOf, voidUnit } from './inventory'
+import { repriceIfCostBased, repricePackages, syncLegacyRule } from '../pricing/service'
+
+/** V-01 package price fields: changing any of them writes the package rule they imply (BIXY-03 engine). */
+const RULE_KEYS = ['priceMode', 'priceIrr', 'dollarName', 'profitPercentBp', 'profitFixedIrr'] as const
+const str = (v: unknown) => (v == null ? '' : String(v))
+const canPrice = (req: FastifyRequest) => req.session!.user.permissions.includes('rates')
 
 type Game = typeof games.$inferSelect
 type Pkg = typeof packages.$inferSelect
@@ -97,6 +103,7 @@ async function evaluate(db: DbLike, checkoutOpen: boolean, gameRows: Game[], pkg
       pkg: p,
       review: facts.reviews.get(p.id) ?? null,
       hasPlayerField: hasPlayerField(gameFields, p.id),
+      pricePaused: !!p.fxSeriesId && facts.pausedSeries.has(p.fxSeriesId),
       stock,
       checkoutOpen,
       now,
@@ -106,7 +113,7 @@ async function evaluate(db: DbLike, checkoutOpen: boolean, gameRows: Game[], pkg
 }
 type Evaluated = Awaited<ReturnType<typeof evaluate>>[number]
 
-const PUBLIC_REASONS: GateReason[] = ['DEMO', 'SALE_OFF', 'NO_PRICE', 'OUT_OF_STOCK', 'CHECKOUT_CLOSED']
+const PUBLIC_REASONS: GateReason[] = ['DEMO', 'SALE_OFF', 'NO_PRICE', 'PRICE_PAUSED', 'OUT_OF_STOCK', 'CHECKOUT_CLOSED']
 
 /** Visible in the store: published game, and either a demo (browse-only) or a listed package that passes compliance. */
 const isPublic = (e: Evaluated) => e.game.status === 'published' && (e.game.isDemo || (e.p.listed && !e.compliance.length))
@@ -184,7 +191,7 @@ function checkPackageFits(g: Game, p: { platform?: string; region?: string }) {
   if (p.region && !g.regions.includes(p.region)) throw invalid('region', 'region not supported by the game')
 }
 function checkPrice(p: { priceMode?: string; priceIrr?: string | null; usdCents?: string | null }) {
-  if (p.priceMode === 'usd' && p.priceIrr) throw invalid('priceIrr', 'a USD-priced package gets its price from the rates (BIXY-03)')
+  if (p.priceMode === 'usd' && p.priceIrr) throw invalid('priceIrr', 'a USD-priced package gets its price from its dollar rate')
   if (p.priceMode === 'fixed' && p.usdCents) throw invalid('usdCents', 'a fixed-price package has no USD price')
   // The UI enters toman; an IRR price must be a whole toman (1 toman = 10 IRR).
   if (p.priceIrr && BigInt(p.priceIrr) % 10n !== 0n) throw invalid('priceIrr', 'IRR price must be a whole toman (multiple of 10)')
@@ -322,13 +329,17 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
           restrictions: b.restrictions ?? null,
           note: b.note ?? null,
           dollarName: b.dollarName ?? null,
-          priceIrr: big(b.priceIrr) ?? null,
+          priceIrr: null, // written by the pricing engine only
           usdCents: big(b.usdCents) ?? null,
           profitFixedIrr: big(b.profitFixedIrr) ?? null,
           profitPercentBp: b.profitPercentBp ?? null,
         })
         .returning()
       await writeAudit(tx, { ...actor(req), action: 'catalog.package.create', targetType: 'package', targetId: p!.id, metadata: { gameId: g.id, fulfillmentType: b.fulfillmentType, region: b.region, priceIrr: b.priceIrr ?? null } })
+      if (b.priceIrr || b.dollarName) {
+        await syncLegacyRule(tx, p!.id, { userId: req.session!.user.id, canPrice: canPrice(req) }, big(b.priceIrr) ?? null)
+        return (await tx.select().from(packages).where(eq(packages.id, p!.id)))[0]!
+      }
       return p!
     })
     const [e] = await evaluate(app.db, checkoutOpen(), [g], [p])
@@ -359,19 +370,28 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
     const { p, g } = await getPackage(app.db, uuidParam(req.params.id))
     const b = sentOnly(packageUpdateBody.parse(req.body), req.body)
     checkPackageFits(g, b)
-    checkPrice({ ...p, priceIrr: p.priceIrr?.toString() ?? null, usdCents: p.usdCents?.toString() ?? null, ...b })
+    // The stored priceIrr is always the engine's output (any rule), so only a priceIrr the client sends is checked.
+    checkPrice({ priceMode: p.priceMode, usdCents: p.usdCents?.toString() ?? null, ...b })
     const updated = await app.db.transaction(async (tx) => {
       // Lock the package so a concurrent edit can't slip a change past the gate check below.
       await tx.select({ id: packages.id }).from(packages).where(eq(packages.id, p.id)).for('update')
       const { priceIrr, usdCents, profitFixedIrr, ...rest } = b
+      // priceIrr is never written here: it is the engine's output, and only a changed value is a new price rule.
       const set = {
         ...rest,
-        ...(priceIrr !== undefined ? { priceIrr: big(priceIrr) } : {}),
         ...(usdCents !== undefined ? { usdCents: big(usdCents) } : {}),
         ...(profitFixedIrr !== undefined ? { profitFixedIrr: big(profitFixedIrr) } : {}),
         updatedAt: new Date(),
       }
-      const [row] = await tx.update(packages).set(set).where(eq(packages.id, p.id)).returning()
+      let [row] = await tx.update(packages).set(set).where(eq(packages.id, p.id)).returning()
+      // Only fields of the (new) mode count: «ثابت» is its price, «از دلار» its dollar and profit.
+      const mode = b.priceMode ?? p.priceMode
+      const ruleChanged = RULE_KEYS.some((k) => k in b && (k === 'priceMode' || (k === 'priceIrr') === (mode === 'fixed')) && str(b[k]) !== str(p[k]))
+      if (ruleChanged) {
+        const fixedIrr = priceIrr !== undefined ? big(priceIrr) ?? null : p.priceMode === 'fixed' ? p.priceIrr : null
+        await syncLegacyRule(tx, p.id, { userId: req.session!.user.id, canPrice: canPrice(req) }, fixedIrr)
+      } else if (usdCents !== undefined && str(usdCents) !== str(p.usdCents)) await repricePackages(tx, [p.id], { kind: 'package', actorUserId: req.session!.user.id })
+      if (ruleChanged || usdCents !== undefined) [row] = await tx.select().from(packages).where(eq(packages.id, p.id))
       if (b.listed) {
         // Listing gate (PRD §13.14): refused until a complete, current, matching approval exists.
         const [e] = await evaluate(tx, checkoutOpen(), [g], [row!])
@@ -548,6 +568,8 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
         .where(and(eq(policyReviews.id, id), eq(policyReviews.status, from)))
         .returning()
       await writeAudit(tx, { ...actor(req), action: `catalog.review.${b.decision}`, targetType: 'policy_review', targetId: id, metadata: { packageId: cur.packageId } })
+      // The approved supplier sets the BULK_COST basis (its batches only).
+      if (b.decision !== 'rejected') await repriceIfCostBased(tx, cur.packageId, me)
       return r!
     })
     return { review: reviewDto(r) }
@@ -573,6 +595,7 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
       targetId: batch.id,
       metadata: { packageId: b.packageId, supplierId: b.supplierId, currency: b.currency, amountPaid: b.amountPaid, fees: b.fees, unitsReceived: b.unitsReceived, codeCount: b.codes?.length ?? 0 },
       })
+      await repriceIfCostBased(tx, b.packageId, req.session!.user.id)
       return batch
     })
     return reply.status(201).send({ batch: batchDto(batch) })
@@ -584,6 +607,9 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
     const row = await app.db.transaction(async (tx) => {
       const row = await adjustBatch(tx, id, b.delta)
       await writeAudit(tx, { ...actor(req), action: 'inventory.adjust', targetType: 'supplier_batch', targetId: id, metadata: { delta: b.delta, reason: b.reason, unitsAvailable: row.unitsAvailable } })
+      // The BULK_COST basis is the batches that still hold units: it moves when this one empties or refills.
+      const onHand = row.unitsAvailable + row.unitsReserved
+      if (onHand === 0 || onHand === b.delta) await repriceIfCostBased(tx, row.packageId, req.session!.user.id)
       return row
     })
     return { batch: batchDto(row) }
@@ -601,6 +627,8 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
     await app.db.transaction(async (tx) => {
       const u = await voidUnit(tx, id)
       await writeAudit(tx, { ...actor(req), action: 'inventory.unit.void', targetType: 'inventory_unit', targetId: id, metadata: { packageId: u.packageId, reason: b.reason } })
+      const [left] = await tx.select({ n: sql<number>`${supplierBatches.unitsAvailable} + ${supplierBatches.unitsReserved}` }).from(supplierBatches).where(eq(supplierBatches.id, u.batchId))
+      if (Number(left!.n) === 0) await repriceIfCostBased(tx, u.packageId, req.session!.user.id)
     })
     return { ok: true }
   })

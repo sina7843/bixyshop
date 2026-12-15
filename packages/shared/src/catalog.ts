@@ -50,6 +50,7 @@ export const GATE_REASONS = [
   'SUPPLIER_SUSPENDED',
   'NO_PLAYER_FIELD',
   'NO_PRICE',
+  'PRICE_PAUSED',
   'SALE_OFF',
   'OUT_OF_STOCK',
   'CHECKOUT_CLOSED',
@@ -68,6 +69,8 @@ export const GATE_REASON_FA: Record<GateReason, string> = {
   SUPPLIER_SUSPENDED: 'تأمین‌کننده غیرفعال است.',
   NO_PLAYER_FIELD: 'شارژ با آی‌دی یک فیلد اجباری آی‌دی بازی می‌خواهد.',
   NO_PRICE: 'قیمت فروش ثبت نشده است.',
+  // D2: a stale dollar with «توقف فروش» on stops its packages; manual and «ثابت» packages keep selling.
+  PRICE_PAUSED: 'قیمت این بسته فعلاً در دسترس نیست.',
   SALE_OFF: 'فروش بسته خاموش است.',
   OUT_OF_STOCK: 'ناموجود',
   CHECKOUT_CLOSED: 'فروش در این محیط بسته است.',
