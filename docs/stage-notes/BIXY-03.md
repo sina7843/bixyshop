@@ -11,3 +11,7 @@ until this stage wires their API (or phase F of the fix pack opens a form for th
 - `RatesPage:refresh`
 - `RatesPage:گروه جدید`
 - `DiscountsPage:create`
+
+## Design decisions (phase E, owner-approved 2026-12-13)
+
+- D2: when the rate service fails, packages whose dollar is live **can't be sold** (manual dollars and «ثابت» packages keep selling). PackagePicker shows those packages `disabled` with the reason «قیمت این بسته فعلاً در دسترس نیست.» The dashboard notice and the rates log already use the stopped-sale copy (sample data).
