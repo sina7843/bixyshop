@@ -19,6 +19,8 @@ const stats = computed(() => (fx.value ? (isDesktop.value ? fx.value.desktop : f
 const kind = ref(0)
 const query = ref('')
 const clearFilters = () => ((kind.value = 0), (query.value = ''))
+// D29: transaction status chip (text + icon, never colour only).
+const txStatus = { done: ['ok', 'انجام‌شده'], failed: ['err', 'ناموفق'], unknown: ['warn', 'نامشخص'] } as const
 const page = ref(1)
 const rows = computed(() => {
   if (!fx.value) return []
@@ -126,6 +128,7 @@ const adjustWrap = computed(() =>
                   <th>مشتری</th>
                   <th>نوع</th>
                   <th class="wal-table__amount">مبلغ (تومان)</th>
+                  <th>وضعیت</th>
                   <th>ثبت‌کننده</th>
                 </tr>
               </thead>
@@ -135,6 +138,7 @@ const adjustWrap = computed(() =>
                   <td><bdi class="bx-id">{{ t.phone }}</bdi><div class="wal-table__sub">{{ t.note }}</div></td>
                   <td><StatusChip :tone="t.tone" size="sm">{{ t.kind }}</StatusChip></td>
                   <td dir="ltr" :class="['wal-table__amount', { 'is-credit': t.credit }]">{{ t.amount }}</td>
+                  <td><StatusChip :tone="txStatus[t.status][0]" size="sm">{{ txStatus[t.status][1] }}</StatusChip></td>
                   <td class="wal-table__by">{{ t.by }}</td>
                 </tr>
               </tbody>

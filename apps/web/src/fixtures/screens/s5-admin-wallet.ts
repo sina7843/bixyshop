@@ -21,14 +21,15 @@ export default {
   pending: [
     { title: 'سفارش 1039، ردیف ۳ (880 سی‌پی)', order: '1039', meta: 'انجام نشد، سارا ثبت کرد، ۸ دقیقه پیش', amount: 901300 },
   ],
+  // D29: every transaction shows its status: done «انجام‌شده» / failed «ناموفق» / unknown «نامشخص».
   tx: [
-    { ref: 'TX-88301', date: '۱۸:۵۸', phone: '0935 ••• 4410', note: 'سفارش 1046', kind: 'پرداخت', tone: 'neutral', amount: '−۴۸۰٬۰۰۰', credit: false, by: 'سیستم' },
-    { ref: 'TX-88299', date: '۱۸:۵۰', phone: '0901 ••• 2290', note: 'درگاه', kind: 'شارژ', tone: 'ok', amount: '+۱٬۰۰۰٬۰۰۰', credit: true, by: 'سیستم' },
-    { ref: 'TX-88290', date: '۱۸:۴۰', phone: '0912 ••• 6789', note: 'سفارش 1042', kind: 'پرداخت', tone: 'neutral', amount: '−۵۰۰٬۰۰۰', credit: false, by: 'سیستم' },
-    { ref: 'TX-88281', date: '۱۸:۲۲', phone: '0917 ••• 3305', note: 'سفارش 1037، ردیف ۱', kind: 'برگشت وجه', tone: 'info', amount: '+۸۹٬۰۰۰', credit: true, by: 'رضا، تأیید مریم' },
-    { ref: 'TX-88270', date: '۱۷:۵۵', phone: '0938 ••• 5512', note: 'جبران تأخیر سفارش 1039', kind: 'اصلاح دستی', tone: 'warn', amount: '+۵۰٬۰۰۰', credit: true, by: 'مریم' },
-    { ref: 'TX-88262', date: '۱۷:۴۰', phone: '0936 ••• 8820', note: 'درگاه', kind: 'شارژ', tone: 'ok', amount: '+۲٬۰۰۰٬۰۰۰', credit: true, by: 'سیستم' },
-    { ref: 'TX-88250', date: '۱۷:۱۲', phone: '0919 ••• 0071', note: 'سفارش 1035', kind: 'پرداخت', tone: 'neutral', amount: '−۱۸۹٬۰۰۰', credit: false, by: 'سیستم' },
+    { ref: 'TX-88301', date: '۱۸:۵۸', phone: '0935 ••• 4410', note: 'سفارش 1046', kind: 'پرداخت', tone: 'neutral', amount: '−۴۸۰٬۰۰۰', credit: false, by: 'سیستم', status: 'done' },
+    { ref: 'TX-88299', date: '۱۸:۵۰', phone: '0901 ••• 2290', note: 'درگاه', kind: 'شارژ', tone: 'ok', amount: '+۱٬۰۰۰٬۰۰۰', credit: true, by: 'سیستم', status: 'done' },
+    { ref: 'TX-88290', date: '۱۸:۴۰', phone: '0912 ••• 6789', note: 'سفارش 1042', kind: 'پرداخت', tone: 'neutral', amount: '−۵۰۰٬۰۰۰', credit: false, by: 'سیستم', status: 'done' },
+    { ref: 'TX-88281', date: '۱۸:۲۲', phone: '0917 ••• 3305', note: 'سفارش 1037، ردیف ۱', kind: 'برگشت وجه', tone: 'info', amount: '+۸۹٬۰۰۰', credit: true, by: 'رضا، تأیید مریم', status: 'done' },
+    { ref: 'TX-88270', date: '۱۷:۵۵', phone: '0938 ••• 5512', note: 'جبران تأخیر سفارش 1039', kind: 'اصلاح دستی', tone: 'warn', amount: '+۵۰٬۰۰۰', credit: true, by: 'مریم', status: 'done' },
+    { ref: 'TX-88262', date: '۱۷:۴۰', phone: '0936 ••• 8820', note: 'درگاه', kind: 'شارژ', tone: 'ok', amount: '+۲٬۰۰۰٬۰۰۰', credit: true, by: 'سیستم', status: 'done' },
+    { ref: 'TX-88250', date: '۱۷:۱۲', phone: '0919 ••• 0071', note: 'سفارش 1035', kind: 'پرداخت', tone: 'neutral', amount: '−۱۸۹٬۰۰۰', credit: false, by: 'سیستم', status: 'done' },
   ],
   pages: 5,
   adjust: {
