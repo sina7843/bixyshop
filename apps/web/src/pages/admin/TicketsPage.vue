@@ -73,7 +73,7 @@ function closeTicket() {
     <div v-if="isDesktop" class="tk-grid">
       <section class="tk-list" :aria-label="fx.title">
         <FilterBar v-model:query="query" :search="fx.searchPlaceholder" :chips="[]" />
-        <TicketItem v-for="t in tickets" :key="t.subject" :subject="t.subject" :order-ref="t.orderRef" :status="t.status" :updated="t.updated" :unread="t.unread" />
+        <TicketItem v-for="t in tickets" :key="t.subject" :subject="t.subject" :order-ref="t.orderRef" :row-ref="t.rowRef" :status="t.status" :updated="t.updated" :unread="t.unread" />
         <NoResults v-if="!tickets.length" @clear="clearFilters" />
       </section>
 
@@ -122,7 +122,7 @@ function closeTicket() {
       <Tabs v-model:active="tab" :items="fx.tabsTop" />
       <FilterBar v-model:query="query" :search="fx.searchPlaceholder" :chips="[]" />
       <div v-for="t in tickets" :key="t.subject" @click="listOpen = false">
-        <TicketItem :subject="t.subject" :order-ref="t.orderRef" :status="t.status" :updated="t.updated" :unread="t.unread" />
+        <TicketItem :subject="t.subject" :order-ref="t.orderRef" :row-ref="t.rowRef" :status="t.status" :updated="t.updated" :unread="t.unread" />
       </div>
       <NoResults v-if="!tickets.length" @clear="clearFilters" />
     </template>

@@ -32,7 +32,7 @@ function send(text: string) {
       <IconButton icon="chevron-right" label="بازگشت" variant="ghost" :to="back" />
       <div class="chat__title">
         <b>{{ fx.subject }}</b>
-        <span>سفارش <bdi class="bx-id">{{ fx.orderNo }}</bdi></span>
+        <span>سفارش <bdi class="bx-id">{{ fx.orderNo }}</bdi>، ردیف <bdi class="bx-id">{{ fx.rowNo }}</bdi></span>
       </div>
       <StatusChip :tone="fx.status.tone" size="sm">{{ fx.status.label }}</StatusChip>
     </header>
@@ -42,7 +42,7 @@ function send(text: string) {
         <IconButton icon="chevron-right" label="بازگشت" variant="ghost" :to="back" />
         <div class="chat__title">
           <b>{{ fx.subject }}</b>
-          <span>سفارش <bdi class="bx-id">{{ fx.orderNo }}</bdi></span>
+          <span>سفارش <bdi class="bx-id">{{ fx.orderNo }}</bdi>، ردیف <bdi class="bx-id">{{ fx.rowNo }}</bdi></span>
         </div>
         <StatusChip :tone="fx.status.tone" size="sm">{{ fx.status.label }}</StatusChip>
       </div>

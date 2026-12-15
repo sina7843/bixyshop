@@ -15,3 +15,7 @@ until this stage wires their API (or phase F of the fix pack opens a form for th
 - `TicketsPage:اقدام‌های بیشتر`
 - `ContactPage:send`
 - `ContactPage:startChat`
+
+## Design decisions (phase E, owner-approved 2026-12-13)
+
+- D20: a ticket references the order **and** the row (`orderRef`, `rowRef`, both Latin digits); the ticket APIs return both and the new-ticket form (C2 prefill `?order=&row=`) stores them. Lists render «سفارش 1042، ردیف 2» (Persian comma: the design copy rules forbid «·»).

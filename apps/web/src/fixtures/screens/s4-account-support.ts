@@ -7,6 +7,7 @@ interface Ticket {
   id: string // route key only, the boards do not show a ticket number
   subject: string
   orderRef?: string
+  rowRef?: string
   status: TicketStatus
   updated: string
   unread?: boolean
@@ -20,7 +21,7 @@ interface Message {
 }
 
 const tickets: Ticket[] = [
-  { id: '1', subject: 'یوسی اکانت دوم هنوز نرسیده', orderRef: '1042', status: 'answered', updated: '۱۰ دقیقه پیش', unread: true },
+  { id: '1', subject: 'یوسی اکانت دوم هنوز نرسیده', orderRef: '1042', rowRef: '2', status: 'answered', updated: '۱۰ دقیقه پیش', unread: true },
   { id: '2', subject: 'سؤال درباره سقف خرید', status: 'waiting', updated: 'دیروز' },
   { id: '3', subject: 'برگشت وجه سفارش 1024', orderRef: '1024', status: 'closed', updated: '۱۱ مهر' },
 ]
@@ -53,6 +54,7 @@ export default {
     ticketId: '1',
     subject: 'یوسی اکانت دوم هنوز نرسیده',
     orderRef: '1042',
+    rowRef: '2',
     created: '۲۸ مهر',
     statusTone: 'ok' as Tone,
     statusLabel: 'پاسخ داده شد',

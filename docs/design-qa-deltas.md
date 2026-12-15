@@ -27,6 +27,7 @@ variants listed here; any other failure is a regression. The designer re-exports
 | `s5-admin-verification` (all 4, over the gate: mobile-light 6.45 %) | D11 | Reason Select label «علت اصلاح یا رد» (placeholder «برای اصلاح یا رد لازم است»); new «اطلاعات ارسالی» row «نتیجه بررسی: خطای سرویس احراز» (values «سیستمی» / «دستی، {نام همکار}» / «خطای سرویس احراز»), content below moves down; «رد درخواست» opens ConfirmDialog «رد درخواست احراز؟» (danger, reason Select). |
 | `s5-admin-discounts` desktop ×2 (over the gate); mobile under the gate (the form opens from «کد جدید») | D12 | New-code form: scope Select «اعمال روی» with «همه بازی‌ها» / «بازی‌های انتخابی» / «بسته‌های انتخابی» (was «فقط برای» with single games), new Checkbox «روی بسته‌های تخفیف‌دار هم اعمال شود» under «هر مشتری فقط یک بار» (form 1 row taller). |
 | `s5-admin-order-detail` (all 4, already over the gate from D6; mobile-light now 2.79 %) | D14 | The row in progress gets two more ghost actions «تغییر مسئول» and «برگشت به صف» (only with the `assign` permission; the design session has it). «تغییر مسئول» → ConfirmDialog «تغییر مسئول؟» with a «همکار» Select and the body «این ردیف به {نام همکار} سپرده می‌شود.»; «برگشت به صف» → ConfirmDialog «برگشت به صف؟» with a required reason. |
+| `s4-account-support` (all 4: mobile now over the gate too, mobile-light 3.69 %), `s4-account-support-chat` (under the gate), `s5-admin-tickets` (under the gate) | D20 | Tickets name the order and the row: «سفارش 1042، ردیف 2، ۱۰ دقیقه پیش» in the ticket list (account + admin), the desktop thread head «سفارش #1042، ردیف 2، ساخته‌شده ۲۸ مهر» and the chat head «سفارش #1042، ردیف 2». Separator «، » instead of the task's «·», because the design copy rules (qa/config.json `middle-dot`, bixy-design/CLAUDE.md) forbid «·». |
 
 ## New UI
 
@@ -51,3 +52,4 @@ DS props that differ from `bixyshop-design-handoff/.../components/index.d.ts` (t
 | Component | Task | Change |
 |---|---|---|
 | `ConfirmDialog` | D14 | New optional `reasonLabel` (default «علت»): label of the reason field; with it the disabled reason reads «{reasonLabel} را انتخاب کنید.». The default slot gets `{ reason }`, so the body can name the choice («این ردیف به {نام همکار} سپرده می‌شود.»). Existing uses unchanged. |
+| `TicketItem` | D20 | New optional `rowRef` (row number, Latin digits), as in the updated `index.d.ts`; renders «سفارش {orderRef}، ردیف {rowRef}» (comma, not «·»). |

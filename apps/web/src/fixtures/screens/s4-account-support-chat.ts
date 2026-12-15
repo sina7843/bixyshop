@@ -2,6 +2,7 @@
 export default {
   subject: 'یوسی اکانت دوم هنوز نرسیده',
   orderNo: '#1042',
+  rowNo: '2', // D20: the ticket names the order and the row
   status: { tone: 'ok' as const, label: 'پاسخ داده شد' },
   messages: [
     { sender: 'system' as const, text: 'تیکت ساخته شد، ۲۸ مهر ۱۸:۵۵' },
