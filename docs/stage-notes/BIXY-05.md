@@ -23,6 +23,7 @@ until this stage wires their API (or phase F of the fix pack opens a form for th
 - `CustomersPage:adjustWallet`
 - `OrdersPage:assign`
 - `OrdersPage:exportFile`
+- `WalletPage:approveRefund`, `WalletPage:rejectRefund` (admin; reject sends the reason from the ConfirmDialog, DS-12)
 - `OrdersPage:more (admin)`, `OrdersPage:more (account)`, `WalletPage:more (account)`: mobile «نمایش بیشتر» (DS-07) appends the next page (`?page=n+1`) to the list; hide it on the last page
 - `OrderDetailPage:act`
 - `OrderDetailPage:اقدام‌های بیشتر`

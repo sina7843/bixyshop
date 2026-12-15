@@ -3,7 +3,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import PageState from '@/components/PageState.vue'
 import NoResults from '@/components/NoResults.vue'
-import { Button, Checkbox, Icon, Notice, Pagination, ProgressSteps, Select, StatusChip, Tabs, TextField } from '@/ds'
+import { Button, Checkbox, ConfirmDialog, Icon, Notice, Pagination, ProgressSteps, Select, StatusChip, Tabs, TextField } from '@/ds'
 import { useScreen } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
@@ -53,7 +53,17 @@ function addManual() {
   // C12: the shared normaliser accepts Persian/Arabic digits, spaces and +98 (same rule as the login).
   manualError.value = isIranMobile(manual.phone) ? '' : 'شماره کامل نیست.'
   if (manualError.value) return
-  // API: POST /admin/customers/import/manual (phone, name, verification level)
+  if (manual.level) levelAsk.value = true // DS-12: a level is recorded only after the confirm dialog
+  else saveManual()
+}
+const levelAsk = ref(false)
+const levelLabel = computed(() => {
+  const o = fx.value?.levelOpts.find((x) => (typeof x === 'string' ? x : x.value) === manual.level)
+  return typeof o === 'object' ? o.label : (o ?? manual.level)
+})
+function saveManual() {
+  levelAsk.value = false
+  // API: POST /admin/customers/import/manual (phone, name, verification level; the admin's name goes to the history)
   notConnected('LegacyImportPage:addManual')
 }
 </script>
@@ -187,6 +197,9 @@ function addManual() {
         </section>
       </div>
     </div>
+    <ConfirmDialog v-if="levelAsk" title="سطح ثبت شود؟" confirm-label="ثبت سطح" @cancel="levelAsk = false" @confirm="saveManual">
+      سطح {{ levelLabel }} با نام شما در تاریخچه ثبت می‌شود.
+    </ConfirmDialog>
   </main>
   <PageState v-else :state="screen" @retry="retry" />
 </template>

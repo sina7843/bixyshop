@@ -3,8 +3,10 @@
 import { computed, reactive, ref, watchEffect } from 'vue'
 import PageState from '@/components/PageState.vue'
 import NoResults from '@/components/NoResults.vue'
-import { BottomSheet, Button, FilterBar, IconButton, Pagination, SegmentedControl, StatCard, StatusChip, Tabs, TextField } from '@/ds'
+import { BottomSheet, Button, ConfirmDialog, FilterBar, IconButton, Pagination, SegmentedControl, StatCard, StatusChip, Tabs, TextField } from '@/ds'
 import { useScreen } from '@/fixtures'
+import { toLatinDigits } from '@bixyshop/shared'
+import { formatToman } from '@/lib/format'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
 
@@ -23,8 +25,14 @@ const rows = computed(() => {
   return fx.value.tx.filter((t) => (!k || t.kind === k) && (!q || [t.ref, t.phone, t.note].some((v) => v.includes(q))))
 })
 
-// API: POST /admin/wallet/refunds/:id/approve | /reject. Only the waiting state is local.
-const busy = reactive<Record<number, 'approve' | 'reject'>>({})
+// DS-12: approve and reject run only after the confirm dialog (reject needs a reason).
+// API: POST /admin/wallet/refunds/:id/approve | /reject { reason }
+type Pending = (typeof import('@/fixtures/screens/s5-admin-wallet').default)['pending'][number]
+const decide = ref<{ kind: 'approve' | 'reject'; item: Pending } | null>(null)
+function confirmDecision() {
+  if (decide.value) notConnected(decide.value.kind === 'approve' ? 'WalletPage:approveRefund' : 'WalletPage:rejectRefund')
+  decide.value = null
+}
 
 const sheet = ref(false)
 const form = reactive({ phone: undefined as string | undefined, kind: undefined as string | undefined, amount: undefined as string | undefined, reason: '' })
@@ -35,10 +43,22 @@ watchEffect(() => {
   form.amount ??= fx.value.adjust.amount
 })
 const reasonError = ref('')
+const amountError = ref('')
 const saving = ref(false)
+// The typed amount as a whole number string (Persian digits and «٬»/«,» separators allowed), else null.
+const adjustAmount = computed(() => {
+  const t = toLatinDigits(form.amount ?? '').replace(/[٬,\s]/g, '')
+  return /^\d+$/.test(t) && !/^0+$/.test(t) ? t : null
+})
+const adjustConfirm = ref(false)
 function submitAdjust() {
   reasonError.value = form.reason.trim() ? '' : 'دلیل را بنویسید.'
-  if (reasonError.value) return
+  amountError.value = adjustAmount.value ? '' : 'مبلغ را درست وارد کنید.'
+  if (reasonError.value || amountError.value) return
+  adjustConfirm.value = true // DS-12 / D8: confirm first
+}
+function confirmAdjust() {
+  adjustConfirm.value = false
   // API: POST /admin/wallet/adjustments { phone, kind, amount, reason }
   notConnected('WalletPage:submitAdjust')
 }
@@ -66,15 +86,15 @@ const adjustWrap = computed(() =>
 
     <section v-if="fx.pending.length" class="wal-pending" aria-labelledby="wal-pending-t">
       <h2 id="wal-pending-t" class="wal-pending__title">برگشت وجه منتظر تأیید</h2>
-      <div v-for="(p, i) in fx.pending" :key="p.title" class="wal-pend">
+      <div v-for="p in fx.pending" :key="p.title" class="wal-pend">
         <span class="wal-pend__text">
           <b class="wal-pend__title">{{ p.title }}</b>
           <small class="wal-pend__meta">{{ p.meta }}</small>
         </span>
-        <b class="wal-pend__amount">{{ p.amount }} <span class="wal-pend__unit">تومان</span></b>
+        <b class="wal-pend__amount">{{ formatToman(p.amount) }} <span class="wal-pend__unit">تومان</span></b>
         <div class="wal-pend__actions">
-          <Button variant="secondary" :size="isDesktop ? 'sm' : 'md'" icon="check" :loading="busy[i] === 'approve'" :disabled="busy[i] === 'reject'" @click="busy[i] = 'approve'">تأیید برگشت وجه</Button>
-          <Button variant="ghost" :size="isDesktop ? 'sm' : 'md'" :loading="busy[i] === 'reject'" :disabled="busy[i] === 'approve'" @click="busy[i] = 'reject'">رد</Button>
+          <Button variant="secondary" :size="isDesktop ? 'sm' : 'md'" icon="check" @click="decide = { kind: 'approve', item: p }">تأیید برگشت وجه</Button>
+          <Button variant="ghost" :size="isDesktop ? 'sm' : 'md'" @click="decide = { kind: 'reject', item: p }">رد</Button>
         </div>
       </div>
     </section>
@@ -131,12 +151,21 @@ const adjustWrap = computed(() =>
           <!-- API: GET /admin/customers?phone= fills the customer line under the field. -->
           <TextField v-model:value="form.phone" label="موبایل مشتری" dir="ltr" :success="fx.adjust.customer" />
           <SegmentedControl v-model:value="form.kind" label="نوع" :options="[...fx.adjust.kinds]" />
-          <TextField v-model:value="form.amount" label="مبلغ" suffix="تومان" />
+          <TextField v-model:value="form.amount" label="مبلغ" suffix="تومان" :error="amountError" />
           <TextField v-model:value="form.reason" label="دلیل" :placeholder="fx.adjust.reasonPlaceholder" required multiline :rows="3" :error="reasonError" help="مشتری دلیل را در تراکنش‌هایش می‌بیند." />
           <Button variant="primary" block icon="check" :loading="saving" @click="submitAdjust">ثبت اصلاح</Button>
         </form>
       </component>
     </div>
+    <ConfirmDialog v-if="decide?.kind === 'approve'" title="تأیید برگشت وجه؟" confirm-label="تأیید" @cancel="decide = null" @confirm="confirmDecision">
+      {{ formatToman(decide.item.amount) }} تومان برای سفارش <bdi class="bx-id">{{ decide.item.order }}</bdi> برگشت داده می‌شود.
+    </ConfirmDialog>
+    <ConfirmDialog v-else-if="decide" title="رد برگشت وجه؟" confirm-label="رد درخواست" require-reason @cancel="decide = null" @confirm="confirmDecision">
+      علت رد را بنویسید.
+    </ConfirmDialog>
+    <ConfirmDialog v-if="adjustConfirm" title="اصلاح کیف پول؟" confirm-label="ثبت اصلاح" @cancel="adjustConfirm = false" @confirm="confirmAdjust">
+      {{ formatToman(adjustAmount) }} تومان {{ form.kind === 'sub' ? 'از' : 'به' }} کیف پول <bdi class="bx-id">{{ form.phone }}</bdi> {{ form.kind === 'sub' ? 'کم' : 'اضافه' }} می‌شود. علت و نام شما در تاریخچه ثبت می‌شود.
+    </ConfirmDialog>
   </main>
   <PageState v-else :state="screen" @retry="retry" />
 </template>

@@ -2,7 +2,7 @@
 // s5-admin-customers (A07): customer list with the open customer's detail (side card on desktop, bottom sheet on mobile).
 import { computed, ref, watch } from 'vue'
 import { STAFF_ROLES, type AdminUsersResponse } from '@bixyshop/shared'
-import { BottomSheet, Button, DataTable, EmptyState, FilterBar, FulfillmentChip, KeyValueList, Notice, Pagination, Skeleton, StatusChip, VerificationChip } from '@/ds'
+import { BottomSheet, Button, ConfirmDialog, DataTable, EmptyState, FilterBar, FulfillmentChip, KeyValueList, Notice, Pagination, Skeleton, StatusChip, VerificationChip } from '@/ds'
 import type { FilterChip } from '@/ds/FilterBar.vue'
 import PageState from '@/components/PageState.vue'
 import { fixturesOn, useScreen } from '@/fixtures'
@@ -80,8 +80,14 @@ function changeLevel() {
   // API: PATCH /admin/customers/:phone/level { level, reason } — opens the level form (not drawn on this board).
   notConnected('CustomersPage:changeLevel')
 }
+// DS-12: blocking runs only after the confirm dialog.
+const blockAsk = ref(false)
 function blockAccount() {
-  // API: POST /admin/customers/:phone/block { reason } — asks for a reason first (not drawn on this board).
+  blockAsk.value = true
+}
+function confirmBlock() {
+  blockAsk.value = false
+  // API: POST /admin/customers/:phone/block
   notConnected('CustomersPage:blockAccount')
 }
 </script>
@@ -198,6 +204,9 @@ function blockAccount() {
         </BottomSheet>
       </div>
     </template>
+    <ConfirmDialog v-if="blockAsk" title="حساب مسدود شود؟" confirm-label="مسدود کردن" danger @cancel="blockAsk = false" @confirm="confirmBlock">
+      مشتری تا رفع مسدودی نمی‌تواند وارد شود.
+    </ConfirmDialog>
   </main>
   <!-- S-10: live list (no fixtures). -->
   <main v-else-if="!fixturesOn && liveState !== 'unavailable'" class="adm-page cus">

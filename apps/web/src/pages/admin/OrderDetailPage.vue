@@ -5,6 +5,8 @@ export interface DeliveryRowItem {
   index: number
   pkg: string
   game: string
+  /** row amount in toman (refund confirm, DS-12) */
+  price?: number
   account: DeliveryAccountItem[]
   payment: DeliveryPaymentStatus
   fulfillment: DeliveryFulfillmentStatus
@@ -17,9 +19,9 @@ export interface DeliveryRowItem {
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import PageState from '@/components/PageState.vue'
-import { Button, DeliveryRow, FulfillmentChip, Icon, IconButton, KeyValueList, OrderSummary, PaymentChip, ProgressSteps } from '@/ds'
+import { Button, ConfirmDialog, DeliveryRow, FulfillmentChip, Icon, IconButton, KeyValueList, OrderSummary, PaymentChip, ProgressSteps } from '@/ds'
 import { useScreen } from '@/fixtures'
-import { faDigits } from '@/lib/format'
+import { faDigits, formatToman } from '@/lib/format'
 import { isDesktop } from '@/lib/viewport'
 import { copied, notConnected } from '@/lib/toast'
 
@@ -29,6 +31,13 @@ const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/s
 const busy = ref<string | null>(null)
 // C2: the customer's phone (the «موبایل» row) carries the context to tickets and the customer file.
 const customerPhone = computed(() => String(fx.value?.customer.find((i) => i.label === 'موبایل')?.value ?? ''))
+
+// DS-12: a row refund runs only after the confirm dialog.
+const refundRow = ref<DeliveryRowItem | null>(null)
+function confirmRefund() {
+  if (refundRow.value) act('refund', refundRow.value.index)
+  refundRow.value = null
+}
 
 function act(action: 'done' | 'followup' | 'refund' | 'assign', row: number) {
   // API: POST /admin/orders/:orderId/rows/:row/{done|followup|refund|assign} (server checks permission and state)
@@ -75,11 +84,11 @@ function act(action: 'done' | 'followup' | 'refund' | 'assign', row: number) {
           <div v-if="r.fulfillment === 'progress'" class="od-actions">
             <Button class="od-actions__wide" variant="primary" :size="isDesktop ? 'sm' : 'md'" :block="!isDesktop" icon="check" :loading="busy === `done-${r.index}`" @click="act('done', r.index)">ثبت انجام ردیف {{ faDigits(r.index) }}</Button>
             <Button variant="ghost" :size="isDesktop ? 'sm' : 'md'" icon="alert" :loading="busy === `followup-${r.index}`" @click="act('followup', r.index)">نیازمند پیگیری</Button>
-            <Button variant="ghost" :size="isDesktop ? 'sm' : 'md'" icon="refresh" :loading="busy === `refund-${r.index}`" @click="act('refund', r.index)">{{ isDesktop ? 'برگشت وجه این ردیف' : 'برگشت وجه' }}</Button>
+            <Button variant="ghost" :size="isDesktop ? 'sm' : 'md'" icon="refresh" :loading="busy === `refund-${r.index}`" @click="refundRow = r">{{ isDesktop ? 'برگشت وجه این ردیف' : 'برگشت وجه' }}</Button>
           </div>
           <div v-else-if="r.fulfillment === 'queue'" class="od-actions">
             <Button variant="secondary" :size="isDesktop ? 'sm' : 'md'" icon="user" :loading="busy === `assign-${r.index}`" @click="act('assign', r.index)">{{ isDesktop ? 'تخصیص به همکار' : 'تخصیص' }}</Button>
-            <Button variant="ghost" :size="isDesktop ? 'sm' : 'md'" icon="refresh" :loading="busy === `refund-${r.index}`" @click="act('refund', r.index)">{{ isDesktop ? 'برگشت وجه این ردیف' : 'برگشت وجه' }}</Button>
+            <Button variant="ghost" :size="isDesktop ? 'sm' : 'md'" icon="refresh" :loading="busy === `refund-${r.index}`" @click="refundRow = r">{{ isDesktop ? 'برگشت وجه این ردیف' : 'برگشت وجه' }}</Button>
           </div>
         </div>
 
@@ -107,6 +116,9 @@ function act(action: 'done' | 'followup' | 'refund' | 'assign', row: number) {
         </section>
       </div>
     </div>
+    <ConfirmDialog v-if="refundRow" title="برگشت وجه این ردیف؟" confirm-label="برگشت وجه" danger @cancel="refundRow = null" @confirm="confirmRefund">
+      مبلغ {{ formatToman(refundRow.price ?? 0) }} تومان به کیف پول مشتری برمی‌گردد. این کار برگشت‌پذیر نیست.
+    </ConfirmDialog>
   </main>
   <PageState v-else :state="screen" @retry="retry" />
 </template>
