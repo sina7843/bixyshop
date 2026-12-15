@@ -6,7 +6,7 @@ const rows = [
   { id: '1043', date: '۱۸:۵۱', phone: '0919 ••• 0071', ver: 'none', items: '520 الماس Free Fire', total: 412300, payment: 'confirmed', ful: 'progress', rows: '۰ از ۱ انجام شد', owner: 'سارا', sel: false },
   { id: '1042', date: '۱۸:۴۰', phone: '0912 ••• 6789', ver: 'l1', items: '325 یوسی × ۲ اکانت، 520 الماس', total: 1652880, payment: 'confirmed', ful: 'partial', rows: '۱ از ۳ انجام شد', owner: 'سارا', sel: false },
   { id: '1041', date: '۱۸:۲۲', phone: '0936 ••• 8820', ver: 'l2', items: 'گیفت‌کارت ۵۰ دلاری', total: 4280000, payment: 'confirmed', ful: 'done', rows: '۱ از ۱ انجام شد', owner: 'رضا', sel: false },
-  { id: '1039', date: '۱۸:۰۴', phone: '0938 ••• 5512', ver: 'l2', items: '880 سی‌پی × ۳ اکانت', total: 2704000, payment: 'confirmed', ful: 'followup', rows: '۲ از ۳ انجام شد', owner: 'سارا', sel: false },
+  { id: '1039', date: '۱۸:۰۴', phone: '0938 ••• 5512', ver: 'l2', items: '880 سی‌پی × ۳ اکانت', total: 2703900, payment: 'confirmed', ful: 'followup', rows: '۲ از ۳ انجام شد', owner: 'سارا', sel: false },
   { id: '1037', date: '۱۷:۴۸', phone: '0917 ••• 3305', ver: 'none', items: '60 یوسی', total: 89000, payment: 'refunded', ful: 'canceled', rows: 'به کیف پول برگشت', owner: 'رضا', sel: false },
 ] as const
 

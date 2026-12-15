@@ -21,6 +21,7 @@ variants listed here; any other failure is a regression. The designer re-exports
 | `s2-colleague-queue` desktop ×2 (over the gate, desktop-light 1.34 %) | D4 | Every free queue row has its own orange primary «برداشتن» (was secondary on desktop). |
 | `s5-admin-limits-levels` (all 4, over the gate: mobile-light 6.61 %), `s3-checkout-verify-account-cap` (mobile-light 1.04 %, S-11 variant; desktop under the gate) | D5 | Account cap is cumulative from sign-up: the «بازه محاسبه مجموع» Select is replaced by fixed text (KeyValueList «بازه محاسبه مجموع: از ابتدای عضویت»), content below moves up; checkout line «خریدهای قبلی (از ابتدای عضویت)» (was «از ۶ ماه پیش»). |
 | `s5-admin-order-detail` (mobile ×2 + desktop-dark over the gate: mobile-light 2.04 %; desktop-light under) | D6 | The «پرداخت» summary shows the coupon like the customer side: «325 یوسی × ۲ اکانت» ۱٬۲۹۰٬۵۸۰, «520 الماس Free Fire» ۴۱۲٬۳۰۰, «کد تخفیف BIXY50» −۵۰٬۰۰۰ (green); total ۱٬۶۵۲٬۸۸۰ unchanged (one more line). |
+| `s5-admin-wallet` (all 4, over the gate: mobile-light 3.49 %), `s5-admin-orders` mobile ×2 (mobile-dark now over the gate too), `s5-admin-dashboard` (under the gate) | D7 | Wallet samples agree and are never rounded: the 1037 row 1 refund is completed (TX-88281), so «برگشت وجه منتظر تأیید» lists only 1039 row 3, at that row's own paid price ۹۰۱٬۳۰۰ (was ۹۰۱٬۳۳۳ = 2,704,000 ÷ 3); order 1039 total ۲٬۷۰۳٬۹۰۰ (3 × 901,300) in orders and dashboard; pending-refund counts ۲ → ۱ (wallet stats, dashboard task). |
 
 ## New UI
 

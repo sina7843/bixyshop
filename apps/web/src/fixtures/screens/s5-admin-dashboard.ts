@@ -3,7 +3,7 @@ const tasks = [
   { icon: 'shield', label: 'احراز منتظر بررسی', count: '۳', to: '/admin/verification' },
   { icon: 'chat', label: 'تیکت بی‌پاسخ', count: '۴', to: '/admin/tickets' },
   { icon: 'alert', label: 'ردیف نیازمند پیگیری', count: '۱', to: '/admin/orders' },
-  { icon: 'refresh', label: 'برگشت وجه منتظر تأیید', count: '۲', to: '/admin/wallet' },
+  { icon: 'refresh', label: 'برگشت وجه منتظر تأیید', count: '۱', to: '/admin/wallet' },
 ]
 
 const recent = [
@@ -12,7 +12,7 @@ const recent = [
   { id: '1044', ago: '۸ دقیقه پیش', phone: '0901 ••• 2290', items: '660 یوسی × ۲ اکانت', total: 1968000, payment: 'confirmed', ful: 'partial' },
   { id: '1043', ago: '۹ دقیقه پیش', phone: '0919 ••• 0071', items: '520 الماس Free Fire', total: 412300, payment: 'confirmed', ful: 'progress' },
   { id: '1042', ago: '۱۴ دقیقه پیش', phone: '0912 ••• 6789', items: '325 یوسی × ۲، 520 الماس', total: 1652880, payment: 'confirmed', ful: 'partial' },
-  { id: '1039', ago: '۴۰ دقیقه پیش', phone: '0938 ••• 5512', items: '880 سی‌پی × ۳ اکانت', total: 2704000, payment: 'confirmed', ful: 'followup' },
+  { id: '1039', ago: '۴۰ دقیقه پیش', phone: '0938 ••• 5512', items: '880 سی‌پی × ۳ اکانت', total: 2703900, payment: 'confirmed', ful: 'followup' },
 ] as const
 
 export default {
