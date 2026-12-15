@@ -20,6 +20,7 @@ variants listed here; any other failure is a regression. The designer re-exports
 | `s5-admin-orders`, `s5-admin-dashboard`, `s5-admin-customers` (all under the gate except `s5-admin-orders--mobile-light`, already over it from DS-07: 1.16 %) | D3 | Unpaid order 1045 is not in the queue: only the PaymentChip «در انتظار پرداخت» (no «در صف» FulfillmentChip) in the orders table and list, the dashboard recent orders and the customer's recent orders. |
 | `s2-colleague-queue` desktop ×2 (over the gate, desktop-light 1.34 %) | D4 | Every free queue row has its own orange primary «برداشتن» (was secondary on desktop). |
 | `s5-admin-limits-levels` (all 4, over the gate: mobile-light 6.61 %), `s3-checkout-verify-account-cap` (mobile-light 1.04 %, S-11 variant; desktop under the gate) | D5 | Account cap is cumulative from sign-up: the «بازه محاسبه مجموع» Select is replaced by fixed text (KeyValueList «بازه محاسبه مجموع: از ابتدای عضویت»), content below moves up; checkout line «خریدهای قبلی (از ابتدای عضویت)» (was «از ۶ ماه پیش»). |
+| `s5-admin-order-detail` (mobile ×2 + desktop-dark over the gate: mobile-light 2.04 %; desktop-light under) | D6 | The «پرداخت» summary shows the coupon like the customer side: «325 یوسی × ۲ اکانت» ۱٬۲۹۰٬۵۸۰, «520 الماس Free Fire» ۴۱۲٬۳۰۰, «کد تخفیف BIXY50» −۵۰٬۰۰۰ (green); total ۱٬۶۵۲٬۸۸۰ unchanged (one more line). |
 
 ## New UI
 

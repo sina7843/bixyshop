@@ -20,9 +20,12 @@ export default {
     { index: 2, pkg: '325 یوسی', game: 'PUBG Mobile', price: 620290, account: [{ label: 'آی‌دی بازی', value: '5198700112', ltr: true }], payment: 'confirmed', fulfillment: 'progress', updated: 'برداشته شد، ۴ دقیقه پیش، سارا' },
     { index: 3, pkg: '520 الماس', game: 'Free Fire', price: 412300, account: [{ label: 'آی‌دی بازی', value: '884120931', ltr: true }], payment: 'confirmed', fulfillment: 'queue', updated: 'در صف، بدون مسئول' },
   ] as DeliveryRowItem[],
+  // D6: the coupon shows like the customer side (s2-cart). 1,290,580 + 412,300 − 50,000 = 1,652,880; the 325 rows'
+  // paid prices (620,290 each = 1,290,580 − 50,000) already carry the coupon.
   lines: [
-    { label: '325 یوسی × ۲ اکانت', value: 1240580 },
+    { label: '325 یوسی × ۲ اکانت', value: 1290580 },
     { label: '520 الماس Free Fire', value: 412300 },
+    { label: 'کد تخفیف BIXY50', value: 50000, sign: '− ', tone: 'ok' as const },
   ],
   total: 1652880,
   split: { wallet: 500000, gateway: 1152880 },
