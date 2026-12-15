@@ -6,6 +6,7 @@ import { useScreen } from '@/fixtures'
 import { asset } from '@/lib/assets'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
+import ImageBlockDialog from '@/components/ImageBlockDialog.vue'
 
 type Fx = typeof import('@/fixtures/screens/s5-admin-blog-editor').default
 const { data: fx, state: screen, retry } = useScreen<Fx>('s5-admin-blog-editor')
@@ -23,6 +24,17 @@ const busy = ref<'' | 'save' | 'publish'>('')
 function save() {
   // API: PUT /admin/blog/articles/:articleSlug (draft)
   notConnected('BlogEditorPage:save')
+}
+// D26: «تصویر» opens the image block form; the other tools wait for the rich-text editor.
+const imageOpen = ref(false)
+function tool(label: string) {
+  if (label === 'تصویر') imageOpen.value = true
+  else notConnected('BlogEditorPage:' + label)
+}
+function addImage() {
+  imageOpen.value = false
+  // API: POST /admin/media (jpg/png/webp ≤ 2 MB) → insert { type: 'image', src, alt, caption, width, height } into the body
+  notConnected('BlogEditorPage:تصویر')
 }
 function publish() {
   // API: POST /admin/blog/articles/:articleSlug/publish
@@ -58,8 +70,8 @@ function publish() {
         </div>
         <div class="be__tools" role="toolbar" aria-label="ابزار متن">
           <template v-for="t in view.tools" :key="t.label">
-            <Button @click="notConnected('BlogEditorPage:' + t.label)" v-if="isDesktop" variant="ghost" size="sm" :icon="t.icon">{{ t.label }}</Button>
-            <IconButton @click="notConnected('BlogEditorPage:' + t.label)" v-else :icon="t.icon" :label="t.label" variant="ghost" />
+            <Button @click="tool(t.label)" v-if="isDesktop" variant="ghost" size="sm" :icon="t.icon">{{ t.label }}</Button>
+            <IconButton @click="tool(t.label)" v-else :icon="t.icon" :label="t.label" variant="ghost" />
           </template>
         </div>
         <!-- ponytail: plain contenteditable seeded from the fixture; swap for the real rich-text editor with the blog API -->
@@ -116,6 +128,7 @@ function publish() {
         <Button @click="notConnected('BlogEditorPage:پیش‌نمایش')" variant="ghost" block icon="eye">پیش‌نمایش</Button>
       </div>
     </template>
+    <ImageBlockDialog v-if="imageOpen" @add="addImage" @close="imageOpen = false" />
   </main>
   <PageState v-else :state="screen" @retry="retry" />
 </template>

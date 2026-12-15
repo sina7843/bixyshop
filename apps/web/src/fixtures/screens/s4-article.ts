@@ -2,6 +2,8 @@
 type Block =
   | { type: 'p' | 'h2'; text: string }
   | { type: 'notice'; tone: 'warn'; title: string; text: string }
+  // D26: inline image; width/height are the file's pixels, so the box keeps its ratio before the image loads
+  | { type: 'image'; src: string; alt: string; caption?: string; width: number; height: number }
 
 const body: Block[] = [
   { type: 'p', text: 'برای خرید یوسی فقط به آی‌دی عددی اکانت نیاز داریم، نه رمز و نه نام کاربری. در این راهنما می‌بینید آی‌دی کجاست و چطور درست واردش کنید.' },
@@ -14,6 +16,14 @@ const body: Block[] = [
   { type: 'p', text: 'بعد از ثبت سفارش ویرایش مستقیم ندارید. فوراً از «پشتیبانی» درخواست اصلاح بدهید تا پیش از انجام، ردیف اصلاح شود.' },
 ]
 
+// D26 review state (`?fixture=design&state=inline-image`): the same article with one inline image after step 1.
+// The default design article (the board) stays unchanged.
+const inlineImageBody: Block[] = [
+  ...body.slice(0, 3),
+  { type: 'image', src: 'Articles/article-topup-wide.png', alt: 'تصویر نمونه‌ی شارژ یوسی PUBG Mobile', caption: 'آی‌دی عددی زیر نام شما در صفحه پروفایل است.', width: 960, height: 540 },
+  ...body.slice(3),
+]
+
 export default {
   cartCount: 0,
   crumb: 'آی‌دی پابجی',
@@ -22,6 +32,7 @@ export default {
   meta: '۲۰ مهر، ۳ دقیقه مطالعه',
   image: 'Articles/article-offer-wide.png',
   body,
+  inlineImageBody,
   product: {
     gameSlug: 'pubg-mobile',
     icon: 'Icons/icon-coins.png',

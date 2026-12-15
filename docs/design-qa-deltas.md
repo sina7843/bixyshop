@@ -31,6 +31,7 @@ variants listed here; any other failure is a regression. The designer re-exports
 | `s4-account-support` (all 4, already over the gate from DS-03/D20; mobile-light 3.28 %) | D21 | The «باز» tab lists only open tickets (2); the closed ticket «برگشت وجه سفارش 1024» is listed and counted under «بسته» (1); counts come from the tickets' status. |
 | `s4-home` mobile ×2 (over the gate: mobile-light 5.06 %), desktop under the gate; `s5-admin-banners` (under the gate) | D22 | No internal notes or speed claims on the store: hero eyebrow «شارژ بازی با قیمت روز» (was «شارژ سریع بازی», also in the admin banner list/preview); the mobile offer card no longer says «پیشنهادها را مدیر دستی انتخاب می‌کند.» (its description line is left out, the card is shorter). |
 | `s2-colleague-queue` (desktop already over the gate from D4; mobile under), `s3-checkout-verify-account-cap` (mobile-light 1.18 %, S-11 variant; desktop under), `s4-contact` (under the gate) | D24 | Samples agree: queue rows of order 1042 read «۱ از ۳» / «۲ از ۳» (order 1042 has 3 rows); checkout account cap for an unverified customer ۱۰٬۰۰۰٬۰۰۰ (limits fixture), previous ۹٬۷۰۰٬۰۰۰, sum ۱۱٬۳۵۲٬۸۸۰, bar 85/15; contact hours «هر روز ۹ تا ۲۴» like support. |
+| `s5-admin-blog-editor` (no pixel change: the desktop toolbar loses «جدول», under the gate) | D26 | Toolbar «جدول» removed (desktop; mobile never showed it). «تصویر» opens the image block form (new UI below). |
 
 ## New UI
 
@@ -47,6 +48,8 @@ variants listed here; any other failure is a regression. The designer re-exports
 | Games directory: unavailable without the catalog, filter variant per category | ST-01, ST-03 | `/games?fixture=off` |
 | Contact and payment result without fixtures: static copy, sample-only blocks (contact info values, order number, amounts, rows) left out | ST-02 | `/contact?fixture=off`, `/payment/result?status=failed&fixture=off`; `?fixture=design` unchanged |
 | ConfirmDialog (Modal ≥768 px, BottomSheet below): row refund, refund approve/reject (reject asks a reason), manual wallet adjustment, block account, legacy level | DS-12 | `/admin/orders/1042?fixture=design` «برگشت وجه این ردیف»; `/admin/wallet?fixture=design` «تأیید برگشت وجه», «رد», «ثبت اصلاح»; `/admin/customers?fixture=design` «مسدود کردن حساب»; `/admin/customers/import?fixture=design` «افزودن پروفایل» with a level; gallery `/__design/components/ConfirmDialog` |
+| Blog editor «افزودن تصویر» (Modal ≥768 px, BottomSheet below): «تصویر» upload (jpg، png یا webp، تا ۲ مگابایت; «حجم تصویر بیشتر از ۲ مگابایت است.»), «متن جایگزین» (required, help «برای گوگل و کسی که تصویر را نمی‌بیند.»), «زیرنویس» (optional), «افزودن تصویر» / «انصراف» | D26 | `/admin/content/blog/sample-article?fixture=design` → toolbar «تصویر» |
+| Article inline image (`<figure>` text-column wide, cover radius 20/28 px, ratio from width/height, lazy; 12 px `--fg-3` start-aligned caption; 16 px around on mobile, 24 px on desktop) | D26 | `/blog/sample-article?fixture=design&state=inline-image` (the default `?fixture=design` article is unchanged) |
 
 ## Contract changes
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 import PageState from '@/components/PageState.vue'
 import { ArticleCard, Breadcrumb, Button, Notice } from '@/ds'
 import { useScreen } from '@/fixtures'
@@ -12,6 +13,10 @@ import { isDesktop } from '@/lib/viewport'
 const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s4-article').default>('s4-article')
 
 useShell(() => ({ nav: 'بلاگ', tab: false, footer: 'both', cartCount: fx.value?.cartCount ?? null }))
+
+// D26: `?state=inline-image` shows the review state with one inline image block.
+const route = useRoute()
+const body = computed(() => (route.query.state === 'inline-image' ? fx.value?.inlineImageBody : fx.value?.body) ?? [])
 
 const crumbs = computed(() => [
   { label: 'خانه', to: { name: 'home' } },
@@ -29,8 +34,12 @@ const crumbs = computed(() => [
       <p class="post__meta">{{ fx.meta }}</p>
       <!-- C7: the cover box renders only when the article has a cover. -->
       <img v-if="fx.image" class="post__image" :src="asset(fx.image)" alt="">
-      <template v-for="(block, i) in fx.body" :key="i">
+      <template v-for="(block, i) in body" :key="i">
         <h2 v-if="block.type === 'h2'" class="post__h2">{{ block.text }}</h2>
+        <figure v-else-if="block.type === 'image'" class="post__figure">
+          <img class="post__figure-img" :src="asset(block.src)" :alt="block.alt" :width="block.width" :height="block.height" loading="lazy" decoding="async">
+          <figcaption v-if="block.caption" class="post__caption">{{ block.caption }}</figcaption>
+        </figure>
         <Notice v-else-if="block.type === 'notice'" :tone="block.tone" :title="block.title">{{ block.text }}</Notice>
         <p v-else class="post__p">{{ block.text }}</p>
       </template>
@@ -82,6 +91,10 @@ const crumbs = computed(() => [
 .post__image { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 20px; }
 .post__p { margin: 0; font-size: 15px; line-height: 28px; }
 .post__h2 { margin: 0; font-size: 18px; line-height: 30px; font-weight: 800; }
+/* D26 inline image: text-column wide, cover radius, height from the image ratio; 16px around on mobile (the gap) */
+.post__figure { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.post__figure-img { display: block; width: 100%; height: auto; border-radius: 20px; }
+.post__caption { font-size: 12px; line-height: 20px; color: var(--fg-3); text-align: start; }
 
 .side {
   display: flex;
@@ -123,6 +136,8 @@ const crumbs = computed(() => [
   .post__title { font-size: 36px; line-height: 52px; }
   .post__meta { font-size: 13px; line-height: 22px; }
   .post__image { border-radius: 28px; }
+  .post__figure { margin-block: 6px; } /* 18px gap + 6px = 24px above and below */
+  .post__figure-img { border-radius: 28px; }
   .post__p { font-size: 16px; line-height: 30px; }
   .post__h2 { font-size: 22px; line-height: 34px; }
 

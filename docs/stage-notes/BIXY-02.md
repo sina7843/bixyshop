@@ -34,7 +34,8 @@ until this stage wires their API (or phase F of the fix pack opens a form for th
 - `BlogEditorPage:publish`
 - `BlogEditorPage:پیش‌نمایش`
 - `BlogEditorPage:تغییر کاور`
-- `BlogEditorPage:<toolbar button label>`
+- `BlogEditorPage:<toolbar button label>` (تیتر، فهرست، پیوند، نکته; «جدول» was removed in D26)
+- `BlogEditorPage:تصویر`: after the D26 image form validates (jpg/png/webp, ≤ 2 MB, alt text), upload via `POST /admin/media` and insert the image block
 - `TextsSmsPage:save`
 - `BlogPage:more`: mobile «نمایش بیشتر» (DS-07) appends the next page of articles (`?page=n+1`); hide it on the last page
 - `TextsSmsPage:sendTest`
@@ -42,3 +43,7 @@ until this stage wires their API (or phase F of the fix pack opens a form for th
 - `ProfilePage:addId`
 - `ProfilePage:editId`
 - `ProfilePage:removeId`
+
+## Design decisions (phase E, owner-approved 2026-12-13)
+
+- D26: articles have an inline image block `{ type: 'image', src, alt, caption?, width, height }`. Upload accepts jpg, png or webp up to 2 MB (server re-checks type by content, size, and strips metadata); `alt` is required, `caption` optional. The API stores the image's pixel `width`/`height`, which the article page sets on the `<img>` (with `loading="lazy"`, `decoding="async"`) so nothing shifts. The editor toolbar has no «جدول».

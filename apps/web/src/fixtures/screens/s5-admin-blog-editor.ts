@@ -5,7 +5,6 @@ const tools = [
   { icon: 'external', label: 'پیوند' },
   { icon: 'image', label: 'تصویر' },
   { icon: 'info', label: 'نکته' },
-  { icon: 'grid', label: 'جدول' },
 ]
 
 export default {
@@ -62,7 +61,7 @@ export default {
     crumbs: ['بلاگ', 'آی‌دی پابجی'],
     saved: 'ذخیره ۲ دقیقه پیش',
     editTabs: ['متن', 'انتشار', 'سئو', 'مرتبط'],
-    tools: tools.slice(0, 5),
+    tools, // D26: «جدول» removed; mobile shows the same five tools as before
     body: [
       { type: 'p', text: 'آی‌دی پابجی همان شماره‌ای است که یوسی به آن واریز می‌شود. اگر یک رقم اشتباه باشد، بسته به اکانت دیگری می‌رسد.' },
       { type: 'h2', text: 'مرحله ۱: پروفایل را باز کنید' },
