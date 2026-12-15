@@ -111,7 +111,7 @@ async function signOut() {
           label="نام و نام خانوادگی"
           :input-props="{ name: 'name', autocomplete: 'name', maxlength: 60 }"
         />
-        <TextField label="شماره موبایل" :value="sample?.phone ?? displayPhone(me?.phone ?? '')" dir="ltr" read-only :help="sample?.phoneHelp ?? phoneHelp" />
+        <TextField label="شماره موبایل" :value="sample?.phone ?? displayPhone(me?.phone ?? '')" dir="ltr" read-only locked-reason="شماره‌ی موبایل قابل تغییر نیست." :help="sample?.phoneHelp ?? phoneHelp" />
         <TextField
           v-if="sample"
           v-model:value="email"
@@ -146,7 +146,7 @@ async function signOut() {
         <component :is="isDesktop ? 'h2' : 'h3'" id="pf-prefs" class="card__title">اعلان‌ها و نمایش</component>
         <template v-if="sample">
           <Switch label="پیامک وضعیت سفارش" :description="sample.orderSmsNote" :checked="sample.orderSms" disabled />
-          <Switch v-model:checked="ticketSms" label="پیامک پاسخ تیکت" />
+          <Switch v-model:checked="ticketSms" label="پیامک پاسخ تیکت" description="با خاموش کردن پیامک، وضعیت در پنل همچنان نمایش داده می‌شود." />
           <Switch v-model:checked="offers" label="پیشنهادها و تخفیف‌ها" :description="sample.offersNote" />
         </template>
         <SegmentedControl v-model:value="themeChoice" label="پوسته" :options="sample?.themes ?? themes" @change="onTheme" />

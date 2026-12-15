@@ -14,6 +14,7 @@ variants listed here; any other failure is a regression. The designer re-exports
 | `s3-checkout-verify-cart-cap`, `s3-checkout-verify-account-cap` desktop (under the gate) | DS-05 | The disabled «پرداخت» shows its reason «بعد از تأیید احراز فعال می‌شود» as 12 px `--fg-3` text under the button (was a title tooltip only). Any disabled Button with a reason does the same. |
 | `s2-game` (no pixel change in the design fixture) | DS-04 | The BuyBar shows «اول یک بسته انتخاب کنید.» or «آی‌دی بازی را درست وارد کنید.» under the bar while it is disabled; the design fixture has a package and an ID, so the board is unchanged. |
 | `s4-blog` mobile ×2, `s5-admin-orders--mobile-light` (over the gate); `s4-account-orders`, `s4-account-wallet` mobile, `s5-admin-orders--mobile-dark` (under the gate) | DS-07 | On mobile the `Pagination` under the list is a secondary Button «نمایش بیشتر» (appends the next page once the API serves it; hidden on the last page). Desktop keeps `Pagination`. |
+| `s4-account-profile` (all 4) | DS-08, DS-11 | Phone field: lock icon and «شماره‌ی موبایل قابل تغییر نیست.» before the existing help line (TextField shows lockedReason and help together); «پیامک پاسخ تیکت» switch gets the description «با خاموش کردن پیامک، وضعیت در پنل همچنان نمایش داده می‌شود.» |
 
 ## New UI
 
