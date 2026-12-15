@@ -2,6 +2,21 @@
 
 Catalog work that the fix pack built as UI only, so BIXY-02 picks up the backend part.
 
+## As built in BIXY-02 (2026-12-15)
+
+Contracts: `docs/bixy-02-contracts.md`. Decisions: `DECISIONS.md` rows of 2026-12-15.
+
+- Done on the API: search (S-02, server folding), games directory and categories (S-03, same slugs), game page,
+  home categories and games, `/admin/products` (game form, «فروش» switch, «نمایش در فروشگاه», field add/edit/delete
+  and order, «پیش‌نمایش»), the package form (`PackageFormPage:ذخیره بسته`), new pages `/admin/packages/:id`
+  (compliance, batches, codes) and `/admin/suppliers`. API paths differ from the sketches below: fields are
+  `/api/admin/fields/:id`, the order is `PUT /api/admin/products/:gameId/field-order`.
+- Still `notConnected` / fixtures only (DECISIONS item 4 not ticked): `ProductsPage:upload`, `PackageFormPage:upload`
+  (image upload + AVIF/WebP pipeline), banners, blog list/editor, texts, home picks, game page content and SEO editor
+  (V-06 body and FAQ JSON-LD), contact values, saved game IDs (F-UI-05). Store pages: per-page title/description/
+  canonical only; prerender proposed for BIXY-07.
+- The «رمز» field type is refused by the API (`FIELD_TYPE_BLOCKED`) until PRD-01; `?state=login` stays a fixture.
+
 ## Search (S-02)
 
 - The header search and `/search?q=…` filter the sample catalog on the client (`apps/web/src/lib/catalog.ts`,
