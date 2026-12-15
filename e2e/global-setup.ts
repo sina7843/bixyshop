@@ -1,14 +1,16 @@
 // Empties the throwaway e2e database (so OTP throttles and the single super_admin start fresh), then
-// provisions the staff account through the real CLI, exactly as an operator would.
+// provisions the staff account through the real CLI, exactly as an operator would. Against the compose stack
+// (E2E_BASE_URL) scripts/e2e-stack.mjs has already provisioned a fresh staff phone and set E2E_ENROLLMENT_CODE.
 import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { E2E_ENV } from './start-api.mjs'
 
-export const STAFF_PHONE = '09120000001'
+export const STAFF_PHONE = process.env.E2E_STAFF_PHONE ?? '09120000001'
 const apiDir = fileURLToPath(new URL('../apps/api/', import.meta.url))
 
 export default async function globalSetup() {
+  if (process.env.E2E_BASE_URL) return
   const pg = createRequire(apiDir + 'package.json')('pg')
   const client = new pg.Client({ connectionString: E2E_ENV.DATABASE_URL })
   await client.connect()

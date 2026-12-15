@@ -49,11 +49,32 @@ npm run test:db:up      # disposable Postgres container bixyshop-testdb on 127.0
 npm run typecheck
 npm test                # vitest in every workspace; api tests need the test db
 npm run build
-npx playwright install chromium   # once
-npm run test:e2e        # Playwright smoke + axe; starts api (mock values, db bixy_e2e) and web, or reuses running ones
+npm run test:e2e        # E2E smoke + axe against the compose stack, in the Playwright 1.56.0 image (below)
+npx playwright install chromium   # once, for test:e2e:dev only
+npm run test:e2e:dev    # same tests on the host against the dev servers; starts api (mock values, db bixy_e2e) and web, or reuses running ones
 docker compose -f compose.yaml config --quiet
 npm run test:db:down    # removes the test container
 ```
+
+### E2E smoke against the compose stack (`npm run test:e2e`)
+- Bring the stack up with a local override that turns on the mock dev inbox and allows staff phones in it
+  (`DEV_INBOX_ENABLED=true`, `MOCK_INBOX_PIN`, `DEV_INBOX_ALLOW_STAFF=true`; web built with `WEB_BUILD_MODE=staging`), e.g.
+  `docker compose -p bixyqa -f compose.yaml -f <your override>.yml up -d`.
+- `E2E_COMPOSE_PROJECT=bixyqa npm run test:e2e` (default project name `bixyshop`). Arguments go to `playwright test`, e.g. `npm run test:e2e -- -g 404`.
+- `scripts/e2e-stack.mjs` provisions a fresh staff phone per run with the real CLI inside the api container
+  (`--additional`), reads the stack's inbox PIN from the api container, and runs `e2e/` in
+  `mcr.microsoft.com/playwright:v1.56.0-noble` (the design-QA image; `@playwright/test` is pinned to 1.56.0) on the
+  `<project>_edge` network. Inside the container `http://localhost:8180` is forwarded to `web:8080`, so the page
+  origin matches the api's `PUBLIC_ORIGIN`. The staff TOTP secret only exists in the test run's memory (enrolled
+  through the UI with the one-time enrollment code); nothing secret is written to the repo.
+- Flows: customer OTP sign-in → profile name save → logout; staff OTP → TOTP enroll → `/admin` → logout (S-06);
+  a customer on `/admin` is sent back to the store and gets 403 from `/api/admin/*`; an unknown URL shows the
+  404 content with `?fixture=off` (C1); mobile menu and search (S-01, S-02); plus C5, ST-01 and ST-04. axe runs on
+  every page these flows visit and fails on serious or critical issues.
+- The stack keeps OTP throttles: about 6 OTP requests per run against 20 per IP per hour, so at most 3 runs an hour.
+- Windows may reserve the host port 8180 (`netsh interface ipv4 show excludedportrange protocol=tcp`). The test
+  does not use the host port, so publish another one and keep the origin:
+  `WEB_PORT=8480 COMPOSE_PUBLIC_ORIGIN=http://localhost:8180 docker compose ... up -d`.
 Test env values are set inside `apps/api/vitest.config.ts`; tests do not read `.env`.
 
 ## 6. Full stack in containers (Compose)

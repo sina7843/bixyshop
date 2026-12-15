@@ -8,12 +8,14 @@ import vue from '@vitejs/plugin-vue'
 const design = fileURLToPath(new URL('../../bixyshop-design-handoff/bixy-design/design-system', import.meta.url))
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ command, mode }) => ({
   plugins: [vue()],
   resolve: {
     alias: [
       // G-01: production bundles only the images its own pages use (src/lib/asset-urls.prod.ts).
       ...(mode === 'production' ? [{ find: /^@\/lib\/asset-urls$/, replacement: fileURLToPath(new URL('./src/lib/asset-urls.prod.ts', import.meta.url)) }] : []),
+      // The dev server and vitest serve each image at its path: no module per image (src/lib/asset-urls.dev.ts).
+      ...(command === 'serve' ? [{ find: /^@\/lib\/asset-urls$/, replacement: fileURLToPath(new URL('./src/lib/asset-urls.dev.ts', import.meta.url)) }] : []),
       { find: '@design', replacement: design },
       { find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) },
     ],
