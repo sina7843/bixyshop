@@ -71,3 +71,14 @@ permission and row state for each, and the sheet should be built from the action
 - Both pages poll `GET /api/payments/:id/status` (the «بررسی دوباره» button calls it too, `PaymentResultPage:recheck`)
   with backoff, and stop polling on a final state; the customer also gets the SMS. Reconciliation turns an old
   `unknown` into `success` or `failed` (and refunds the wallet share on failure).
+
+## Wallet top-up result (F-UI-09, UI built in the QA fix pack phase F)
+
+`/account/wallet/result?status=success|failed|pending|unknown` (same template as the payment result, review with
+`&fixture=design`, sample `s4-wallet-result.ts`): «کیف پول شارژ شد» / «شارژ انجام نشد» / «شارژ در انتظار تأیید» /
+«نتیجه شارژ هنوز مشخص نیست», action «بازگشت به کیف پول» (pending and unknown also «بررسی دوباره»).
+
+- The gateway callback of a top-up (`WalletPage:pay`) redirects here with the top-up's status; details «مبلغ شارژ»
+  and «شماره پیگیری» come from `GET /api/account/wallet/topups/:id` (own top-ups only).
+- Credit the wallet only after verify, once (idempotent on the gateway reference), in the same ledger transaction as
+  the top-up row; pending/unknown follow the payment polling and reconciliation rules (F-UI-10 above).

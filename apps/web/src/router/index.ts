@@ -38,6 +38,8 @@ const routes: RouteRecordRaw[] = [
       { path: 'help', name: 'help', component: () => import('@/pages/legal/DraftPage.vue') },
       // Order detail keeps the plain store shell (breadcrumb instead of the panel chrome).
       { path: 'account/orders/:orderId', name: 'account-order', component: () => import('@/pages/account/OrderDetailPage.vue') },
+      // F-UI-09: wallet top-up result, same template as the payment result.
+      { path: 'account/wallet/result', name: 'wallet-result', component: () => import('@/pages/store/PaymentResultPage.vue') },
       {
         path: 'account',
         component: () => import('@/layouts/AccountLayout.vue'),

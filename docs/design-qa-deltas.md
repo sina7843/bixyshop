@@ -82,6 +82,7 @@ variants listed here; any other failure is a regression. The designer re-exports
 | Package page «بسته تازه، PUBG Mobile» with Breadcrumb (مقدار LTR, روش قیمت «از دلار» / «ثابت», قیمت دلاری $ LTR, دلار, درصد سود ٪, سود ثابت (تومان), live «قیمت فروش امروز: ۴۴۴٬۶۰۹ تومان» + «با تغییر نرخ دلار پابجی، این قیمت هم عوض می‌شود.», قیمت فروش (تومان) for ثابت, برچسب, توضیح کوتاه, image slot, موجود, «ذخیره بسته») | F-UI-08 | `/admin/products/pubg/packages/new?fixture=design` (`&state=sample` fills the 325 یوسی sample) |
 | Order field Modal «فیلد تازه» / «ویرایش فیلد …» (عنوان فیلد, نوع متن/عدد/رمز/انتخابی, «گزینه‌ها» list for انتخابی, the «رمز» info Notice, اجباری, راهنما, «برای بسته‌های» همه / بسته‌های انتخابی + package checklist); «حذف فیلد …؟» ConfirmDialog | F-UI-08 | `/admin/products?fixture=design&open=field`, `&open=field-choice` |
 | Payment result «پرداخت در انتظار تأیید» (status=pending, ResultState pending, «بررسی دوباره» + «تماس با پشتیبانی», same layout as unknown; unknown board unchanged) | F-UI-10, D25 | `/payment/result?status=pending&fixture=design` (fixture s3-payment-result-pending.ts, no QA route) |
+| Wallet top-up result page (ResultState, four statuses with the given titles, «مبلغ شارژ» + «شماره پیگیری» in the sample, «بازگشت به کیف پول»; pending/unknown add «بررسی دوباره» and the auto-check line) | F-UI-09 | `/account/wallet/result?status=success&fixture=design` (also `failed`, `pending`, `unknown`) |
 
 ## Contract changes
 

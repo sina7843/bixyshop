@@ -76,6 +76,21 @@ describe('static pages with fixtures off (ST-02)', () => {
   })
 })
 
+describe('wallet top-up result with fixtures off (F-UI-09)', () => {
+  it.each([
+    ['success', 'کیف پول شارژ شد'],
+    ['failed', 'شارژ انجام نشد'],
+    ['pending', 'شارژ در انتظار تأیید'],
+    ['unknown', 'نتیجه شارژ هنوز مشخص نیست'],
+  ])('%s has its copy and the way back to the wallet', async (status, title) => {
+    const html = await render((await import('./store/PaymentResultPage.vue')).default, `/account/wallet/result?status=${status}`)
+    expect(html).toContain(title)
+    expect(html).toContain('بازگشت به کیف پول')
+    expect(html).not.toContain('پیگیری سفارش')
+    expect(html).not.toContain('aria-busy')
+  })
+})
+
 describe('screens without an API in this build (ST-01)', () => {
   it('a store screen is unavailable, with the way home', async () => {
     const html = await render((await import('./account/OrdersPage.vue')).default, '/account/orders')

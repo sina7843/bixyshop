@@ -2,6 +2,7 @@
 // P05 payment result: success / failed / pending / unknown / canceled, picked by ?status= (default success).
 // D25 / F-UI-10: «در انتظار تأیید» (pending: the bank answered, confirmation is on its way) is not «نامشخص» (unknown:
 // no answer yet); both re-check by themselves.
+// F-UI-09: /account/wallet/result?status=success|failed|pending|unknown is the wallet top-up result on the same template.
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { Button, DeliveryRow, ResultState, Spinner } from '@/ds'
@@ -39,8 +40,9 @@ interface ResultData {
 }
 
 const route = useRoute()
-const statuses: Status[] = ['success', 'failed', 'pending', 'unknown', 'canceled']
-const status = computed<Status>(() => statuses.find((s) => s === route.query.status) ?? 'success')
+const wallet = computed(() => route.path.startsWith('/account/wallet/'))
+const statuses = computed<Status[]>(() => (wallet.value ? ['success', 'failed', 'pending', 'unknown'] : ['success', 'failed', 'pending', 'unknown', 'canceled']))
+const status = computed<Status>(() => statuses.value.find((s) => s === route.query.status) ?? 'success')
 
 // ST-02: the static copy of each status, so the page renders without fixtures (as in production). Order number,
 // amounts and row count come with the payment API (BIXY-05); only the boards' samples (?fixture=design) have them.
@@ -69,8 +71,34 @@ const staticResult: Record<Status, ResultData> = {
     desktop: plain('پرداخت را در درگاه لغو کردید. سفارشی ثبت نشد، مبلغی کم نشد و سبد شما دست‌نخورده است.', 'پیش از پرداخت دوباره، قیمت‌ها و احراز لازم دوباره بررسی می‌شوند.'),
   },
 }
+// Copy parallel to the payment results; the amount and the reference come with the top-up API (BIXY-05).
+const walletResult: Record<Exclude<Status, 'canceled'>, ResultData> = {
+  success: {
+    status: 'success', image: 'States/payment-success.png', title: 'کیف پول شارژ شد', tab: 4,
+    ...both(plain('مبلغ به موجودی کیف پول شما اضافه شد و در خرید بعدی قابل استفاده است.')),
+  },
+  failed: {
+    status: 'failed', image: 'States/payment-failed.png', title: 'شارژ انجام نشد', tab: 4,
+    ...both(plain('موجودی کیف پول تغییری نکرد. اگر مبلغی از حساب بانکی شما کم شده، بانک آن را برمی‌گرداند (مدت دقیق: منتظر تأیید فنی).')),
+  },
+  pending: {
+    status: 'pending', image: 'States/payment-pending.png', title: 'شارژ در انتظار تأیید', tab: 4,
+    ...both(plain('تأیید بانک معمولاً چند دقیقه طول می‌کشد. این صفحه خودش به‌روز می‌شود.')),
+  },
+  unknown: {
+    status: 'unknown', image: 'States/payment-pending.png', title: 'نتیجه شارژ هنوز مشخص نیست', tab: 4,
+    ...both(plain('پاسخ بانک هنوز نرسیده است. تا روشن شدن نتیجه دوباره شارژ نکنید. این صفحه خودش به‌روز می‌شود و نتیجه را پیامک هم می‌کنیم.')),
+  },
+}
+const walletSample = useScreenData<{ details: Board['details'] }>('s4-wallet-result')
 const sample = useScreenData<ResultData>(() => `s3-payment-result-${status.value}`)
-const fx = computed(() => sample.value ?? staticResult[status.value])
+const fx = computed<ResultData>(() => {
+  if (!wallet.value) return sample.value ?? staticResult[status.value]
+  const base = walletResult[status.value as Exclude<Status, 'canceled'>]
+  if (!walletSample.value) return base
+  const b = { ...base.mobile, details: walletSample.value.details }
+  return { ...base, mobile: b, desktop: b, autoCheck: status.value === 'pending' || status.value === 'unknown' ? 'بررسی خودکار هر ۱۵ ثانیه (نمونه)' : undefined }
+})
 const board = computed(() => (isDesktop.value ? fx.value.desktop : fx.value.mobile))
 const details = computed<KeyValueItem[]>(() =>
   board.value.details.map(({ amount, ...d }) => (amount == null ? d : { ...d, value: `${formatToman(amount)} تومان` })),
@@ -95,9 +123,9 @@ function recheck() {
 </script>
 
 <template>
-  <!-- DESIGN REVIEW NEEDED: F-UI-10 (status=pending) -->
+  <!-- DESIGN REVIEW NEEDED: F-UI-10 (status=pending), F-UI-09 (wallet top-up results) -->
   <main class="result">
-    <h1 class="bx-sr">نتیجه پرداخت</h1>
+    <h1 class="bx-sr">{{ wallet ? 'نتیجه شارژ کیف پول' : 'نتیجه پرداخت' }}</h1>
     <section class="result__card">
       <ResultState :status="fx.status" :image="asset(fx.image)" :title="fx.title" :description="board.description" :details="details" />
       <div v-if="fx.autoCheck" class="result__auto">
@@ -105,7 +133,11 @@ function recheck() {
         <span>{{ fx.autoCheck }}</span>
       </div>
       <div class="result__actions">
-        <template v-if="fx.status === 'success'">
+        <template v-if="wallet">
+          <Button v-if="fx.status === 'pending' || fx.status === 'unknown'" variant="secondary" size="lg" :block="!isDesktop" icon="refresh" :loading="busy" @click="recheck">بررسی دوباره</Button>
+          <Button :variant="fx.status === 'pending' || fx.status === 'unknown' ? 'ghost' : 'primary'" size="lg" :block="!isDesktop" icon="wallet" to="/account/wallet">بازگشت به کیف پول</Button>
+        </template>
+        <template v-else-if="fx.status === 'success'">
           <Button variant="primary" size="lg" :block="!isDesktop" icon-end="arrow-left" :to="fx.orderId ? `/account/orders/${fx.orderId}` : '/account/orders'">پیگیری سفارش</Button>
           <Button variant="ghost" :size="isDesktop ? 'lg' : 'md'" :block="!isDesktop" to="/">بازگشت به خانه</Button>
         </template>
