@@ -42,6 +42,8 @@ const multiService = computed(() => (fx.value?.services.length ?? 0) >= 2)
 const step = (n: number) => faDigits(multiService.value ? n : n - 1)
 // ponytail: the field types/validation are still open (awaiting technical confirmation), so only the
 // board's validated sample value shows the success state; real validation comes with the game's field schema.
+// DS-04: the BuyBar says why it is disabled.
+const buyReason = computed(() => (!pkg.value ? 'اول یک بسته انتخاب کنید.' : !gameId.value?.trim() ? 'آی‌دی بازی را درست وارد کنید.' : undefined))
 const idOk = computed(() => !!fx.value && gameId.value === fx.value.account.value)
 
 function addToCart() {
@@ -93,7 +95,7 @@ function addToCart() {
         </div>
 
         <div class="gp-buy">
-          <BuyBar :amount="pkg?.price ?? 0" :sticky="false" :disabled="!pkg || !gameId" @action="addToCart" />
+          <BuyBar :amount="pkg?.price ?? 0" :sticky="false" :disabled="!!buyReason" :disabled-reason="buyReason" @action="addToCart" />
         </div>
       </section>
 
@@ -158,7 +160,7 @@ function addToCart() {
       </section>
 
       <Teleport defer to="#bx-bottom-slot">
-        <BuyBar :amount="pkg?.price ?? 0" :disabled="!pkg || !gameId" @action="addToCart" />
+        <BuyBar :amount="pkg?.price ?? 0" :disabled="!!buyReason" :disabled-reason="buyReason" @action="addToCart" />
       </Teleport>
     </template>
   </main>

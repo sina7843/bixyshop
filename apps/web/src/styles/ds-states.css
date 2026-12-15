@@ -61,3 +61,9 @@
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .bx-tabs__tab, .bx-fchip, .bx-article, .bx-game { transition: background-color .15s, color .15s, border-color .15s, transform .15s; }
 }
+
+/* DS-05: a disabled button's reason as visible text under it (Button wraps itself in .bx-btn-wrap). */
+.bx-btn-wrap { display: inline-flex; flex-direction: column; align-items: center; max-width: 100%; }
+.bx-btn-wrap--block { display: flex; align-items: stretch; width: 100%; }
+.bx-btn__reason { margin-block-start: 4px; font-size: 12px; line-height: 18px; color: var(--fg-3); text-align: center; }
+.bx-buybar__reason { grid-column: 1 / -1; margin-block-start: 4px; font-size: 12px; line-height: 18px; color: var(--fg-3); }

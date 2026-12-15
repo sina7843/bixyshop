@@ -1,3 +1,7 @@
+<script lang="ts">
+let seq = 0
+</script>
+
 <script setup lang="ts">
 import { formatToman } from '@/lib/format'
 import Button from './Button.vue'
@@ -10,6 +14,8 @@ withDefaults(
     icon?: string
     note?: string
     disabled?: boolean
+    /** visible text under the action while disabled (DS-04) */
+    disabledReason?: string
     loading?: boolean
     sticky?: boolean
   }>(),
@@ -18,6 +24,7 @@ withDefaults(
 
 // The bar's single primary action. A disabled/loading native button fires no click, so this never emits then.
 const emit = defineEmits<{ action: [] }>()
+const reasonId = `bx-buybar-reason-${++seq}`
 </script>
 
 <template>
@@ -27,8 +34,17 @@ const emit = defineEmits<{ action: [] }>()
       <b>{{ formatToman(amount) }}{{ ' ' }}<span>تومان</span></b>
       <em v-if="$slots.note || note"><slot name="note">{{ note }}</slot></em>
     </div>
-    <Button variant="primary" size="lg" :icon="icon" :disabled="disabled" :loading="loading" @click="emit('action')">
+    <Button
+      variant="primary"
+      size="lg"
+      :icon="icon"
+      :disabled="disabled"
+      :loading="loading"
+      :aria-describedby="disabled && disabledReason ? reasonId : undefined"
+      @click="emit('action')"
+    >
       <slot name="action">{{ action }}</slot>
     </Button>
+    <small v-if="disabled && disabledReason" :id="reasonId" class="bx-buybar__reason">{{ disabledReason }}</small>
   </div>
 </template>
