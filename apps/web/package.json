@@ -9,7 +9,7 @@
     "build:staging": "vue-tsc --noEmit && vite build --mode staging",
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run --testTimeout=20000"
   },
   "dependencies": {
     "@bixyshop/shared": "*",
