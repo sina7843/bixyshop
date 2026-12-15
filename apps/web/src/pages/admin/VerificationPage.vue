@@ -7,24 +7,94 @@ import PageState from '@/components/PageState.vue'
 import { Button, ConfirmDialog, Icon, IconButton, KeyValueList, Notice, Select, StatusChip, Tabs, TextField, VerificationChip } from '@/ds'
 import { fixturesOn, useScreen } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
-import { copied, notConnected } from '@/lib/toast'
+import { copied, notConnected, toast } from '@/lib/toast'
+import { errorMessage } from '@/lib/api'
+import { formatToman } from '@/lib/format'
+import { adminDecide, adminPolicy, adminQueue, adminReasons, adminRequest, irrToToman, levelLabel, resultSourceFa, waitText, type QueueDetail } from '@/lib/kyc'
+import { REQUEST_STATUS_FA, RISK_FLAG_FA, type RiskFlagKind } from '@bixyshop/shared'
 
-const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s5-admin-verification').default>('s5-admin-verification')
-const v = computed(() => (fx.value ? (isDesktop.value ? fx.value.desktop : fx.value.mobile) : null))
+type Screen = typeof import('@/fixtures/screens/s5-admin-verification').default & { live?: { detail: QueueDetail | null } }
 
+const route = useRoute()
 const tab = ref(0)
+const TABS = ['open', 'changes', 'done'] as const
+
+// BIXY-04 loader: the queue of the chosen tab (GET /api/admin/verifications), the selected request
+// (`?request=`, else the first) and the server's reason list. Needs `verification` on the server.
+async function load(): Promise<Screen> {
+  const [{ items, counts }, { reasons }, { policy }] = [await adminQueue(TABS[tab.value]!), await adminReasons(), await adminPolicy()]
+  const want = typeof route.query.request === 'string' ? route.query.request : null
+  const pick = items.find((i) => i.id === want) ?? items[0] ?? null
+  const detail = pick ? (await adminRequest(pick.id)).request : null
+  const lv = (n: number) => levelLabel(policy.levels, n)
+  const queue = items.map((i) => ({ id: i.id, name: i.name ?? 'بدون نام', phone: i.phone, wait: waitText(i.createdAt), level: lv(i.level), reason: i.trigger?.messageFa ?? (i.appealOf ? 'درخواست بازبینی' : 'درخواست مشتری') }))
+  const notice = detail?.trigger
+    ? `${detail.trigger.messageFa ?? ''}${detail.trigger.cartTotalIrr ? ` جمع سبد: ${formatToman(irrToToman(detail.trigger.cartTotalIrr))} تومان.` : ''} پرداخت تا تصمیم شما انجام نمی‌شود.`
+    : detail?.appealOf
+      ? `مشتری درخواست بازبینی فرستاده است: ${detail.note ?? ''}`
+      : 'مشتری خودش درخواست ارتقای سطح فرستاده است.'
+  const title = detail ? `${detail.name ?? 'بدون نام'}، درخواست ${lv(detail.level)}` : 'درخواستی در این بخش نیست'
+  const meta = detail ? `${REQUEST_STATUS_FA[detail.status]}، ارسال: ${waitText(detail.createdAt)} پیش` : ''
+  return {
+    subtitle: 'درخواست‌هایی که پیش از پرداخت احراز می‌خواهند و منتظر تصمیم شما هستند.',
+    tabsTop: [{ label: 'منتظر بررسی', count: counts.open }, { label: 'منتظر اصلاح مشتری', count: counts.changes }, { label: 'بررسی‌شده' }],
+    selected: detail?.id ?? '',
+    queue,
+    status: (detail && (detail.status === 'manual_review' || detail.status === 'provider_pending') ? 'pending' : detail?.status === 'changes_requested' ? 'fix' : detail && detail.level >= 3 ? 'l2' : 'l1') as 'pending',
+    fieldsKv: detail
+      ? [
+          { label: 'نام', value: detail.name ?? '—' },
+          { label: 'موبایل', value: detail.phone, ltr: true },
+          { label: 'کد ملی', value: detail.nationalCode ?? detail.nationalCodeMasked ?? '—', ltr: true },
+          { label: 'سطح فعلی', value: lv(detail.currentLevel) },
+          { label: 'مجموع خرید حساب', value: `${formatToman(irrToToman(detail.accountTotalIrr) ?? '0')} تومان` },
+          { label: 'نتیجه بررسی', value: resultSourceFa(detail) },
+          ...detail.openFlags.map((f) => ({ label: 'علامت ریسک', value: RISK_FLAG_FA[f.kind as RiskFlagKind] ?? f.kind })),
+        ]
+      : [],
+    reasons,
+    messagePlaceholder: 'مثلاً: شماره موبایل به نام خودتان نیست',
+    approveLabel: detail ? `تأیید ${lv(detail.level)}` : 'تأیید',
+    mobile: { title, meta, notice, docs: [], next: queue.filter((q) => q.id !== detail?.id) },
+    desktop: { title, meta, notice, docs: [] },
+    live: { detail },
+  } as unknown as Screen
+}
+const { data: fx, state: screen, retry } = useScreen<Screen>('s5-admin-verification', { load })
+const v = computed(() => (fx.value ? (isDesktop.value ? fx.value.desktop : fx.value.mobile) : null))
+const live = computed(() => fx.value?.live ?? null)
+const open = computed(() => !live.value || (!!live.value.detail && live.value.detail.status === 'manual_review'))
+if (!fixturesOn) watch([tab, () => route.query.request], () => void retry())
+
 const reason = ref('')
 const message = ref('')
 const reasonError = ref('')
 const busy = ref<'approve' | 'revise' | 'reject' | null>(null)
 
+async function decide(action: 'approve' | 'request-changes' | 'reject', body: { reasonId?: string; message?: string }, key: 'approve' | 'revise' | 'reject') {
+  const id = live.value?.detail?.id
+  if (!id) return
+  busy.value = key
+  try {
+    const r = await adminDecide(id, action, body)
+    toast(REQUEST_STATUS_FA[r.request.status])
+    reason.value = ''
+    message.value = ''
+    await retry()
+  } catch (e) {
+    toast(errorMessage(e), 'err')
+  } finally {
+    busy.value = null
+  }
+}
+
 function approve() {
-  // API: POST /admin/verifications/:id/approve (raises the level, releases the held payment, sends the SMS)
-  notConnected('VerificationPage:approve')
+  // Raises the level (server); the held payment and the SMS are BIXY-05 work.
+  if (!live.value) return notConnected('VerificationPage:approve')
+  void decide('approve', { message: message.value || undefined }, 'approve')
 }
 // F-UI-13 (D11): «درخواست اصلاح» opens the reason sheet (reason + «توضیح برای مشتری»), prefilled from the decision card.
 // Review: ?fixture=design&open=revise | reject
-const route = useRoute()
 const reviseOpen = ref(false)
 const sheet = ref({ reason: '', message: '', error: '' })
 function revise() {
@@ -37,16 +107,18 @@ function sendRevise() {
   reason.value = sheet.value.reason
   message.value = sheet.value.message
   reviseOpen.value = false
-  // API: POST /admin/verifications/:id/request-changes { reason, message }
-  notConnected('VerificationPage:revise')
+  if (!live.value) return notConnected('VerificationPage:revise')
+  void decide('request-changes', { reasonId: sheet.value.reason, message: sheet.value.message || undefined }, 'revise')
 }
 // D11: rejecting needs a reason too; it runs only after ConfirmDialog (DS-12) and sends that reason.
 const rejectAsk = ref(false)
 const reasonLabels = computed(() => fx.value?.reasons.map((r) => r.label) ?? [])
 function reject(why?: string) {
   rejectAsk.value = false
-  // API: POST /admin/verifications/:id/reject { reason, message }
-  if (why) notConnected('VerificationPage:reject')
+  if (!why) return
+  if (!live.value) return notConnected('VerificationPage:reject')
+  const reasonId = fx.value?.reasons.find((r) => r.label === why)?.value
+  void decide('reject', { reasonId, message: message.value || undefined }, 'reject')
 }
 if (fixturesOn && route.query.open) {
   let done = false
@@ -117,7 +189,7 @@ if (fixturesOn && route.query.open) {
 
         <Notice tone="info" title="چرا احراز لازم شد">{{ v.notice }}</Notice>
 
-        <div class="vf-cols">
+        <div v-if="!live || live.detail" class="vf-cols">
           <section class="vf-card">
             <b class="vf-card__title">اطلاعات ارسالی</b>
             <KeyValueList @copy="copied" :items="fx.fieldsKv" />
@@ -131,7 +203,7 @@ if (fixturesOn && route.query.open) {
           </section>
         </div>
 
-        <section class="vf-card vf-decide">
+        <section v-if="!live || live.detail" class="vf-card vf-decide">
           <b class="vf-card__title">تصمیم</b>
           <div class="vf-fields">
             <Select
@@ -145,12 +217,12 @@ if (fixturesOn && route.query.open) {
             <TextField v-model:value="message" label="پیام به مشتری (اختیاری)" :placeholder="fx.messagePlaceholder" :multiline="!isDesktop" :rows="3" />
           </div>
           <div class="vf-actions">
-            <Button variant="primary" :size="isDesktop ? 'md' : 'lg'" :block="!isDesktop" icon="check" :loading="busy === 'approve'" :disabled="!!busy" @click="approve">
+            <Button variant="primary" :size="isDesktop ? 'md' : 'lg'" :block="!isDesktop" icon="check" :loading="busy === 'approve'" :disabled="!!busy || !open" :disabled-reason="!open ? 'این درخواست منتظر بررسی نیست' : undefined" @click="approve">
               {{ fx.approveLabel }}
             </Button>
             <div class="vf-actions__rest">
-              <Button variant="secondary" icon="edit" :loading="busy === 'revise'" :disabled="!!busy" @click="revise">درخواست اصلاح</Button>
-              <Button variant="ghost" icon="x-circle" :loading="busy === 'reject'" :disabled="!!busy" @click="rejectAsk = true">رد درخواست</Button>
+              <Button variant="secondary" icon="edit" :loading="busy === 'revise'" :disabled="!!busy || !open" :disabled-reason="!open ? 'این درخواست منتظر بررسی نیست' : undefined" @click="revise">درخواست اصلاح</Button>
+              <Button variant="ghost" icon="x-circle" :loading="busy === 'reject'" :disabled="!!busy || !open" :disabled-reason="!open ? 'این درخواست منتظر بررسی نیست' : undefined" @click="rejectAsk = true">رد درخواست</Button>
             </div>
           </div>
           <span class="vf-hint">

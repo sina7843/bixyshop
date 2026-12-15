@@ -1,7 +1,9 @@
 <script setup lang="ts">
 // s5-admin-customers (A07): customer list with the open customer's detail (side card on desktop, bottom sheet on mobile).
 import { computed, ref, watch } from 'vue'
-import { STAFF_ROLES, type AdminUsersResponse } from '@bixyshop/shared'
+import type { KycLevelConfig } from '@bixyshop/shared'
+import { irrToToman, levelLabel } from '@/lib/kyc'
+import { formatToman } from '@/lib/format'
 import { BottomSheet, Button, ConfirmDialog, DataTable, EmptyState, FilterBar, FulfillmentChip, KeyValueList, Notice, Pagination, PaymentChip, Skeleton, StatusChip, VerificationChip } from '@/ds'
 import type { FilterChip } from '@/ds/FilterBar.vue'
 import PageState from '@/components/PageState.vue'
@@ -42,7 +44,8 @@ watch(
 // S-10: without fixtures (production, ?fixture=off) the list is the real GET /api/admin/users. That endpoint returns
 // name, phone (masked unless canOnCustomer 'fullPhone'), status and sign-up date; level, wallet and cap columns
 // come with BIXY-04/05 (stage notes) and show «—». Staff accounts are not customers and are left out.
-type LiveRow = { id: string; name: string; phone: string; status: 'active' | 'blocked'; created: string }
+interface AdminCustomersResponse { levels: KycLevelConfig[]; customers: { id: string; phone: string; displayName: string | null; status: 'active' | 'blocked'; createdAt: string; kycLevel: number; accountTotalIrr: string }[] }
+type LiveRow = { id: string; name: string; phone: string; status: 'active' | 'blocked'; created: string; level: string; cap: string }
 const liveColumns = [
   { key: 'name', label: 'مشتری' },
   { key: 'phone', label: 'موبایل', ltr: true },
@@ -53,10 +56,18 @@ const liveColumns = [
   { key: 'cap', label: 'مجموع خرید از سقف حساب' },
 ]
 async function fetchLive(): Promise<LiveRow[]> {
-  const r = await api<AdminUsersResponse>('/api/admin/users')
-  return r.users
-    .filter((u) => !u.roles.some((role) => (STAFF_ROLES as readonly string[]).includes(role)))
-    .map((u) => ({ id: u.id, name: u.displayName || '—', phone: u.phone, status: u.status, created: new Date(u.createdAt).toLocaleDateString('fa-IR-u-ca-persian', { dateStyle: 'medium' }) }))
+  // BIXY-04: GET /api/admin/customers (`view`, staff left out by the server) adds the KYC level and the account
+  // total since sign-up (D5). The wallet column comes with BIXY-05.
+  const r = await api<AdminCustomersResponse>('/api/admin/customers')
+  return r.customers.map((u) => ({
+    id: u.id,
+    name: u.displayName || '—',
+    phone: u.phone,
+    status: u.status,
+    created: new Date(u.createdAt).toLocaleDateString('fa-IR-u-ca-persian', { dateStyle: 'medium' }),
+    level: levelLabel(r.levels, u.kycLevel),
+    cap: `${formatToman(irrToToman(u.accountTotalIrr) ?? '0')} تومان`,
+  }))
 }
 // ST-01: the live list has the same loading / empty / error states (15 s timeout) as every screen.
 const { data: live, state: liveState, retry: loadLive } = useScreen<LiveRow[]>('admin-customers-live', {
@@ -217,7 +228,7 @@ function confirmBlock() {
     </Notice>
     <div v-else-if="liveState === 'loading' || !live" class="cus__live-wait" aria-busy="true"><Skeleton :height="48" /><Skeleton :height="48" /><Skeleton :height="48" /></div>
     <EmptyState v-else-if="liveState === 'empty'" title="هنوز موردی ثبت نشده" />
-    <DataTable v-else :columns="liveColumns" :rows="live.map((r) => ({ ...r, level: '—', wallet: '—', cap: '—' }))" row-key="id" label="فهرست مشتریان">
+    <DataTable v-else :columns="liveColumns" :rows="live.map((r) => ({ ...r, wallet: '—' }))" row-key="id" label="فهرست مشتریان">
       <template #cell-phone="{ value }"><bdi class="bx-id" dir="ltr">{{ value }}</bdi></template>
       <template #cell-status="{ value }">
         <StatusChip :tone="value === 'active' ? 'ok' : 'err'" size="sm">{{ value === 'active' ? 'فعال' : 'مسدود' }}</StatusChip>
