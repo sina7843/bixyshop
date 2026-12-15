@@ -163,7 +163,8 @@ function exportFile() {
       </RouterLink>
       <NoResults v-if="!rows.length" @clear="clearFilters" />
       <div class="ord__pager">
-        <Pagination v-model:page="page" :pages="fx.pages" />
+        <!-- DS-07: mobile appends the next page (API: GET /admin/orders?page=page+1) -->
+        <Button v-if="page < fx.pages" variant="secondary" @click="notConnected('OrdersPage:more (admin)')">نمایش بیشتر</Button>
       </div>
     </template>
   </main>

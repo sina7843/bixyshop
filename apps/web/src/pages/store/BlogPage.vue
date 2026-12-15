@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watchEffect } from 'vue'
 import PageState from '@/components/PageState.vue'
-import { ArticleCard, Pagination, Tabs } from '@/ds'
+import { ArticleCard, Button, Pagination, Tabs } from '@/ds'
 import { useScreen } from '@/fixtures'
 import { asset } from '@/lib/assets'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
+import { notConnected } from '@/lib/toast'
 
 const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s4-blog').default>('s4-blog')
 
@@ -45,7 +46,9 @@ const link = (slug: string) => ({ name: 'article', params: { articleSlug: slug }
     </template>
 
     <div class="blog__pages">
-      <Pagination v-model:page="page" :pages="fx.pages" />
+      <!-- DS-07: mobile appends the next page (API: GET articles?page=page+1) -->
+      <Pagination v-if="isDesktop" v-model:page="page" :pages="fx.pages" />
+      <Button v-else-if="page < fx.pages" variant="secondary" @click="notConnected('BlogPage:more')">نمایش بیشتر</Button>
     </div>
   </main>
   <PageState v-else :state="screen" :empty="{ title: 'هنوز مطلبی منتشر نشده' }" @retry="retry" />

@@ -120,7 +120,9 @@ const cols = [
       <NoResults v-if="!rows.length" @clear="kind = 'all'" />
 
       <div class="wal-tx__pages">
-        <Pagination v-model:page="page" :pages="fx.pages" />
+        <!-- DS-07: mobile appends the next page (API: GET /wallet/transactions?page=page+1) -->
+        <Pagination v-if="isDesktop" v-model:page="page" :pages="fx.pages" />
+        <Button v-else-if="page < fx.pages" variant="secondary" @click="notConnected('WalletPage:more (account)')">نمایش بیشتر</Button>
       </div>
     </section>
   </main>

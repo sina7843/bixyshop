@@ -9,6 +9,7 @@ import { useScreen } from '@/fixtures'
 import { formatToman } from '@/lib/format'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
+import { notConnected } from '@/lib/toast'
 
 const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s4-account-orders').default>('s4-account-orders')
 
@@ -59,7 +60,9 @@ const orders = computed(() =>
       </div>
       <NoResults v-if="!orders.length" @clear="filter = 0" />
       <div class="ord__pages">
-        <Pagination v-model:page="page" :pages="board.pages" />
+        <!-- DS-07: mobile appends the next page (API: GET /account/orders?page=page+1) -->
+        <Pagination v-if="isDesktop" v-model:page="page" :pages="board.pages" />
+        <Button v-else-if="page < board.pages" variant="secondary" @click="notConnected('OrdersPage:more (account)')">نمایش بیشتر</Button>
       </div>
     </section>
   </main>

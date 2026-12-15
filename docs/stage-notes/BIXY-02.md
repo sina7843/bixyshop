@@ -36,6 +36,7 @@ until this stage wires their API (or phase F of the fix pack opens a form for th
 - `BlogEditorPage:تغییر کاور`
 - `BlogEditorPage:<toolbar button label>`
 - `TextsSmsPage:save`
+- `BlogPage:more`: mobile «نمایش بیشتر» (DS-07) appends the next page of articles (`?page=n+1`); hide it on the last page
 - `TextsSmsPage:sendTest`
 - `TextsSmsPage:متن جدید`
 - `ProfilePage:addId`
