@@ -72,6 +72,7 @@ variants listed here; any other failure is a regression. The designer re-exports
 | Game page SEO section «درباره {نام بازی}» with «ادامه مطلب» / «بستن» | V-06 | `/games/pubg-mobile?fixture=design` (end of the page) |
 | Staff: invite form «دعوت همکار» (شماره موبایل LTR, نام, نقش, permission Checkbox list of §9), «نقش جدید» (نام نقش + permissions), staff actions menu («تغییر نقش» form, «غیرفعال کردن» and «بازنشانی ورود دومرحله‌ای» through ConfirmDialog); Modal ≥768 px, BottomSheet below (components/FormDialog.vue) | F-UI-01 | `/admin/settings/staff?fixture=design&open=invite`, `&open=role`, `&open=actions` |
 | Rates: «دلار تازه» form (نام دلار, روش به‌روزرسانی «دستی» / «از سرویس نرخ», نرخ امروز (تومان) for manual, live line «هر ۱ دلار = … تومان», «ساخت دلار») and «ویرایش نرخ {دلار}» (نرخ امروز, live line, warn Notice «با ذخیره، قیمت {n} بسته‌ی وابسته عوض می‌شود.», «ذخیره نرخ»; the modal is the confirm step) | F-UI-02 | `/admin/rates?fixture=design&open=dollar`, `&open=rate` |
+| Texts: «متن آماده‌ی جدید» form (عنوان, متن multiline, variable chips {شماره سفارش} {ردیف} {بسته} {مبلغ} appended to the text, «ذخیره متن») from «متن جدید» | F-UI-03 | `/admin/content/texts?fixture=design&open=canned` |
 
 ## Contract changes
 

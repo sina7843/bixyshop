@@ -1,9 +1,11 @@
 <script setup lang="ts">
 // s5-admin-texts-sms: texts and SMS (stage5/TextsMobile.dc.html, stage5/TextsDesktop.dc.html). Requirements A13, A16.
 import { ref, watchEffect } from 'vue'
+import { useRoute } from 'vue-router'
+import FormDialog from '@/components/FormDialog.vue'
 import PageState from '@/components/PageState.vue'
 import { Button, StatusChip, Switch, Tabs, TextField } from '@/ds'
-import { useScreen } from '@/fixtures'
+import { fixturesOn, useScreen } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
 
@@ -32,6 +34,27 @@ function sendTest() {
   notConnected('TextsSmsPage:sendTest')
 }
 // API: GET /admin/sms/templates/:event/preview returns the rendered preview and the length note for the edited text.
+
+// F-UI-03 «متن آماده‌ی جدید» (BIXY-06 wires it). Review: ?fixture=design&open=canned
+const route = useRoute()
+const cannedOpen = ref(fixturesOn && route.query.open === 'canned')
+const canned = ref({ title: '', body: '' })
+const cannedError = ref<{ title?: string; body?: string }>({})
+function newCanned() {
+  canned.value = { title: '', body: '' }
+  cannedError.value = {}
+  cannedOpen.value = true
+}
+function saveCanned() {
+  cannedError.value = {
+    title: canned.value.title.trim() ? undefined : 'عنوان را بنویسید.',
+    body: canned.value.body.trim() ? undefined : 'متن را بنویسید.',
+  }
+  if (cannedError.value.title || cannedError.value.body) return
+  // API: POST /admin/canned-texts { title, body } (docs/stage-notes/BIXY-06.md)
+  cannedOpen.value = false
+  notConnected('TextsSmsPage:ذخیره متن آماده')
+}
 </script>
 
 <template>
@@ -113,8 +136,7 @@ function sendTest() {
           <h2 id="tx-canned-h">متن‌های آماده پشتیبانی</h2>
           <span v-if="isDesktop">همکاران در تیکت با یک کلیک از این‌ها استفاده می‌کنند. متن‌ها نمونه‌اند.</span>
         </div>
-        <!-- API: POST /admin/canned-texts opens the new-text form (not designed yet). -->
-        <Button @click="notConnected('TextsSmsPage:متن جدید')" :variant="isDesktop ? 'secondary' : 'ghost'" :size="isDesktop ? 'sm' : 'md'" icon="plus">متن جدید</Button>
+        <Button @click="newCanned" :variant="isDesktop ? 'secondary' : 'ghost'" :size="isDesktop ? 'sm' : 'md'" icon="plus">متن جدید</Button>
       </div>
       <div class="tx-canned__list">
         <div v-for="c in fx.canned" :key="c.title" class="tx-text">
@@ -128,6 +150,17 @@ function sendTest() {
       </div>
     </section>
   </main>
+  <template v-if="fx">
+    <!-- DESIGN REVIEW NEEDED: F-UI-03 -->
+    <FormDialog v-if="cannedOpen" title="متن آماده‌ی جدید" submit-label="ذخیره متن" @submit="saveCanned" @close="cannedOpen = false">
+      <TextField v-model:value="canned.title" label="عنوان" required :error="cannedError.title" />
+      <TextField v-model:value="canned.body" label="متن" required multiline :rows="4" :error="cannedError.body" help="متن پیش از استفاده در تیکت‌ها تأیید می‌شود." />
+      <div class="tx-vars tx-vars--form" role="group" aria-label="افزودن متغیر">
+        <span class="tx-vars__label">افزودن متغیر:</span>
+        <button v-for="v in fx.vars" :key="v" type="button" class="tx-var" @click="canned.body = canned.body + v">{{ v }}</button>
+      </div>
+    </FormDialog>
+  </template>
   <PageState v-else :state="screen" @retry="retry" />
 </template>
 
@@ -231,6 +264,25 @@ p {
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
+}
+.tx-vars--form {
+  align-items: center;
+  flex-wrap: wrap;
+  overflow-x: visible;
+  gap: 14px 6px;
+}
+.tx-vars--form .tx-vars__label {
+  font-size: 12px;
+  color: var(--fg-3);
+}
+/* 44px hit area around the 30px chip */
+.tx-vars--form .tx-var {
+  position: relative;
+}
+.tx-vars--form .tx-var::before {
+  content: '';
+  position: absolute;
+  inset: -7px 0;
 }
 .tx-canned {
   display: flex;

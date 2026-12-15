@@ -39,7 +39,7 @@ until this stage wires their API (or phase F of the fix pack opens a form for th
 - `TextsSmsPage:save`
 - `BlogPage:more`: mobile «نمایش بیشتر» (DS-07) appends the next page of articles (`?page=n+1`); hide it on the last page
 - `TextsSmsPage:sendTest`
-- `TextsSmsPage:متن جدید`
+- `TextsSmsPage:ذخیره متن آماده` (F-UI-03 form «متن آماده‌ی جدید»; backend in BIXY-06.md)
 - `ProfilePage:addId`
 - `ProfilePage:editId`
 - `ProfilePage:removeId`

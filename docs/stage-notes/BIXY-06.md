@@ -42,3 +42,15 @@ This stage:
   web; each new chat sends a push notification; an offline message becomes a ticket; a chat started from an order
   carries the order and row; members are identified by their phone. A chat outage never blocks tickets.
 - Tickets stay: requests about one order or row (D20) and messages outside working hours.
+
+## Canned support texts (F-UI-03, UI built in the QA fix pack phase F)
+
+`/admin/content/texts` → «متن جدید» opens «متن آماده‌ی جدید» (review: `?fixture=design&open=canned`): «عنوان», «متن»
+(multiline) and the variable chips `{شماره سفارش}`, `{ردیف}`, `{بسته}`, `{مبلغ}`; save id `TextsSmsPage:ذخیره متن آماده`.
+
+- `POST /api/admin/canned-texts` { title, body } needs `content`; a new text is «منتظر تأیید» until a second
+  colleague with `content` approves it (only approved texts reach customers, as the page says); audited.
+- The server validates the variables (only these four, balanced braces) and renders them per ticket from the
+  ticket's order and row (`{مبلغ}` with `formatToman` rules: Persian digits, «٬», no rounding).
+- Colleagues pick an approved text in the ticket reply composer (TicketsPage); the text is inserted, never sent by
+  itself.
