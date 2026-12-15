@@ -1,9 +1,11 @@
 <script setup lang="ts">
 // s5-admin-staff (A15): colleagues and the permissions of each role.
-import { computed, ref, watch } from 'vue'
-import { Button, Checkbox, IconButton, Select, StatusChip } from '@/ds'
+import { computed, nextTick, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { Button, Checkbox, ConfirmDialog, IconButton, Select, StatusChip, TextField } from '@/ds'
+import FormDialog from '@/components/FormDialog.vue'
 import PageState from '@/components/PageState.vue'
-import { useScreen } from '@/fixtures'
+import { fixturesOn, useScreen } from '@/fixtures'
 import { faDigits } from '@/lib/format'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
@@ -32,17 +34,63 @@ const roleLabel = (v: string) => fx.value?.roleOptions.find((r) => r.value === v
 const mobileCol = computed(() => fx.value?.roleOptions.findIndex((r) => r.value === mobileRole.value) ?? -1)
 const mobileLocked = computed(() => mobileRole.value === fx.value?.lockedRole)
 
-function invite() {
-  // API: POST /admin/staff/invitations — invite form and endpoint are not designed yet.
-  notConnected('StaffPage:invite')
+// F-UI-01 forms (BIXY-07 wires them). Review: ?fixture=design&open=invite | actions | role
+type Staff = Fx['staff'][number]
+const route = useRoute()
+const open = ref<'invite' | 'role' | 'actions' | 'changeRole' | 'deactivate' | 'resetMfa' | null>(null)
+const target = ref<Staff | null>(null)
+const form = ref({ phone: '', name: '', role: '', title: '', perms: [] as boolean[] })
+
+const roleCol = (role: string) => fx.value?.roleOptions.findIndex((r) => r.value === role) ?? -1
+function blankForm(role = '') {
+  const col = roleCol(role)
+  form.value = { phone: '', name: '', role, title: '', perms: perms.value.map((p) => (col >= 0 ? !!p.on[col] : false)) }
 }
-function staffActions() {
-  // API: staff actions menu (deactivate, re-invite) — not designed yet.
-  notConnected('StaffPage:staffActions')
+// The invite's permission list starts from the picked role's column.
+watch(
+  () => form.value.role,
+  (role) => {
+    const col = roleCol(role)
+    if (open.value === 'invite' && col >= 0) form.value.perms = perms.value.map((p) => !!p.on[col])
+  },
+)
+function invite() {
+  blankForm(fx.value?.mobileRole ?? '')
+  open.value = 'invite'
+}
+function staffActions(s: Staff) {
+  target.value = s
+  open.value = 'actions'
 }
 function addRole() {
-  // API: POST /admin/roles — new-role form is not designed yet.
-  notConnected('StaffPage:addRole')
+  blankForm()
+  open.value = 'role'
+}
+async function pick(next: 'changeRole' | 'deactivate' | 'resetMfa') {
+  open.value = null
+  await nextTick()
+  if (next === 'changeRole') form.value.role = target.value?.role ?? ''
+  open.value = next
+}
+function submit(id: string) {
+  // API: POST /admin/staff/invitations, POST /admin/roles, PATCH /admin/staff/:id (docs/stage-notes/BIXY-07.md).
+  // «بازنشانی ورود دومرحله‌ای» is CLI-only today (F-17 admin:reset-mfa).
+  open.value = null
+  notConnected(id)
+}
+if (fixturesOn && route.query.open) {
+  let done = false
+  watch(
+    fx,
+    (f) => {
+      if (!f || done) return
+      done = true
+      if (route.query.open === 'invite') invite()
+      else if (route.query.open === 'role') addRole()
+      else if (route.query.open === 'actions' && staff.value[1]) staffActions(staff.value[1])
+    },
+    { immediate: true },
+  )
 }
 function changeRole() {
   // API: PATCH /admin/staff/:id { role }
@@ -78,7 +126,7 @@ function save() {
           <small class="stf__meta">{{ roleLabel(s.role) }}، {{ s.today }}</small>
         </span>
         <StatusChip :tone="s.tone as 'ok'" size="sm">{{ s.state }}</StatusChip>
-        <IconButton icon="dots" :label="`اقدام‌های همکار، ${s.name}`" variant="ghost" @click="staffActions" />
+        <IconButton icon="dots" :label="`اقدام‌های همکار، ${s.name}`" variant="ghost" @click="staffActions(s)" />
       </div>
 
       <section class="stf__card stf__card--m">
@@ -129,7 +177,7 @@ function save() {
                 <td><StatusChip :tone="s.tone as 'ok'" size="sm">{{ s.state }}</StatusChip></td>
                 <td class="stf__today">{{ s.today }}</td>
                 <td class="stf__act">
-                  <IconButton icon="dots" :label="`اقدام‌های همکار، ${s.name}`" variant="ghost" size="sm" @click="staffActions" />
+                  <IconButton icon="dots" :label="`اقدام‌های همکار، ${s.name}`" variant="ghost" size="sm" @click="staffActions(s)" />
                 </td>
               </tr>
             </tbody>
@@ -172,6 +220,44 @@ function save() {
       </section>
     </template>
   </main>
+
+  <template v-if="fx">
+    <!-- DESIGN REVIEW NEEDED: F-UI-01 (a) invite -->
+    <FormDialog v-if="open === 'invite'" title="دعوت همکار" submit-label="فرستادن دعوت" @submit="submit('StaffPage:فرستادن دعوت')" @close="open = null">
+      <TextField v-model:value="form.phone" label="شماره موبایل" dir="ltr" required placeholder="09121234567" :input-props="{ type: 'tel', inputmode: 'numeric', autocomplete: 'off' }" />
+      <TextField v-model:value="form.name" label="نام" required />
+      <Select v-model:value="form.role" label="نقش" :options="fx.roleOptions" />
+      <fieldset class="stf__perms">
+        <legend class="stf__legend">دسترسی‌ها</legend>
+        <Checkbox v-for="(p, i) in perms" :key="p.label" v-model:checked="form.perms[i]" :label="p.label" :disabled="form.role === fx.lockedRole" />
+      </fieldset>
+    </FormDialog>
+    <!-- DESIGN REVIEW NEEDED: F-UI-01 (c) new role -->
+    <FormDialog v-else-if="open === 'role'" title="نقش جدید" submit-label="ساخت نقش" @submit="submit('StaffPage:ساخت نقش')" @close="open = null">
+      <TextField v-model:value="form.title" label="نام نقش" required />
+      <fieldset class="stf__perms">
+        <legend class="stf__legend">دسترسی‌ها</legend>
+        <Checkbox v-for="(p, i) in perms" :key="p.label" v-model:checked="form.perms[i]" :label="p.label" />
+      </fieldset>
+    </FormDialog>
+    <!-- DESIGN REVIEW NEEDED: F-UI-01 (b) staff actions -->
+    <FormDialog v-else-if="open === 'actions' && target" :title="`اقدام‌های همکار، ${target.name}`" :width="400" @close="open = null">
+      <div class="stf__menu">
+        <Button variant="ghost" block icon="user" @click="pick('changeRole')">تغییر نقش</Button>
+        <Button variant="ghost" block icon="lock" @click="pick('resetMfa')">بازنشانی ورود دومرحله‌ای</Button>
+        <Button variant="ghost" block icon="x-circle" @click="pick('deactivate')">غیرفعال کردن</Button>
+      </div>
+    </FormDialog>
+    <FormDialog v-else-if="open === 'changeRole' && target" :title="`تغییر نقش ${target.name}`" submit-label="ذخیره نقش" :width="420" @submit="submit('StaffPage:changeRole')" @close="open = null">
+      <Select v-model:value="form.role" label="نقش" :options="fx.roleOptions" />
+    </FormDialog>
+    <ConfirmDialog v-else-if="open === 'deactivate' && target" :title="`غیرفعال کردن ${target.name}؟`" confirm-label="غیرفعال کردن" danger @confirm="submit('StaffPage:غیرفعال کردن')" @cancel="open = null">
+      {{ target.name }} دیگر نمی‌تواند وارد پنل شود و نشست‌های باز او بسته می‌شود.
+    </ConfirmDialog>
+    <ConfirmDialog v-else-if="open === 'resetMfa' && target" title="بازنشانی ورود دومرحله‌ای؟" confirm-label="بازنشانی" danger @confirm="submit('StaffPage:بازنشانی ورود دومرحله‌ای')" @cancel="open = null">
+      کد برنامه‌ی احراز هویت {{ target.name }} پاک می‌شود و برای ورود بعدی باید آن را دوباره فعال کند.
+    </ConfirmDialog>
+  </template>
   <PageState v-else :state="screen" @retry="retry">
     <template #action><Button variant="secondary" icon="plus" @click="invite">دعوت همکار</Button></template>
   </PageState>
@@ -331,6 +417,28 @@ function save() {
 .stf__check {
   display: flex;
   justify-content: center;
+}
+.stf__perms {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.stf__legend {
+  margin-block-end: 6px;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 700;
+}
+.stf__menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.stf__menu :deep(.bx-btn) {
+  justify-content: flex-start;
 }
 .stf__foot {
   font-size: 11.5px;

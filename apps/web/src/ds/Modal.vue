@@ -35,7 +35,8 @@ onBeforeUnmount(() => {
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
 
 function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape') return emit('close')
+  // An open Select inside handles its own Escape (preventDefault) and closes only its list.
+  if (e.key === 'Escape') return e.defaultPrevented || emit('close')
   if (e.key !== 'Tab' || !root.value) return
   // Focus trap: Tab wraps between the first and the last focusable element of the dialog.
   const items = [...root.value.querySelectorAll<HTMLElement>(FOCUSABLE)]
