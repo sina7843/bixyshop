@@ -67,3 +67,17 @@ stored until PRD-01 changes `IMPLEMENTATION_DECISIONS.md` line 22 and `Requireme
   از سیستم پاک می‌شود. بعد از واریز، رمز اکانت را عوض کنید.»; «انتخابی» as a Select (sample «نوع ورود به اکانت»:
   «گوگل» / «فیسبوک» / «توییتر» / «اپل»).
 - The admin form is F-UI-08 (c).
+
+## Client voice V-06: game page SEO text and search engines (2026-10-17 brief)
+
+The game page ends with «درباره {نام بازی}»: rich text from the admin (F-UI-12 b), collapsed to 8 lines behind
+«ادامه مطلب» / «بستن»; the full text stays in the DOM; no text → no section. The home page shows 7 to 8 games and a
+click opens the game page (game → service → package), not the packages directly.
+
+- Each game page needs its own `<title>` and meta description (admin fields), a canonical URL built from «نشانی صفحه»
+  and FAQ JSON-LD from «پرسش‌های رایج».
+- The SEO body is stored as sanitized rich text (h3, paragraphs, lists, links; no scripts, styles or raw HTML from the
+  admin reaching the page). The sample uses blocks `p | h3 | ul`.
+- Store pages (games, blog, articles) need server rendering or prerendering for search engines. Decide how in BIXY-02.
+- Service step: SegmentedControl only for 2 or 3 services whose labels fit one line at 360 px; otherwise a RadioGroup
+  (built; the rule is a character budget in `GamePage.vue`).

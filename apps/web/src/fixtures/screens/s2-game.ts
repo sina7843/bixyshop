@@ -1,4 +1,6 @@
 // Sample data of the design boards pages/source/stage2/Main.dc.html (mobile) and GameDesktop.dc.html (desktop).
+export type SeoBlock = { type: 'p' | 'h3'; text: string } | { type: 'ul'; items: string[] }
+
 export default {
   cartCount: 1,
   crumbs: ['خانه', 'بازی‌های موبایل', 'PUBG Mobile'],
@@ -14,6 +16,16 @@ export default {
     about:
       'یوسی ارز داخل بازی PUBG Mobile است و با آن رویال پس، اسکین و جعبه می‌خرید. خرید فقط با آی‌دی عددی انجام می‌شود و رمز اکانت لازم نیست. این متن را مدیر از پنل ویرایش می‌کند.',
   },
+  // V-06 (client voice): the long SEO text at the end of the page («درباره {نام بازی}»), rich text from the admin
+  // (F-UI-12 b). Empty → the section is hidden.
+  seo: [
+    { type: 'p', text: 'PUBG Mobile یکی از پرطرفدارترین بازی‌های بتل‌رویال موبایل است. یوسی (UC) پول داخل بازی است و با آن رویال پس، اسکین و آیتم‌های فروشگاه بازی را می‌خرید.' },
+    { type: 'p', text: 'در بیکسی‌شاپ بسته‌ی یوسی را انتخاب می‌کنید، آی‌دی بازی را وارد می‌کنید و بعد از پرداخت، همکار ما یوسی را به همان اکانت واریز می‌کند. وضعیت هر بسته را در حساب کاربری می‌بینید.' },
+    { type: 'h3', text: 'آی‌دی بازی را از کجا پیدا کنم؟' },
+    { type: 'p', text: 'بازی را باز کنید، روی عکس پروفایل بزنید و عدد زیر نام را کپی کنید.' },
+    { type: 'h3', text: 'قیمت یوسی چطور تعیین می‌شود؟' },
+    { type: 'p', text: 'قیمت هر بسته از قیمت دلاری همان بسته و نرخ روز حساب می‌شود؛ برای همین ممکن است هر روز کمی فرق کند.' },
+  ] as SeoBlock[],
   services: ['یوسی', 'رویال پس'],
   service: 'یوسی',
   unit: 'یوسی',

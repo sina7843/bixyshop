@@ -46,6 +46,7 @@ variants listed here; any other failure is a regression. The designer re-exports
 | `s2-game` mobile ×2 (over the gate: mobile-light 3.22 %), desktop under the gate | V-04 | The customer-facing chip «نوع فیلدهای فرم: منتظر تأیید فنی» (mobile) / «نوع فیلدها: منتظر تأیید فنی» (desktop) is removed; field types are decided. |
 | `s5-admin-products` (all 4, already over the gate from V-01) | V-04 | Field list gets the sample «رمز اکانت» («رمز، اجباری، فقط بسته‌های «ورود به اکانت»»); the desktop hint reads «مشتری این فیلدها را برای هر اکانت جدا پر می‌کند.» (no «نوع فیلدها: منتظر تأیید فنی»). |
 | `s4-account-support` (all 4, already over the gate from DS-03/D20/D21; mobile-light 3.53 %, desktop-light 2.99 %) | V-05 | Primary action is «شروع گفت‌وگو» (icon chat); «تیکت جدید» becomes secondary next to it (desktop page head and mobile «تیکت‌ها» head; the head wraps when narrow). Footer «گفت‌وگو با پشتیبانی» opens the chat entry (no pixel change). |
+| `s2-game` (all 4: mobile-light 3.78 %, desktop-light 1.04 % and 57 px taller) | V-06 | New full-width section «درباره PUBG Mobile» at the end of the page: long SEO text (2 paragraphs, 2 h3 + answers) collapsed to 8 lines with a fade and a ghost «ادامه مطلب» (opens to «بستن»). |
 
 ## New UI
 
@@ -67,6 +68,7 @@ variants listed here; any other failure is a regression. The designer re-exports
 | Checkout verification reason for the «احراز برای همه‌ی خریدها» rule (LevelCard reason «برای خرید از بیکسی‌شاپ احراز سطح ۱ لازم است.») | V-02 | `/checkout/verify?fixture=design&reason=all-purchases` |
 | Game page login fields for «ورود به اکانت» packages (`LoginFields`: info Notice, «ایمیل یا شماره‌ی اکانت», «رمز اکانت» password field with «نمایش رمز» / «پنهان کردن رمز», Select «نوع ورود به اکانت») | V-04 | `/games/pubg-mobile?fixture=design&state=login` (1800 یوسی selected) |
 | Masked «رمز: ••••••» on a login-delivery row; ghost «نمایش رمز» for the assignee's row in progress | V-04 | `/cart?fixture=design&state=login`, `/account/orders/1042?fixture=design&state=login`, `/admin/orders/1042?fixture=design&state=login` (row 4 + «نمایش رمز»), `/admin/queue?fixture=design&state=login` (#1047-1 + «نمایش رمز») |
+| Game page SEO section «درباره {نام بازی}» with «ادامه مطلب» / «بستن» | V-06 | `/games/pubg-mobile?fixture=design` (end of the page) |
 
 ## Contract changes
 
