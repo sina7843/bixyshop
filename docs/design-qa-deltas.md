@@ -32,6 +32,7 @@ variants listed here; any other failure is a regression. The designer re-exports
 | `s4-home` mobile ×2 (over the gate: mobile-light 5.06 %), desktop under the gate; `s5-admin-banners` (under the gate) | D22 | No internal notes or speed claims on the store: hero eyebrow «شارژ بازی با قیمت روز» (was «شارژ سریع بازی», also in the admin banner list/preview); the mobile offer card no longer says «پیشنهادها را مدیر دستی انتخاب می‌کند.» (its description line is left out, the card is shorter). |
 | `s2-colleague-queue` (desktop already over the gate from D4; mobile under), `s3-checkout-verify-account-cap` (mobile-light 1.18 %, S-11 variant; desktop under), `s4-contact` (under the gate) | D24 | Samples agree: queue rows of order 1042 read «۱ از ۳» / «۲ از ۳» (order 1042 has 3 rows); checkout account cap for an unverified customer ۱۰٬۰۰۰٬۰۰۰ (limits fixture), previous ۹٬۷۰۰٬۰۰۰, sum ۱۱٬۳۵۲٬۸۸۰, bar 85/15; contact hours «هر روز ۹ تا ۲۴» like support. |
 | `s5-admin-blog-editor` (no pixel change: the desktop toolbar loses «جدول», under the gate) | D26 | Toolbar «جدول» removed (desktop; mobile never showed it). «تصویر» opens the image block form (new UI below). |
+| `s5-admin-limits-levels` (all 4, already over the gate from D5; mobile-light now 6.84 %, page taller) | D27 | Each level card gets a multiline TextField «راهنمای این سطح» under «نام سطح» (sample guides); the info Notice and the single-purchase rule footer say «احراز سطح لازم» instead of «سطح بعد». |
 
 ## New UI
 

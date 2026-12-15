@@ -12,7 +12,7 @@ const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/s
 // Local edit state, seeded once from the screen data.
 interface Form {
   rules: { on: boolean; caps: string[] }[]
-  levels: { name: string; docs: boolean[]; method: string }[]
+  levels: { name: string; guide: string; docs: boolean[]; method: string }[]
   outage: string
   tab: string
 }
@@ -22,7 +22,7 @@ watchEffect(() => {
   if (!d || form.value) return
   form.value = {
     rules: d.rules.map((r) => ({ on: d.ruleOn, caps: r.levels.map((l) => l.value) })),
-    levels: d.levels.map((l) => ({ name: l.name, docs: l.docs.map((x) => x.on), method: d.method })),
+    levels: d.levels.map((l) => ({ name: l.name, guide: l.guide, docs: l.docs.map((x) => x.on), method: d.method })),
     outage: d.outageValue,
     tab: d.levelTab,
   }
@@ -61,7 +61,7 @@ function cancel() {
     </div>
 
     <Notice tone="info" title="دو قانون مستقل">
-      <template v-if="isDesktop">هر دو قانون می‌توانند هم‌زمان فعال باشند. سبدی که از هرکدام بگذرد، پیش از پرداخت احراز سطح بعد را لازم دارد. همه مبلغ‌ها نمونه‌اند.</template>
+      <template v-if="isDesktop">هر دو قانون می‌توانند هم‌زمان فعال باشند. سبدی که از هرکدام بگذرد، پیش از پرداخت احراز سطح لازم را می‌خواهد. همه مبلغ‌ها نمونه‌اند.</template>
       <template v-else>هر دو می‌توانند هم‌زمان فعال باشند. مبلغ‌ها نمونه‌اند.</template>
     </Notice>
 
@@ -103,6 +103,8 @@ function cancel() {
           <span class="ll-level__count">{{ lv.count }}</span>
         </div>
         <TextField v-model:value="form.levels[i].name" label="نام سطح" />
+        <!-- D27: each level has a guide the customer sees on the verification step. -->
+        <TextField v-model:value="form.levels[i].guide" label="راهنمای این سطح" multiline :rows="3" />
         <b class="ll-level__docs">مدارک لازم</b>
         <Checkbox v-for="(d, di) in lv.docs" :key="d.label" v-model:checked="form.levels[i].docs[di]" :label="d.label" :description="d.note" />
         <Button @click="notConnected('LimitsLevelsPage:افزودن مدرک یا فیلد')" variant="ghost" :size="isDesktop ? 'sm' : 'md'" icon="plus">افزودن مدرک یا فیلد</Button>
