@@ -28,8 +28,12 @@ To log in locally with the mock SMS, set `DEV_INBOX_ENABLED=true` and pick your 
 docker compose -f compose.yaml -f compose.dev.yml up -d db   # Postgres on 127.0.0.1:55440 only
 npm run db:migrate                                          # applies apps/api/drizzle/*.sql
 npm run admin:provision -w @bixyshop/api -- --phone 09121234567 --name "نام مدیر"
+npm run db:seed:demo -w @bixyshop/api                       # optional: fictional, browse-only demo catalog
 npm run dev                                                 # web http://localhost:5180, api http://localhost:4100
 ```
+- Catalog (BIXY-02): open store pages with `?fixture=off` to see the API data instead of the design samples. Selling a
+  package needs a supplier, a compliance review approved by a second staff member with `settings`, a price and stock
+  (`docs/bixy-02-contracts.md`); demo items are never purchasable. Compose: `docker compose exec api npm run db:seed:demo`.
 - The api reads the root `.env` (`--env-file-if-exists`); Vite proxies `/api` to the api.
 - Provisioning creates or promotes that phone to `super_admin` (no passwords) and prints a one-time
   **enrollment code** (12 characters, valid 24 h, single use, stored only hashed). Log in with OTP, then

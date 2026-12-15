@@ -1,6 +1,6 @@
 # BixyShop implementation status
 - Foundation: BIXY-01 accepted 2026-12-15 (see "BIXY-01 acceptance" below)
-- Current prompt: BIXY-02
+- Current prompt: BIXY-02 (implemented on `stage/bixy-02`, awaiting review, merge and acceptance; see "BIXY-02" below)
 - Verified checkpoint: BIXY-01 (main b78e63a + acceptance commit)
 - Source requirements: Requirements.md (PRD v0.2)
 - External-provider approvals: pending; no live provider integration is authorized
@@ -55,3 +55,9 @@
 - Accepted on the owner's instruction in chat (2026-12-15), after the QA fix pack was merged into `main` (b78e63a).
 - Acceptance checks run 2026-12-15: `npm run typecheck` 0 errors (api, web, shared); `npm test` api 101/101, web 51/51, shared 50/50; `npm run build` and `build:staging` ok (H checkpoint); `npm run test:e2e` 10/10 against the compose stack (fresh start per `docs/RUNNING.md`, migrations, anonymous shell, mock SMS OTP sign-in, staff TOTP, customer refused on admin APIs, axe on every visited page); `docker compose -f compose.yaml config -q` ok; tracked-file secret scan: no secret files, no key patterns; `npm audit --omit=dev` 0.
 - Not covered and still mock only: real SMS provider, real-device checks. `docker-compose.coolify.yaml` needs Coolify's generated variables, so its local `config` check fails by design.
+
+## BIXY-02 catalog, suppliers, inventory and browsing (2026-12-15, branch `stage/bixy-02`): implemented, not yet accepted
+- Built: migration 0004 (categories, games, packages, order fields, suppliers, publisher policy reviews, supplier batches, code vault units, holds; grants for bixy_app, no DELETE on reviews); shared catalog contracts (`packages/shared/src/catalog.ts`, `catalog-schemas.ts`); api module `apps/api/src/modules/catalog` (public games/categories/search/detail/field check, admin games/packages/fields/suppliers/reviews/batches/stock, sale gate per read, separation of duties on approvals, encrypted codes never returned, atomic holds/adjust/void, audit in the same transaction); `npm run db:seed:demo` (fictional browse-only catalog); web on the API with `?fixture=off` (home, `/games`, game page with order fields and delivery/ETA/region facts, server search, admin products, package form, new `/admin/packages/:id` and `/admin/suppliers`). Contracts: `docs/bixy-02-contracts.md`; decisions and client-voice conflicts: `DECISIONS.md` 2026-12-15.
+- Not built (DECISIONS item 4 unticked, not in ACCEPT WHEN): blog, banners, texts, home picks, game content/SEO editor, contact values, saved game IDs, image upload. Prerender for crawlers proposed for BIXY-07. Holds have no expiry sweeper yet (BIXY-05).
+- Checks run 2026-12-15: `npm run typecheck` 0 errors (api, web, shared); `npm test` api 120/120 (catalog 19 new), web 53/53, shared 53/53 against the PostgreSQL test container; `npm run build` and `npm run build:staging -w @bixyshop/web` ok (no zod in the web bundle); `npm run test:e2e:dev` 12/12 (new `e2e/catalog.spec.ts` RTL catalog + server search, staff creates game and package in the admin and the listing gate refuses sale, customer refused `/api/admin/products|suppliers`, axe clean); `npm run qa:design` 178/255, the same 77 failing variants as the previous run (no new failure); bixy_app grants checked in psql (CRUD on new tables, DELETE on reviews denied). Not run: `npm run test:e2e` against a rebuilt compose stack.
+- Everything is mock: no supplier, publisher or PSP approval exists; nothing here is evidence that any real product may be sold.
