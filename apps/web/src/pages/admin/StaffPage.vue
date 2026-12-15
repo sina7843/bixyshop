@@ -63,13 +63,13 @@ function save() {
     <div class="stf__head">
       <div class="stf__titles">
         <h1 class="stf__h1">همکاران و دسترسی</h1>
-        <p v-if="isDesktop" class="stf__lead">همکاران هم با موبایل و کد یک‌بارمصرف وارد می‌شوند. هر اقدام با نام همکار در تاریخچه ثبت می‌شود.</p>
+        <p v-if="isDesktop" class="stf__lead">همکاران با موبایل، کد پیامکی و کد برنامه‌ی احراز هویت وارد می‌شوند. هر اقدام با نام همکار در تاریخچه ثبت می‌شود.</p>
       </div>
       <Button variant="primary" :size="isDesktop ? 'sm' : 'md'" icon="plus" @click="invite">{{ isDesktop ? 'دعوت همکار' : 'دعوت' }}</Button>
     </div>
 
     <template v-if="!isDesktop">
-      <span class="stf__note">ورود همکاران هم با کد یک‌بارمصرف است. هر اقدام با نام همکار ثبت می‌شود.</span>
+      <span class="stf__note">همکاران با موبایل، کد پیامکی و کد برنامه‌ی احراز هویت وارد می‌شوند. هر اقدام با نام همکار ثبت می‌شود.</span>
 
       <div v-for="s in staff" :key="s.phone" class="stf__row">
         <span class="stf__avatar" aria-hidden="true">{{ s.initial }}</span>

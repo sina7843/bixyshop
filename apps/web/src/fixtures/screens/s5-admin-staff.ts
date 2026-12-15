@@ -1,5 +1,6 @@
 // Sample data of pages/source/stage5/StaffMobile.dc.html and StaffDesktop.dc.html.
 // The mobile board's «fulPerms» is the «انجام سفارش» column of `perms`.
+import type { Permission } from '@bixyshop/shared'
 export default {
   roleOptions: [
     { value: 'admin', label: 'مدیر' },
@@ -18,16 +19,18 @@ export default {
     { initial: 'ن', name: 'نیلوفر', phone: '0919 ••• 4403', role: 'support', state: 'فعال', tone: 'ok', today: '۹ تیکت' },
     { initial: 'ک', name: 'کیان', phone: '0938 ••• 5504', role: 'content', state: 'دعوت‌شده', tone: 'neutral', today: '—' },
   ],
-  // one row per permission; `on` follows the order of roleOptions
+  // D9: one row per permission of business rules §9 (PERMISSIONS in packages/shared rbac.ts, the keys router
+  // meta.permission uses); `on` follows the order of roleOptions. The roles follow ROLE_PERMISSIONS: مدیر = super_admin,
+  // انجام سفارش = fulfillment_operator, پشتیبانی = support_agent (never verification, rates or finance), محتوا = catalog_manager.
   perms: [
-    { label: 'دیدن سفارش‌ها', on: [true, true, true, false] },
-    { label: 'برداشتن ردیف از صف و ثبت انجام', on: [true, true, false, false] },
-    { label: 'برگشت وجه', on: [true, false, false, false] },
-    { label: 'تغییر قیمت، نرخ و سود', on: [true, false, false, false] },
-    { label: 'بررسی احراز', on: [true, false, true, false] },
-    { label: 'پاسخ تیکت', on: [true, true, true, false] },
-    { label: 'بنرها، بلاگ و متن‌ها', on: [true, false, false, true] },
-    { label: 'سقف‌ها و سطح احراز', on: [true, false, false, false] },
-    { label: 'همکاران و دسترسی', on: [true, false, false, false] },
-  ],
+    { key: 'view', label: 'مشاهده', on: [true, true, true, true] },
+    { key: 'edit', label: 'ویرایش', on: [true, false, false, true] },
+    { key: 'fulfil', label: 'انجام سفارش', on: [true, true, false, false] },
+    { key: 'assign', label: 'تغییر مسئول', on: [true, false, false, false] },
+    { key: 'finance', label: 'مالی', on: [true, false, false, false] },
+    { key: 'rates', label: 'نرخ‌ها', on: [true, false, false, false] },
+    { key: 'verification', label: 'احراز', on: [true, false, false, false] },
+    { key: 'content', label: 'محتوا', on: [true, false, false, true] },
+    { key: 'settings', label: 'تنظیمات', on: [true, false, false, false] },
+  ] as { key: Permission; label: string; on: boolean[] }[],
 }
