@@ -47,6 +47,7 @@ variants listed here; any other failure is a regression. The designer re-exports
 | `s5-admin-products` (all 4, already over the gate from V-01) | V-04 | Field list gets the sample «رمز اکانت» («رمز، اجباری، فقط بسته‌های «ورود به اکانت»»); the desktop hint reads «مشتری این فیلدها را برای هر اکانت جدا پر می‌کند.» (no «نوع فیلدها: منتظر تأیید فنی»). |
 | `s4-account-support` (all 4, already over the gate from DS-03/D20/D21; mobile-light 3.53 %, desktop-light 2.99 %) | V-05 | Primary action is «شروع گفت‌وگو» (icon chat); «تیکت جدید» becomes secondary next to it (desktop page head and mobile «تیکت‌ها» head; the head wraps when narrow). Footer «گفت‌وگو با پشتیبانی» opens the chat entry (no pixel change). |
 | `s2-game` (all 4: mobile-light 3.78 %, desktop-light 1.04 % and 57 px taller) | V-06 | New full-width section «درباره PUBG Mobile» at the end of the page: long SEO text (2 paragraphs, 2 h3 + answers) collapsed to 8 lines with a fade and a ghost «ادامه مطلب» (opens to «بستن»). |
+| `s2-game` (all 4, already over the gate from V-04/V-06: mobile-light 4.73 %, desktop-light 2.63 % and 105 px taller) | V-07 | Packages are a compact list on desktop and mobile (PackagePicker `layout="list"`): one row per package, name with discount/note labels on the start side, price on the end side, selected row lilac with the check; no coin tiles. No other screen shows PackagePicker. |
 
 ## New UI
 
