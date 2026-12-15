@@ -54,25 +54,10 @@ async function ownQuote(db: DbLike, cfg: Config, id: string, userId: string) {
 }
 
 /**
- * For BIXY-05 checkout: the quote, only while it is unexpired, untampered, owned by the customer and (for a requote
- * with a changed amount) confirmed. Otherwise QUOTE_EXPIRED / QUOTE_INVALID / QUOTE_CONFIRMATION_REQUIRED / NOT_FOUND.
+ * The sale gate and stock, re-checked on the server: approved supplier review, listing, sale switch, stale-rate
+ * pause, a current price and enough stock. Refuses with NOT_PURCHASABLE (reasons per package).
  */
-export async function loadValidQuote(db: DbLike, cfg: Config, id: string, userId: string, now = new Date()) {
-  const q = await ownQuote(db, cfg, id, userId)
-  if (q.expiresAt <= now) throw new AppError('QUOTE_EXPIRED', { details: { quoteId: q.id, expiresAt: q.expiresAt.toISOString() } })
-  if (q.requiresConfirmation && !q.confirmedAt) throw new AppError('QUOTE_CONFIRMATION_REQUIRED', { details: { quoteId: q.id } })
-  return quoteDto(q, now)
-}
-
-/** Prices lines from the published SKU prices after re-checking the sale gate and stock on the server. */
-export async function createQuote(
-  db: DbLike,
-  cfg: Config,
-  userId: string,
-  lines: { packageId: string; quantity: number }[],
-  prev: QuoteRow | null = null,
-  now = new Date(),
-) {
+export async function checkPurchasable(db: DbLike, cfg: Config, lines: { packageId: string; quantity: number }[], now = new Date()) {
   // Expired holds go back on sale first, so the stock seen here is current.
   await releaseExpiredHolds(db, now)
   const ids = lines.map((l) => l.packageId)
@@ -99,6 +84,33 @@ export async function createQuote(
     if (reasons.length) refused.push({ packageId: p.id, reasons })
   }
   if (refused.length) throw new AppError('NOT_PURCHASABLE', { details: { packages: refused } })
+  return rows
+}
+
+/**
+ * For BIXY-05 checkout: the quote, only while it is unexpired, untampered, owned by the customer, (for a requote)
+ * confirmed, and its packages still pass the sale gate with enough stock. Call it before holding stock, in the
+ * order transaction; the hold stays the authoritative stock check. Otherwise QUOTE_EXPIRED / QUOTE_INVALID /
+ * QUOTE_CONFIRMATION_REQUIRED / NOT_PURCHASABLE / NOT_FOUND. The quoted amounts are used unchanged.
+ */
+export async function loadValidQuote(db: DbLike, cfg: Config, id: string, userId: string, now = new Date()) {
+  const q = await ownQuote(db, cfg, id, userId)
+  if (q.expiresAt <= now) throw new AppError('QUOTE_EXPIRED', { details: { quoteId: q.id, expiresAt: q.expiresAt.toISOString() } })
+  if (q.requiresConfirmation && !q.confirmedAt) throw new AppError('QUOTE_CONFIRMATION_REQUIRED', { details: { quoteId: q.id } })
+  await checkPurchasable(db, cfg, (q.lines as unknown as QuoteLineDto[]).map((l) => ({ packageId: l.packageId, quantity: l.quantity })), now)
+  return quoteDto(q, now)
+}
+
+/** Prices lines from the published SKU prices after re-checking the sale gate and stock on the server. */
+export async function createQuote(
+  db: DbLike,
+  cfg: Config,
+  userId: string,
+  lines: { packageId: string; quantity: number }[],
+  prev: QuoteRow | null = null,
+  now = new Date(),
+) {
+  const rows = await checkPurchasable(db, cfg, lines, now)
   const prices = await db.select().from(skuPrices).where(inArray(skuPrices.id, rows.map((r) => r.p.skuPriceId!)))
   const out: QuoteLineDto[] = lines.map((l) => {
     const { p, g } = rows.find((r) => r.p.id === l.packageId)!
@@ -132,7 +144,8 @@ export async function createQuote(
     totalIrr: subtotal + fees + tax,
     expiresAt: new Date(now.getTime() + cfg.QUOTE_TTL_SECONDS * 1000),
     previousQuoteId: prev?.id ?? null,
-    requiresConfirmation: changed,
+    // A requote always needs the customer's confirmation, changed or not (prompt 03 item 5).
+    requiresConfirmation: !!prev,
   }
   const [q] = await db.insert(priceQuotes).values({ ...base, currency: 'IRR', signature: sign(cfg, base), createdAt: now }).returning()
   return { quote: q!, changed }
@@ -158,7 +171,7 @@ export async function quoteRoutes(app: FastifyInstance): Promise<void> {
 
   app.post<{ Params: { id: string } }>('/api/checkout/quote/:id/validate', auth, async (req) => ({ quote: await loadValidQuote(app.db, app.config, uuid(req.params.id), req.session!.user.id) }))
 
-  /** Same lines at today's prices; a changed amount needs the customer's confirmation before use. */
+  /** Same lines at today's prices; the new quote needs the customer's confirmation before use. */
   app.post<{ Params: { id: string } }>('/api/checkout/quote/:id/requote', auth, async (req, reply) => {
     const me = req.session!.user.id
     await limit(me)

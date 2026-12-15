@@ -43,6 +43,13 @@
       "when": 1797338414027,
       "tag": "0005_pricing",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797341507797,
+      "tag": "0006_pricing_guards",
+      "breakpoints": true
     }
   ]
 }

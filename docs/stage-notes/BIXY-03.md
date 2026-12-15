@@ -2,7 +2,7 @@
 
 Pricing work that the fix pack found but did not build, so BIXY-03 picks it up.
 
-**Status 2026-12-15 (`stage/bixy-03`):** built as recorded in `docs/bixy-03-contracts.md`. Wired: «دلار تازه» → «ساخت دلار», «ویرایش نرخ» → «ذخیره نرخ» (with the server preview), the package form's dollars and server preview. `RatesPage:save` and `RatesPage:refresh` explain that a rate service and the profit/discount order are not built; `DiscountsPage:create` stays not connected (discounts not in this stage, `DECISIONS.md`). Conflicts below are resolved additively (`DECISIONS.md` 2026-12-15, BIXY-03); PRD-01 is still open.
+**Status 2026-12-15: accepted with mocks and merged into `main`** (review fixes in `IMPLEMENTATION_STATUS.md`). Built as recorded in `docs/bixy-03-contracts.md`. Wired: «دلار تازه» → «ساخت دلار», «ویرایش نرخ» → «ذخیره نرخ» (with the server preview), the package form's dollars and server preview. `RatesPage:save` and `RatesPage:refresh` explain that a rate service and the profit/discount order are not built; `DiscountsPage:create` stays not connected (discounts not in this stage, `DECISIONS.md`). Conflicts below are resolved additively (`DECISIONS.md` 2026-12-15, BIXY-03); PRD-01 is still open.
 
 ## Buttons not connected yet (S-09)
 

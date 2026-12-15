@@ -26,7 +26,8 @@ export const seriesCreateBody = z.strictObject({
   rateIrr: rateIrrString.optional(),
   staleAfterHours: z.number().int().min(1).max(24 * 30).default(24),
   pauseWhenStale: z.boolean().default(false),
-  approvalThresholdBp: bp(0, 10_000).default(1000),
+  /** Second approval at or above this change (bp); capped at 30% so the control can't be switched off. */
+  approvalThresholdBp: bp(0, 3000).default(1000),
 })
 export const seriesUpdateBody = seriesCreateBody.pick({ staleAfterHours: true, pauseWhenStale: true, approvalThresholdBp: true }).partial().strict()
 

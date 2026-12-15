@@ -1,7 +1,7 @@
 // BIXY-03 pricing service: current rates, effective rules, actual-cost basis, repricing publications, the scheduler.
 // Stored prices (packages.price_irr) always come from here, with an immutable sku_prices row behind each one.
 import { and, desc, eq, inArray, lte, or, sql } from 'drizzle-orm'
-import { RULE_PARAMS, type PriceEvaluation, type PricingMode, type PublicationDto, type RateVersionDto, type RuleParams } from '@bixyshop/shared'
+import { FORMULA_ERRORS, RULE_PARAMS, type PriceEvaluation, type PricingMode, type PublicationDto, type RateVersionDto, type RuleParams } from '@bixyshop/shared'
 import type { DbLike } from '../../db/client'
 import { fxRateVersions, fxSeries, packages, pricePublications, pricingRules, skuPrices, supplierBatches, users } from '../../db/schema'
 import { AppError } from '../../core/errors'
@@ -105,7 +105,8 @@ export async function costBatches(db: DbLike, pkgIds: string[]) {
         sql`${supplierBatches.unitsAvailable} + ${supplierBatches.unitsReserved} > 0`,
       ),
     )
-  // ponytail: weighted average over batches that still hold units; BIXY-05 must reprice BULK_COST when a batch runs out.
+  // ponytail: weighted by units received over batches that still hold units (DECISIONS 2026-12-15), so the price
+  // moves only when a batch empties or refills: admin stock changes reprice then; BIXY-05 must do it on sale.
   for (const r of rows) out.set(r.packageId, [...(out.get(r.packageId) ?? []), { currency: r.currency, totalMinor: r.paid + r.fees, unitsReceived: r.units }])
   return out
 }
@@ -278,9 +279,9 @@ export async function runPricingSchedule(db: DbLike, now = new Date()) {
 
 // ---- client voice V-01 package fields → a package rule -------------------------------------------------
 
-/** «ثابت» → FIXED_IRR; «از دلار» (named dollar, percent + fixed toman profit) → FX_BASED. */
-export async function ruleFromLegacy(db: DbLike, p: Pkg): Promise<Omit<RuleLike, 'id' | 'approvedBy'> | null> {
-  if (p.priceMode === 'fixed') return p.priceIrr != null ? { mode: 'FIXED_IRR', fxSeriesId: null, params: parseParams('FIXED_IRR', { priceIrr: p.priceIrr.toString() }) } : null
+/** «ثابت» → FIXED_IRR (at `fixedIrr`); «از دلار» (named dollar, percent + fixed toman profit) → FX_BASED. */
+export async function ruleFromLegacy(db: DbLike, p: Pkg, fixedIrr: bigint | null): Promise<Omit<RuleLike, 'id' | 'approvedBy'> | null> {
+  if (p.priceMode === 'fixed') return fixedIrr != null ? { mode: 'FIXED_IRR', fxSeriesId: null, params: parseParams('FIXED_IRR', { priceIrr: fixedIrr.toString() }) } : null
   if (!p.dollarName) return null
   const [s] = await db.select({ id: fxSeries.id }).from(fxSeries).where(eq(fxSeries.name, p.dollarName))
   if (!s) throw invalid('dollarName', 'unknown dollar: create it on the rates page first')
@@ -296,22 +297,40 @@ export async function nextRuleVersion(db: DbLike, scope: { packageId?: string; g
   return r!.v + 1
 }
 
-/** Writes the package rule the catalog form implies (when it differs from the current one) and re-prices. */
-export async function syncLegacyRule(tx: DbLike, pkgId: string, actorUserId: string) {
+const FORM_KEYS: Partial<Record<PricingMode, string[]>> = { FIXED_IRR: ['priceIrr'], FX_BASED: ['markupBp', 'fixedFeeIrr'] }
+const sameParams = (mode: PricingMode, a: unknown, b: unknown) => JSON.stringify(parseParams(mode, a)) === JSON.stringify(parseParams(mode, b))
+/** A rule the package form could have written (no expiry, no below-floor approval, only form fields set). */
+export function formExpressible(r: RuleRow) {
+  const keys = FORM_KEYS[r.mode]
+  if (!keys || r.expiresAt || r.approvedBy) return false
+  const params = r.params as Record<string, unknown>
+  return sameParams(r.mode, params, Object.fromEntries(keys.filter((k) => k in params).map((k) => [k, params[k]])))
+}
+
+/**
+ * Writes the package rule the catalog form implies (when it differs from the effective one) and re-prices.
+ * The form may only replace what it could have written: a BULK_COST/CUSTOM_FORMULA rule, an expiring override, a
+ * below-floor approval or extra parameters (from the pricing page) need `rates`. Same checks as a saved rule.
+ */
+export async function syncLegacyRule(tx: DbLike, pkgId: string, by: { userId: string; canPrice: boolean }, fixedIrr: bigint | null) {
   const [p] = await tx.select().from(packages).where(eq(packages.id, pkgId)).for('update')
-  const want = await ruleFromLegacy(tx, p!)
+  const want = await ruleFromLegacy(tx, p!, fixedIrr)
   if (want) {
-    const [cur] = await tx.select().from(pricingRules).where(and(eq(pricingRules.packageId, pkgId), eq(pricingRules.status, 'active'))).orderBy(desc(pricingRules.version)).limit(1)
-    const same = cur && cur.mode === want.mode && cur.fxSeriesId === want.fxSeriesId && !cur.expiresAt && JSON.stringify(cur.params) === JSON.stringify(want.params)
+    const cur = (await effectiveRules(tx, [p!])).get(pkgId)
+    const same = cur && cur.packageId === pkgId && cur.mode === want.mode && cur.fxSeriesId === want.fxSeriesId && !cur.expiresAt && sameParams(cur.mode, cur.params, want.params)
     if (!same) {
+      if (cur && !by.canPrice && !formExpressible(cur)) throw new AppError('FORBIDDEN', { details: { reason: 'PRICING_RULE_MANAGED', ruleId: cur.id, mode: cur.mode } })
+      const ev = (await evaluatePackages(tx, [p!], { ruleOverride: new Map([[pkgId, { id: null, ...want, approvedBy: null }]]) })).get(pkgId)!.ev!
+      if (ev.error && FORMULA_ERRORS.includes(ev.error)) throw new AppError('PRICING_INVALID', { details: { packages: [{ packageId: pkgId, evaluation: ev }] } })
+      if (ev.error === 'MARGIN_BELOW_FLOOR') throw new AppError('MARGIN_FLOOR', { details: { packages: [{ packageId: pkgId, evaluation: ev }] } })
       const [r] = await tx
         .insert(pricingRules)
-        .values({ packageId: pkgId, version: await nextRuleVersion(tx, { packageId: pkgId }), mode: want.mode, fxSeriesId: want.fxSeriesId, params: want.params, reason: 'package form', createdBy: actorUserId })
+        .values({ packageId: pkgId, version: await nextRuleVersion(tx, { packageId: pkgId }), mode: want.mode, fxSeriesId: want.fxSeriesId, params: want.params, reason: 'package form', createdBy: by.userId })
         .returning()
-      await writeAudit(tx, { actorUserId, action: 'pricing.rule.create', targetType: 'pricing_rule', targetId: r!.id, metadata: { packageId: pkgId, mode: r!.mode, version: r!.version, source: 'catalog' } })
+      await writeAudit(tx, { actorUserId: by.userId, action: 'pricing.rule.create', targetType: 'pricing_rule', targetId: r!.id, metadata: { packageId: pkgId, mode: r!.mode, version: r!.version, source: 'catalog', replaced: cur?.id ?? null } })
     }
   }
-  return repricePackages(tx, [pkgId], { kind: 'package', actorUserId })
+  return repricePackages(tx, [pkgId], { kind: 'package', actorUserId: by.userId })
 }
 
 /** After a cost change (new batch, approved supplier change): re-price the package if its rule is cost-based. */

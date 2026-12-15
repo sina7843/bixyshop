@@ -148,11 +148,21 @@ async function preview(db: DbLike, seriesId: string, rateIrr: string): Promise<R
     currentRateIrr: cur?.rateIrr ?? null,
     proposedRateIrr: rateIrr,
     changeBp: rateChange,
-    requiresApproval: rateChange !== null && Math.abs(rateChange) >= s.approvalThresholdBp,
+    requiresApproval: (await referenceRates(db, seriesId, new Date())).some((r) => Math.abs(changeBp(r, rateIrr) ?? 0) >= s.approvalThresholdBp),
     rows,
     marginViolations: rows.filter((r) => r.error === 'MARGIN_BELOW_FLOOR').length,
     largeChanges: rows.filter((r) => r.large).length,
   }
+}
+
+/** Rates a proposal is compared with: published within 24 h, the one current 24 h ago, and scheduled ones. */
+async function referenceRates(db: DbLike, seriesId: string, now: Date) {
+  const since = new Date(now.getTime() - 86_400_000)
+  const r = await db.execute<{ rate_irr: string }>(sql`
+    select rate_irr from fx_rate_versions where series_id = ${seriesId} and (status = 'scheduled' or (status = 'published' and published_at >= ${since}))
+    union all
+    (select rate_irr from fx_rate_versions where series_id = ${seriesId} and status = 'published' and published_at < ${since} order by published_at desc, version desc limit 1)`)
+  return r.rows.map((x) => x.rate_irr)
 }
 
 /** Packages a rule would price: the package, or the game's packages without an active override of their own. */
@@ -219,7 +229,8 @@ export async function pricingRoutes(app: FastifyInstance): Promise<void> {
     }
   })
 
-  app.patch<{ Params: { id: string } }>('/api/admin/rates/dollars/:id', rates, async (req) => {
+  // Threshold, stale period and pause are the controls on rate changes: `settings`, not the `rates` operator.
+  app.patch<{ Params: { id: string } }>('/api/admin/rates/dollars/:id', { preHandler: requirePermission('settings') }, async (req) => {
     const id = uuidParam(req.params.id)
     const b = seriesUpdateBody.parse(req.body)
     await app.db.transaction(async (tx) => {
@@ -249,10 +260,14 @@ export async function pricingRoutes(app: FastifyInstance): Promise<void> {
       if (b.rollbackOf) {
         const [old] = await tx.select().from(fxRateVersions).where(and(eq(fxRateVersions.id, b.rollbackOf), eq(fxRateVersions.seriesId, s.id)))
         if (!old || old.status !== 'published') throw invalid('rollbackOf', 'not a published version of this dollar')
+        if (changeBp(old.rateIrr, b.rateIrr) !== 0) throw invalid('rateIrr', 'a rollback republishes the old rate exactly')
       }
       const cur = (await currentRates(tx, [s.id])).get(s.id)
       const c = cur ? changeBp(cur.rateIrr, b.rateIrr) : null
-      const needsApproval = c !== null && Math.abs(c) >= s.approvalThresholdBp
+      // Measured against every rate live in the last 24 h and every scheduled one, so neither small steps nor
+      // several schedules add up to a large change without a second person.
+      const refs = (await referenceRates(tx, s.id, now)).map((r) => Math.abs(changeBp(r, b.rateIrr) ?? 0))
+      const needsApproval = refs.some((x) => x >= s.approvalThresholdBp)
       const later = b.effectiveAt && b.effectiveAt > now
       const [{ v: version }] = (await tx.select({ v: sql<number>`coalesce(max(${fxRateVersions.version}), 0)::int` }).from(fxRateVersions).where(eq(fxRateVersions.seriesId, s.id))) as [{ v: number }]
       const [v] = await tx

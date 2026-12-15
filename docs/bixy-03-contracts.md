@@ -59,13 +59,17 @@ of 10, default 10 = a whole toman) half up (default) or up.
   packages, pending versions; last 30 versions with their publication counts).
 - `POST /api/admin/rates/dollars` { name, method, rateIrr, staleAfterHours?, pauseWhenStale?, approvalThresholdBp? }
   → 201; `service` → 409 `RATE_SERVICE_NOT_CONFIGURED`; duplicate → 409 `NAME_TAKEN`. `PATCH /api/admin/rates/dollars/:id`
-  { staleAfterHours?, pauseWhenStale?, approvalThresholdBp? } (`rates`).
+  { staleAfterHours?, pauseWhenStale?, approvalThresholdBp? } (`settings` only: these are the controls on the `rates`
+  operator). `approvalThresholdBp` is 0–3000 (30% cap) on create and update.
 - `POST /api/admin/exchange-rates/preview` { seriesId, rateIrr } → `RatePreview` (old/new IRR per affected package,
   change bp, margin, error, `large` ≥ 10%, `requiresApproval`). No writes.
 - `POST /api/admin/exchange-rates/publish` { seriesId, rateIrr, reason, source?, effectiveAt?, rollbackOf? } → 201
-  `{ version, publication }`: change ≥ threshold → `pending_approval`; future `effectiveAt` → `scheduled`; else
-  published now with its reprice publication. Rollback = a NEW version with an old value.
-- `POST /api/admin/exchange-rates/versions/:id/decision` { decision } (rates; not the proposer: `SEPARATION_OF_DUTIES`).
+  `{ version, publication }`: change ≥ threshold against any rate published in the last 24 h, the rate current
+  24 h ago or any scheduled version → `pending_approval` (also `requiresApproval` in the preview); future `effectiveAt` → `scheduled`; else
+  published now with its reprice publication. Rollback = a NEW version with exactly the old
+  version's rate (another `rateIrr` → 422).
+- `POST /api/admin/exchange-rates/versions/:id/decision` { decision } (rates; not the proposer: `SEPARATION_OF_DUTIES`;
+  a second decision on the same version → 409).
 - `GET /api/admin/pricing/publications/:id` → job status.
 - `GET /api/admin/pricing/packages/:id` (rates|edit) → effective rule, evaluation (steps, margin), rate, all rule
   versions of the package and its game, last 30 price rows.
@@ -75,7 +79,12 @@ of 10, default 10 = a whole toman) half up (default) or up.
 - `POST /api/admin/pricing/rules/:id/decision` (settings, not the creator).
 - `POST /api/admin/pricing/simulate` (rates|edit) { packageId? | usdCents?, mode, fxSeriesId, params, rateIrr? }.
 - The catalog package form fields (V-01) stay: «ثابت» → FIXED_IRR rule, «از دلار» (`dollarName` must name an existing
-  dollar) → FX_BASED rule with markupBp = profitPercentBp and fixedFeeIrr = profitFixedIrr.
+  dollar) → FX_BASED rule with markupBp = profitPercentBp and fixedFeeIrr = profitFixedIrr. A rule is written only when a price
+  field of the chosen mode changes value; `price_irr` sent by the form is the rule's price, never stored directly.
+  Without `rates` the form may replace only a rule it could have written (no BULK_COST/CUSTOM_FORMULA, no expiry,
+  no below-floor approval, no extra params): otherwise 403 `FORBIDDEN` with `details.reason = PRICING_RULE_MANAGED`.
+  Same `PRICING_INVALID` / `MARGIN_FLOOR` checks and `pricing.rule.create` audit as the pricing page. Admin stock
+  adjust and unit void re-price BULK_COST when a batch empties or refills.
 
 ## Quotes (`apps/api/src/modules/pricing/quotes.ts`; signed-in customer)
 - `POST /api/checkout/quote` { lines: [{ packageId, quantity 1–10 }] (≤ 20, unique) } → 201 `QuoteDto`. Releases
@@ -83,9 +92,13 @@ of 10, default 10 = a whole toman) half up (default) or up.
   in reasons), prices from the package's current `sku_prices` row. Currency `IRR`; fees and tax are an explicit 0
   (no policy approved). TTL `QUOTE_TTL_SECONDS` (900). 30 per minute per user. No stock hold, no order, no charge.
 - `GET /api/checkout/quote/:id` (owner, signature checked: `QUOTE_INVALID`), `POST …/validate`, `POST …/requote` (same
-  lines at today's prices; a changed amount sets `requiresConfirmation`), `POST …/confirm`.
+  lines at today's prices; every requote sets `requiresConfirmation`, changed or not; `changed` says whether the amount moved), `POST …/confirm`.
 - BIXY-05 must call `loadValidQuote(db, cfg, quoteId, userId, now?)`: unexpired (`QUOTE_EXPIRED`), untampered,
-  owned, confirmed when required (`QUOTE_CONFIRMATION_REQUIRED`). Order lines copy the quote lines unchanged.
+  owned, confirmed when required (`QUOTE_CONFIRMATION_REQUIRED`), and its packages still pass the sale gate with
+  stock (`checkPurchasable`, `NOT_PURCHASABLE` 409). Order lines copy the quote lines unchanged; the stock hold at
+  order creation stays the authoritative stock check.
+- Migration 0006: `price_publications` rows change only status, counts and `finished_at`, and only while `running`;
+  no DELETE.
 
 ## Gate
 New reason `PRICE_PAUSED` (public): the package's price depends on a dollar with `pause_when_stale` whose last

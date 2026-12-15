@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { FastifyInstance } from 'fastify'
 import { eq, sql } from 'drizzle-orm'
-import { auditEvents, categories, fxRateVersions, packages, priceQuotes, skuPrices } from '../../db/schema'
+import { auditEvents, categories, fxRateVersions, packages, pricePublications, priceQuotes, pricingRules, skuPrices, supplierBatches } from '../../db/schema'
 import { loginAs, makeApp, testConfig, testDb } from '../../../test/helpers'
 import { loadValidQuote } from './quotes'
 import { runPricingSchedule } from './service'
@@ -134,6 +134,48 @@ describe('rates reprice FX-sensitive packages only', () => {
     expect(byId(fx.id)).toMatchObject({ purchasable: false, reasons: ['PRICE_PAUSED'] })
     expect(byId(fixed.id)).toMatchObject({ purchasable: true })
     expect((await call('GET', '/api/admin/rates', w.pm.headers)).json().series[0]).toMatchObject({ stale: true, paused: true })
+    // Checkout quotes follow the same pause.
+    const c = await loginAs(['customer'])
+    const q = await call('POST', '/api/checkout/quote', c.headers, { lines: [{ packageId: fx.id, quantity: 1 }] })
+    expect(q.json()).toMatchObject({ errorCode: 'NOT_PURCHASABLE', details: { packages: [{ packageId: fx.id, reasons: ['PRICE_PAUSED'] }] } })
+    expect((await call('POST', '/api/checkout/quote', c.headers, { lines: [{ packageId: fixed.id, quantity: 1 }] })).statusCode).toBe(201)
+  })
+
+  it('second approval: settings-only controls, a 30% cap, steps add up over 24 h, exact rollbacks, one decision', async () => {
+    const w = await world()
+    const d = await w.dollar('دلار گام', '1000000')
+    const fx = await w.pkg({ priceMode: 'usd', usdCents: '100', dollarName: 'دلار گام' })
+    // The threshold and pause are controls on the operator: `rates` can't change them, `settings` can, within 30%.
+    expect((await call('PATCH', `/api/admin/rates/dollars/${d.id}`, w.pm.headers, { approvalThresholdBp: 3000 })).statusCode).toBe(403)
+    expect((await call('PATCH', `/api/admin/rates/dollars/${d.id}`, w.boss.headers, { approvalThresholdBp: 10_000 })).statusCode).toBe(422)
+    expect((await call('PATCH', `/api/admin/rates/dollars/${d.id}`, w.boss.headers, { pauseWhenStale: true })).json().series).toMatchObject({ pauseWhenStale: true, approvalThresholdBp: 1000 })
+    expect((await call('POST', '/api/admin/rates/dollars', w.pm.headers, { name: 'بی‌مهار', method: 'manual', rateIrr: '1', approvalThresholdBp: 10_000 })).statusCode).toBe(422)
+
+    // +6% publishes; another +5.7% is +12% on the rate live an hour ago: a second person.
+    const pub = (rateIrr: string, extra: object = {}) => call('POST', '/api/admin/exchange-rates/publish', w.pm.headers, { seriesId: d.id, rateIrr, reason: 'گام', ...extra })
+    expect((await pub('1060000')).json().version.status).toBe('published')
+    expect((await call('POST', '/api/admin/exchange-rates/preview', w.pm.headers, { seriesId: d.id, rateIrr: '1120000' })).json().preview).toMatchObject({ changeBp: 566, requiresApproval: true })
+    const step = (await pub('1120000')).json().version
+    expect(step.status).toBe('pending_approval')
+    expect(await w.price(fx.id)).toBe('1060000')
+    // Two approvers at once: exactly one decision wins.
+    const both = await Promise.all([w.pm2.headers, w.boss.headers].map((h) => call('POST', `/api/admin/exchange-rates/versions/${step.id}/decision`, h, { decision: 'approved' })))
+    expect(both.map((r) => r.statusCode).sort()).toEqual([200, 409])
+    expect(await w.price(fx.id)).toBe('1120000')
+    expect((await testDb.select().from(pricePublications).where(eq(pricePublications.fxRateVersionId, step.id))).length).toBe(1)
+
+    // +4.5% on the current rate is still +17% on the one live an hour ago.
+    const at = new Date(Date.now() + 3_600_000).toISOString()
+    expect((await pub('1170000', { effectiveAt: at })).json().version.status).toBe('pending_approval')
+    // A scheduled rate counts too: −8% on today's rate is −15.6% on the scheduled +9%.
+    const d2 = await w.dollar('دلار برنامه', '1000000')
+    const pub2 = (rateIrr: string, extra: object = {}) => call('POST', '/api/admin/exchange-rates/publish', w.pm.headers, { seriesId: d2.id, rateIrr, reason: 'گام', ...extra })
+    expect((await pub2('1090000', { effectiveAt: at })).json().version.status).toBe('scheduled')
+    expect((await pub2('920000')).json().version.status).toBe('pending_approval')
+    // A rollback republishes the old value exactly; any other value under its name is refused.
+    const v1 = (await testDb.select().from(fxRateVersions).where(eq(fxRateVersions.seriesId, d.id)).orderBy(fxRateVersions.version))[0]!
+    expect((await pub('1234560', { rollbackOf: v1.id })).statusCode).toBe(422)
+    expect((await pub('1000000', { rollbackOf: v1.id })).json().version).toMatchObject({ rateIrr: '1000000.0000', rollbackOf: v1.id })
   })
 })
 
@@ -199,6 +241,51 @@ describe('rules: formula controls, approvals, overrides', () => {
   })
 })
 
+describe('catalog form and cost basis', () => {
+  it('the package form (`edit`) cannot replace a pricing-page rule; a resent unchanged price is no change', async () => {
+    const w = await world()
+    const d = await w.dollar('دلار عمومی', '900000')
+    const p = await w.pkg({})
+    expect((await w.rule(p.id, { mode: 'BULK_COST', fxSeriesId: d.id, params: { targetMarginBp: 2000 } })).statusCode).toBe(201)
+    expect(await w.price(p.id)).toBe('900000')
+    const rules = async () => (await testDb.select().from(pricingRules).where(eq(pricingRules.packageId, p.id))).length
+    const before = await rules()
+    const patch = (h: H, body: object) => call('PATCH', `/api/admin/packages/${p.id}`, h, body)
+    // A routine save resends the price on screen: not a price change, no rule.
+    expect((await patch(w.cm.headers, { label: 'تازه', priceMode: 'fixed', priceIrr: '900000' })).statusCode).toBe(200)
+    expect(await rules()).toBe(before)
+    for (const body of [{ priceMode: 'fixed', priceIrr: '500000' }, { priceMode: 'usd', usdCents: '100', dollarName: 'دلار عمومی', profitPercentBp: 5000 }]) {
+      const r = await patch(w.cm.headers, body)
+      expect(r.statusCode).toBe(403)
+      expect(r.json().details).toMatchObject({ reason: 'PRICING_RULE_MANAGED', mode: 'BULK_COST' })
+    }
+    expect(await w.price(p.id)).toBe('900000')
+    expect(await rules()).toBe(before)
+    // With `rates` the form may replace it; after that `edit` edits its own «ثابت» price again.
+    expect((await patch(w.boss.headers, { priceMode: 'fixed', priceIrr: '500000' })).statusCode).toBe(200)
+    expect(await w.price(p.id)).toBe('500000')
+    expect((await patch(w.cm.headers, { priceIrr: '600000' })).statusCode).toBe(200)
+    expect(await w.price(p.id)).toBe('600000')
+    const hist = (await call('GET', `/api/admin/pricing/packages/${p.id}`, w.pm.headers)).json().history
+    expect(hist[0]).toMatchObject({ priceIrr: '600000', previousIrr: '500000' })
+  })
+
+  it('BULK_COST re-prices when a batch empties (cost basis = batches that still hold units)', async () => {
+    const w = await world()
+    const d = await w.dollar('دلار عمومی', '900000')
+    const p = await w.pkg({})
+    const b2 = await call('POST', '/api/admin/inventory/batches', w.cm.headers, { packageId: p.id, supplierId: w.s.id, currency: 'USD', amountPaid: '120.00', unitsReceived: 100, fees: '0', invoiceRef: 'INV2', region: 'global', purchasedAt: new Date().toISOString() })
+    expect(b2.statusCode).toBe(201)
+    expect((await w.rule(p.id, { mode: 'BULK_COST', fxSeriesId: d.id, params: { targetMarginBp: 2000 } })).statusCode).toBe(201)
+    expect(await w.price(p.id)).toBe('1125000') // ($80 + $120) / 200 × 900,000 / 0.8
+    const [first] = await testDb.select().from(supplierBatches).where(eq(supplierBatches.invoiceRef, 'INV'))
+    expect((await call('POST', `/api/admin/inventory/batches/${first!.id}/adjust`, w.cm.headers, { delta: -50, reason: 'شمارش' })).statusCode).toBe(200)
+    expect(await w.price(p.id)).toBe('1125000') // still holds units: same basis
+    expect((await call('POST', `/api/admin/inventory/batches/${first!.id}/adjust`, w.cm.headers, { delta: -50, reason: 'تمام شد' })).statusCode).toBe(200)
+    expect(await w.price(p.id)).toBe('1350000') // only the $1.20 batch is left
+  })
+})
+
 describe('quotes', () => {
   it('stable during its lifetime, unusable after expiry, requote needs confirmation, tampering is detected', async () => {
     const w = await world()
@@ -229,6 +316,10 @@ describe('quotes', () => {
     expect((await call('POST', `/api/checkout/quote/${rq.quote.id}/validate`, c.headers)).json().errorCode).toBe('QUOTE_CONFIRMATION_REQUIRED')
     expect((await call('POST', `/api/checkout/quote/${rq.quote.id}/confirm`, c.headers)).statusCode).toBe(200)
     expect((await call('POST', `/api/checkout/quote/${rq.quote.id}/validate`, c.headers)).statusCode).toBe(200)
+    // A requote at the same amount still needs the customer's confirmation.
+    const same = (await call('POST', `/api/checkout/quote/${rq.quote.id}/requote`, c.headers)).json()
+    expect(same).toMatchObject({ changed: false, quote: { totalIrr: '2000000', requiresConfirmation: true } })
+    expect((await call('POST', `/api/checkout/quote/${same.quote.id}/validate`, c.headers)).json().errorCode).toBe('QUOTE_CONFIRMATION_REQUIRED')
 
     // The row is immutable; forcing a change past the trigger breaks the signature.
     await expect(testDb.update(priceQuotes).set({ totalIrr: 1n }).where(eq(priceQuotes.id, q.id))).rejects.toThrow()
@@ -249,8 +340,12 @@ describe('quotes', () => {
     const none = await call('POST', '/api/checkout/quote', c.headers, { lines: [{ packageId: noStock.id, quantity: 1 }] })
     expect(none.statusCode).toBe(409)
     expect(none.json()).toMatchObject({ errorCode: 'NOT_PURCHASABLE', details: { packages: [{ packageId: noStock.id, reasons: ['OUT_OF_STOCK'] }] } })
+    const held = (await call('POST', '/api/checkout/quote', c.headers, { lines: [{ packageId: p.id, quantity: 1 }] })).json().quote
     await call('PATCH', `/api/admin/packages/${p.id}`, w.cm.headers, { available: false })
     expect((await call('POST', '/api/checkout/quote', c.headers, { lines: [{ packageId: p.id, quantity: 1 }] })).json().details.packages[0].reasons).toEqual(['SALE_OFF'])
+    // A valid quote is not a licence to sell: the gate is re-checked when it is used.
+    await expect(loadValidQuote(testDb, testConfig(), held.id, c.user.id)).rejects.toMatchObject({ errorCode: 'NOT_PURCHASABLE', details: { packages: [{ reasons: ['SALE_OFF'] }] } })
+    expect((await call('POST', `/api/checkout/quote/${held.id}/validate`, c.headers)).statusCode).toBe(409)
     expect((await call('POST', '/api/checkout/quote', c.headers, { lines: [{ packageId: p.id, quantity: 1 }, { packageId: p.id, quantity: 1 }] })).statusCode).toBe(422)
   })
 })
@@ -286,5 +381,8 @@ describe('permissions and immutability', () => {
     await expect(testDb.delete(fxRateVersions)).rejects.toThrow()
     await expect(testDb.update(skuPrices).set({ priceIrr: 1n }).where(eq(skuPrices.packageId, p.id))).rejects.toThrow()
     await expect(testDb.execute(sql`update pricing_rules set params = '{}'::jsonb`)).rejects.toThrow()
+    // A finished publication (the job record) is history too.
+    await expect(testDb.update(pricePublications).set({ changedCount: 99 })).rejects.toThrow()
+    await expect(testDb.delete(pricePublications)).rejects.toThrow()
   })
 })
