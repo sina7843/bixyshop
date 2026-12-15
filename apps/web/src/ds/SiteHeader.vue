@@ -26,7 +26,7 @@ const props = withDefaults(
     layout?: 'mobile' | 'desktop'
     links?: (string | SiteHeaderLink)[]
     user?: string
-    /** Where the logo goes (home). Without either it is a placeholder link without href. */
+    /** Where the logo goes (home). Without either it is a placeholder link without href and without the «خانه» label (aria-label is not allowed on an <a> without href). */
     homeTo?: RouteLocationRaw
     homeHref?: string
     /** Optional navigation targets: the cart / account controls render as links instead of buttons. */
@@ -46,7 +46,7 @@ const items = computed<SiteHeaderLink[]>(() => props.links.map((l) => (typeof l 
 
 <template>
   <header :class="['bx-header', `bx-header--${layout}`, { 'bx-header--float': floating }]">
-    <BxLink class="bx-header__logo" :to="homeTo" :href="homeHref" aria-label="بیکسی‌شاپ، خانه">
+    <BxLink class="bx-header__logo" :to="homeTo" :href="homeHref" :aria-label="homeTo || homeHref ? 'بیکسی‌شاپ، خانه' : undefined">
       <template v-if="logoSrc">
         <img class="bx-logo bx-logo--light" :src="logoSrc" alt="بیکسی‌شاپ" />
         <img v-if="logoSrcDark" class="bx-logo bx-logo--dark" :src="logoSrcDark" alt="" aria-hidden="true" />
