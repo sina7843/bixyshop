@@ -1,7 +1,7 @@
 # BixyShop implementation status
-- Foundation: BIXY-01 in progress, not accepted (see "BIXY-01 work in progress" below)
-- Current prompt: BIXY-01
-- Verified checkpoint: none (no BIXY stage accepted)
+- Foundation: BIXY-01 accepted 2026-12-15 (see "BIXY-01 acceptance" below)
+- Current prompt: BIXY-02
+- Verified checkpoint: BIXY-01 (main b78e63a + acceptance commit)
 - Source requirements: Requirements.md (PRD v0.2)
 - External-provider approvals: pending; no live provider integration is authorized
 
@@ -49,4 +49,9 @@
   - G performance (2 done): AVIF/WebP pipeline (`npm run images`); mobile home first load 9,770 kB → 521 kB (images 9,396 → 138 kB); dev-dependency audit with the remaining drizzle-kit chain listed.
   - H docs and tests: these status documents (F-18), the compose-stack E2E smoke (T-01), the delta file (T-02).
 - Check results (phase G checkpoint, 2026-12-15): typecheck 0 errors (api, web, shared); tests api 101/101, web 51/51, shared 50/50; `npm run build` and `npm run build:staging -w @bixyshop/web` ok; `npm run qa:design` 178/255, the 77 failures all listed in `docs/design-qa-deltas.md` and all visual; `npm run test:e2e` 8/8 (dev-server smoke); `npm audit --omit=dev` 0, `npm audit` 4 moderate (dev-only drizzle-kit chain, G-02). The final numbers of phase H are in the status sheet's check log.
-- Still open: owner acceptance of BIXY-01; PRD-01 (`Requirements.md` and `IMPLEMENTATION_DECISIONS.md` need the client-voice overrides, human edit); the designer re-exports or approves every listed delta; real-device checks. Everything stays mock: no real SMS, payment, KYC or support provider.
+- Still open: PRD-01 (`Requirements.md` and `IMPLEMENTATION_DECISIONS.md` need the client-voice overrides, human edit); the designer re-exports or approves every listed delta; real-device checks. Everything stays mock: no real SMS, payment, KYC or support provider.
+
+## BIXY-01 acceptance (2026-12-15)
+- Accepted on the owner's instruction in chat (2026-12-15), after the QA fix pack was merged into `main` (b78e63a).
+- Acceptance checks run 2026-12-15: `npm run typecheck` 0 errors (api, web, shared); `npm test` api 101/101, web 51/51, shared 50/50; `npm run build` and `build:staging` ok (H checkpoint); `npm run test:e2e` 10/10 against the compose stack (fresh start per `docs/RUNNING.md`, migrations, anonymous shell, mock SMS OTP sign-in, staff TOTP, customer refused on admin APIs, axe on every visited page); `docker compose -f compose.yaml config -q` ok; tracked-file secret scan: no secret files, no key patterns; `npm audit --omit=dev` 0.
+- Not covered and still mock only: real SMS provider, real-device checks. `docker-compose.coolify.yaml` needs Coolify's generated variables, so its local `config` check fails by design.
