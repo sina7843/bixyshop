@@ -1,10 +1,13 @@
 <script setup lang="ts">
 // s5-admin-rates: named dollars and the price preview (stage5/RatesMobile.dc.html, stage5/RatesDesktop.dc.html). Requirement A05.
 // V-01 (client voice): one toman value per named dollar; profit is set per package on the Products page.
-import { computed, ref, watchEffect } from 'vue'
+import { computed, ref, watch, watchEffect } from 'vue'
+import { useRoute } from 'vue-router'
+import FormDialog from '@/components/FormDialog.vue'
 import PageState from '@/components/PageState.vue'
-import { Button, Icon, KeyValueList, Notice, Select, StatusChip, Switch, formatToman } from '@/ds'
-import { useScreen } from '@/fixtures'
+import { Button, Icon, KeyValueList, Notice, SegmentedControl, Select, StatusChip, Switch, TextField, formatToman } from '@/ds'
+import { fixturesOn, useScreen } from '@/fixtures'
+import { toLatinDigits } from '@bixyshop/shared'
 import { isDesktop } from '@/lib/viewport'
 import { copied, notConnected } from '@/lib/toast'
 
@@ -33,9 +36,48 @@ function refresh(i: number) {
   // API: POST /admin/rates/dollars/:id/refresh reloads this dollar from the rate service.
   notConnected('RatesPage:refresh')
 }
-// F-UI-02 (a) «دلار تازه» and (b) «ویرایش نرخ» forms; API: POST /admin/rates/dollars, PUT /admin/rates/dollars/:id.
-const newDollar = () => notConnected('RatesPage:دلار تازه')
-const editRate = (i: number) => notConnected('RatesPage:ویرایش نرخ')
+// F-UI-02 (a) «دلار تازه» and (b) «ویرایش نرخ» forms; API: POST /admin/rates/dollars, PUT /admin/rates/dollars/:id
+// (docs/stage-notes/BIXY-03.md). Review: ?fixture=design&open=dollar | rate. The edit modal is the confirm step.
+const route = useRoute()
+const open = ref<'dollar' | 'rate' | null>(null)
+const editing = ref(0)
+const form = ref({ name: '', method: 'manual', rate: '' })
+const methods = [
+  { value: 'manual', label: 'دستی' },
+  { value: 'service', label: 'از سرویس نرخ' },
+]
+// Whole toman only (Persian or Latin digits), never rounded: formatToman shows exactly what was typed.
+const rateOk = computed(() => /^\d+$/.test(toLatinDigits(form.value.rate.trim())) && Number(toLatinDigits(form.value.rate)) > 0)
+const rateError = computed(() => (form.value.rate.trim() && !rateOk.value ? 'نرخ را به تومان و بدون اعشار وارد کنید.' : undefined))
+const dollar = computed(() => fx.value?.dollars[editing.value])
+
+function newDollar() {
+  form.value = { name: '', method: 'manual', rate: '' }
+  open.value = 'dollar'
+}
+function editRate(i: number) {
+  editing.value = i
+  form.value = { name: '', method: 'manual', rate: (fx.value?.dollars[i]?.value ?? '').replace(/٬/g, '') }
+  open.value = 'rate'
+}
+function submitForm(id: string) {
+  if (form.value.method === 'manual' && !rateOk.value) return
+  open.value = null
+  notConnected(id)
+}
+if (fixturesOn && route.query.open) {
+  let done = false
+  watch(
+    fx,
+    (f) => {
+      if (!f || done) return
+      done = true
+      if (route.query.open === 'dollar') newDollar()
+      else if (route.query.open === 'rate') editRate(1)
+    },
+    { immediate: true },
+  )
+}
 </script>
 
 <template>
@@ -105,6 +147,27 @@ const editRate = (i: number) => notConnected('RatesPage:ویرایش نرخ')
 
     <Button v-if="!isDesktop" variant="primary" size="lg" block icon="check" :loading="saving" @click="save">ذخیره تغییرات</Button>
   </main>
+  <template v-if="fx">
+    <!-- DESIGN REVIEW NEEDED: F-UI-02 (a) new dollar -->
+    <FormDialog v-if="open === 'dollar'" title="دلار تازه" submit-label="ساخت دلار" @submit="submitForm('RatesPage:ساخت دلار')" @close="open = null">
+      <TextField v-model:value="form.name" label="نام دلار" placeholder="دلار پابجی" required />
+      <div class="rt-field">
+        <span class="rt-field__label" aria-hidden="true">روش به‌روزرسانی</span>
+        <SegmentedControl v-model:value="form.method" :options="methods" label="روش به‌روزرسانی" />
+      </div>
+      <template v-if="form.method === 'manual'">
+        <TextField v-model:value="form.rate" label="نرخ امروز (تومان)" dir="ltr" required :error="rateError" :input-props="{ inputmode: 'numeric', autocomplete: 'off' }" />
+        <p v-if="rateOk" class="rt-live" aria-live="polite">هر ۱ دلار = {{ formatToman(form.rate) }} تومان</p>
+      </template>
+      <p v-else class="rt-live">نرخ این دلار هر بار از سرویس نرخ خوانده می‌شود.</p>
+    </FormDialog>
+    <!-- DESIGN REVIEW NEEDED: F-UI-02 (b) edit rate -->
+    <FormDialog v-else-if="open === 'rate' && dollar" :title="`ویرایش نرخ ${dollar.name}`" submit-label="ذخیره نرخ" :width="440" @submit="submitForm('RatesPage:ذخیره نرخ')" @close="open = null">
+      <TextField v-model:value="form.rate" label="نرخ امروز (تومان)" dir="ltr" required :error="rateError" :input-props="{ inputmode: 'numeric', autocomplete: 'off' }" />
+      <p v-if="rateOk" class="rt-live" aria-live="polite">هر ۱ دلار = {{ formatToman(form.rate) }} تومان</p>
+      <Notice tone="warn">با ذخیره، قیمت {{ dollar.linked }} بسته‌ی وابسته عوض می‌شود.</Notice>
+    </FormDialog>
+  </template>
   <PageState v-else :state="screen" @retry="retry" />
 </template>
 
@@ -174,6 +237,22 @@ h2 {
   font-size: 12px;
   line-height: 20px;
   color: var(--fg-3);
+}
+.rt-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rt-field__label {
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 700;
+}
+.rt-live {
+  margin: 0;
+  font-size: 13px;
+  line-height: 22px;
+  color: var(--fg-2);
 }
 .rt-dollars {
   display: flex;

@@ -9,8 +9,8 @@ until this stage wires their API (or phase F of the fix pack opens a form for th
 
 - `RatesPage:save`
 - `RatesPage:refresh`
-- `RatesPage:دلار تازه` (F-UI-02 a, was «گروه جدید»)
-- `RatesPage:ویرایش نرخ` (F-UI-02 b)
+- `RatesPage:ساخت دلار` (F-UI-02 a new-dollar form)
+- `RatesPage:ذخیره نرخ` (F-UI-02 b edit-rate form)
 - `DiscountsPage:create`
 
 ## Design decisions (phase E, owner-approved 2026-12-13)
@@ -42,3 +42,16 @@ The UI is built with sample data (`/admin/rates`, `/admin/products`); this stage
 - Conflicts with `Requirements.md` §1.1 and §6.1–6.3 (one daily rate, `BULK_COST`, rounding increment, per-SKU
   margin): PRD-01, see `docs/stage-notes/README.md` → "Client voice overrides (2026-10-17)". Don't build this until the
   lead has edited the PRD.
+
+## Dollar forms (F-UI-02, UI built in the QA fix pack phase F)
+
+`/admin/rates`, review with `?fixture=design&open=dollar | rate`.
+
+- **New dollar** («دلار تازه» → «ساخت دلار»): «نام دلار» (unique), «روش به‌روزرسانی» `manual` | `service`, and for
+  manual «نرخ امروز (تومان)» (whole toman, > 0, no rounding). `POST /api/admin/rates/dollars` { name, method,
+  rateToman? } needs `rates`; audited (`rates.dollar.create`). A `service` dollar needs the rate-service source to be
+  chosen (which feed, which field); until then only manual dollars can be saved.
+- **Edit rate** («ویرایش نرخ» → «ذخیره نرخ»): `PUT /api/admin/rates/dollars/:id` { rateToman }. The modal is the
+  confirm step («با ذخیره، قیمت {n} بسته‌ی وابسته عوض می‌شود.», n = linked packages from the server). One
+  transaction writes the rate history row (who, when, old → new), re-prices every linked package and audits
+  `rates.dollar.update`; carts keep their quoted price until it expires (BIXY-03 quote rules).
