@@ -19,6 +19,11 @@ import { adminRoutes } from './modules/admin'
 import { catalogRoutes } from './modules/catalog'
 import { pricingRoutes } from './modules/pricing'
 import { kycRoutes, type KycPluginOptions } from './modules/kyc'
+import { orderRoutes } from './modules/orders'
+import { flushNotifications } from './modules/orders/service'
+import { paymentRoutes } from './modules/payments'
+import type { PaymentProvider } from './modules/payments/provider'
+import { fulfillmentRoutes } from './modules/fulfillment'
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -40,6 +45,8 @@ export interface BuildAppOptions {
   sms?: SmsProvider
   /** Tests: a scripted verification provider and its deadline. */
   kyc?: KycPluginOptions
+  /** Tests: the payment provider (default: the deterministic mock outside production). */
+  payments?: PaymentProvider
   /** Tests: capture the JSON log lines (level info) instead of the silent test logger. */
   logStream?: { write(line: string): void }
 }
@@ -104,5 +111,12 @@ export async function buildApp(config: Config, opts: BuildAppOptions = {}): Prom
   await app.register(catalogRoutes)
   await app.register(pricingRoutes)
   await app.register(kycRoutes, opts.kyc ?? {})
+  await app.register(orderRoutes)
+  await app.register(paymentRoutes, { provider: opts.payments })
+  await app.register(fulfillmentRoutes)
+  // BIXY-05: notifications are written in the business transaction; their SMS goes out right after the response.
+  app.addHook('onResponse', async (req) => {
+    if (req.method !== 'GET') await flushNotifications(app.db, app.sms).catch((err) => app.log.warn({ err: loggableError(err) }, 'sms flush failed'))
+  })
   return app
 }

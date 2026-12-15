@@ -5,10 +5,10 @@
 // Amounts are arbitrary test values, not Iranian legal thresholds.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { FastifyInstance } from 'fastify'
-import { eq, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { DEFAULT_LEVELS, DEFAULT_LIMITS, KYC_CONSENT, type KycRuleSpec } from '@bixyshop/shared'
 import { buildApp } from '../../app'
-import { auditEvents, categories, kycEvaluations, kycExposures, kycIdentityVault, kycProfiles, kycRequests, riskFlags } from '../../db/schema'
+import { auditEvents, smsOutbox, categories, kycEvaluations, kycExposures, kycIdentityVault, kycProfiles, kycRequests, riskFlags } from '../../db/schema'
 import { loginAs, testConfig, testDb } from '../../../test/helpers'
 import { loadValidQuote } from '../pricing/quotes'
 import { callbackSignature } from './index'
@@ -262,6 +262,9 @@ describe('verification requests and the provider', () => {
     expect((await call('POST', `/api/admin/verifications/${r.id}/approve`, w.rev.headers, {})).json().request.status).toBe('approved')
     expect(await w.gate(c.headers, q.id)).toMatchObject({ outcome: 'READY_FOR_PAYMENT' })
     expect((await call('GET', `/api/admin/verifications/${r.id}`, w.rev.headers)).json().request.nationalCode).toBeNull()
+    // BIXY-05 (D11): the decision SMS «نتیجه احراز» goes out through the mock outbox, without the national code.
+    const sms = await testDb.select().from(smsOutbox).where(and(eq(smsOutbox.phoneE164, c.user.phoneE164), eq(smsOutbox.template, 'kyc_result')))
+    expect(sms.map((m) => m.body)).toEqual(['بیکسی‌شاپ: احراز هویت شما تأیید شد.'])
 
     // A provider that never answers: timeout → staffed queue, not a rejection.
     const slow: VerificationProvider = { name: 'mock', matchMobile: (_i, signal) => new Promise((_, rej) => signal.addEventListener('abort', () => rej(new Error('x')))), callbackKey: new MockVerificationProvider().callbackKey }

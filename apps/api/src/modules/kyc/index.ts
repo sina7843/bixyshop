@@ -48,6 +48,7 @@ import { enforceRateLimit } from '../../core/rate-limit'
 import { requireAuth, requirePermission, requireStaff } from '../../core/auth-hooks'
 import { adminPhone } from '../admin'
 import { loadValidQuote } from '../pricing/quotes'
+import { recheckHeldOrders } from '../orders/service'
 import { evaluateKyc, limitsRules, type KycContext } from './engine'
 import { callProvider, defaultProvider, type VerificationProvider } from './provider'
 import {
@@ -180,6 +181,7 @@ export async function kycRoutes(app: FastifyInstance, opts: KycPluginOptions): P
       })
     }
     const [after] = await app.db.select().from(kycRequests).where(eq(kycRequests.id, row.id))
+    if (after!.status === 'approved') await recheckHeldOrders(app.db, app.config, s.user.id)
     return reply.status(201).send({ request: await requestDto(app.db, after!) })
   })
 
@@ -264,7 +266,11 @@ export async function kycRoutes(app: FastifyInstance, opts: KycPluginOptions): P
         const fresh = await tx.insert(kycProviderEvents).values({ eventId: b.eventId, provider: provider.name, requestId: r?.id ?? null }).onConflictDoNothing().returning()
         if (!fresh.length) return { ok: true, duplicate: true }
         if (!r || r.status !== 'provider_pending') return { ok: true, ignored: true }
-        return { ok: true, status: await applyProviderOutcome(tx, r, { result: b.result, providerRef: b.providerRef }, policy.outage) }
+        return { ok: true, status: await applyProviderOutcome(tx, r, { result: b.result, providerRef: b.providerRef }, policy.outage), userId: r.userId }
+      }).then(async (res) => {
+        if ('userId' in res && res.status === 'approved') await recheckHeldOrders(app.db, app.config, res.userId!)
+        const { userId: _u, ...out } = res as typeof res & { userId?: string }
+        return out
       })
     })
   })
@@ -387,6 +393,8 @@ export async function kycRoutes(app: FastifyInstance, opts: KycPluginOptions): P
     app.post<{ Params: { id: string } }>(`/api/admin/verifications/:id/${path}`, verification, async (req) => {
       const b = decision === 'approve' ? approveBody.parse(req.body ?? {}) : decideBody.parse(req.body)
       const r = await decideRequest(app.db, uuidParam(req.params.id), { id: req.session!.user.id, ipHash: req.ipHash }, decision, b)
+      // BIXY-05: orders held on KYC re-run the gate once the level changed.
+      if (decision === 'approve') await recheckHeldOrders(app.db, app.config, r.userId)
       return { request: await requestDto(app.db, r) }
     })
   }
@@ -434,6 +442,7 @@ export async function kycRoutes(app: FastifyInstance, opts: KycPluginOptions): P
         .onConflictDoUpdate({ target: kycProfiles.userId, set: { level: b.level, source: 'manual', verifiedAt: now, updatedBy: req.session!.user.id, updatedAt: now } })
       await writeAudit(tx, { ...actor(req), action: 'kyc.level.change', targetType: 'user', targetId: id, metadata: { from, to: b.level, reason: b.reason } })
     })
+    await recheckHeldOrders(app.db, app.config, id)
     return { level: b.level }
   })
 
@@ -484,6 +493,7 @@ export async function kycRoutes(app: FastifyInstance, opts: KycPluginOptions): P
       await writeAudit(tx, { ...actor(req), action: 'kyc.exception.grant', targetType: 'kyc_exception', targetId: row!.id, metadata: { userId: b.userId, ruleKey: b.ruleKey, reason: b.reason, expiresAt: b.expiresAt } })
       return row!
     })
+    await recheckHeldOrders(app.db, app.config, b.userId)
     return reply.status(201).send({ id: e.id })
   })
 

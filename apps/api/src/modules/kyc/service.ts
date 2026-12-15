@@ -38,6 +38,7 @@ import {
   kycReviewDecisions,
   kycRuleSets,
   kycRules,
+  notifications,
   packages,
   riskFlags,
   users,
@@ -268,6 +269,19 @@ export function assertPaymentAllowed(d: KycDecision & { id: string }) {
   if (d.outcome !== 'READY_FOR_PAYMENT') throw new AppError('KYC_REQUIRED', { details: { evaluationId: d.id, requiredLevel: d.requiredLevel, currentLevel: d.currentLevel } })
 }
 
+// ---- decision SMS (D11: «نتیجه احراز», approve / changes / reject) -------------------------------------------
+
+const DECISION_SMS: Record<string, string> = {
+  approved: 'بیکسی‌شاپ: احراز هویت شما تأیید شد.',
+  changes_requested: 'بیکسی‌شاپ: درخواست احراز شما نیاز به اصلاح دارد. جزئیات در حساب شما.',
+  rejected: 'بیکسی‌شاپ: درخواست احراز شما رد شد. جزئیات و امکان اعتراض در حساب شما.',
+}
+/** In-app notification + SMS outbox row (sent after commit); no national code or reason text in the SMS. */
+async function notifyDecision(db: DbLike, userId: string, status: string) {
+  const body = DECISION_SMS[status]
+  if (body) await db.insert(notifications).values({ userId, kind: 'kyc_result', body })
+}
+
 // ---- verification requests --------------------------------------------------------------------------------
 
 const REASON_FA = new Map<string, string>(REVIEW_REASONS.map((r) => [r.value, r.label]))
@@ -355,6 +369,7 @@ export async function applyProviderOutcome(db: DbLike, r: RequestRow, outcome: {
       }
       status = 'approved'
       await set({ ...base, status, source: 'provider', decidedAt: now })
+      await notifyDecision(db, r.userId, status)
       await grantLevel(db, { ...r, ...base }, 'provider', null, now)
       await db.delete(kycIdentityVault).where(eq(kycIdentityVault.requestId, r.id))
       break
@@ -415,6 +430,7 @@ export async function decideRequest(
       .where(eq(kycRequests.id, id))
     await tx.insert(kycReviewDecisions).values({ requestId: id, reviewerId: reviewer.id, decision, reasonId: body.reasonId ?? null, message: body.message ?? null })
     if (decision === 'approve') await grantLevel(tx, r, 'manual', reviewer.id, now)
+    await notifyDecision(tx, r.userId, status)
     // Retention: the full national code is not kept after the decision.
     await tx.delete(kycIdentityVault).where(eq(kycIdentityVault.requestId, id))
     await writeAudit(tx, {
