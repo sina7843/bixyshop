@@ -107,6 +107,8 @@ describe('happy path: code package, mock payment, one-time code', () => {
     expect((await testDb.select().from(supplierBatches).where(eq(supplierBatches.packageId, p.id)))[0]).toMatchObject({ unitsAvailable: 1, unitsReserved: 0 })
 
     const shown = await ok(call('POST', `/api/orders/${o.id}/lines/1/code`, c.headers))
+    // Someone else cannot use the mock bank page of this attempt.
+    expect((await call('POST', `/api/payments/mock/${authorityOf(pay.redirectUrl)}/complete`, (await loginAs(['customer'])).headers, { outcome: 'success' })).statusCode).toBe(404)
     expect(shown.codes).toHaveLength(1)
     expect(shown.codes[0]).toMatch(/^CODE-/)
     const again = await call('POST', `/api/orders/${o.id}/lines/1/code`, c.headers)

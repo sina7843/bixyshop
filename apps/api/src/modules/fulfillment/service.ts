@@ -182,7 +182,11 @@ export async function decideRefund(db: Db, refundId: string, a: Actor, decision:
       await walletPost(tx, o.userId, r.amountIrr, { kind: 'refund', refundId: r.id, orderId: o.id, reason: r.reason, actorUserId: a.id })
       if (l) await setLine(tx, l, ['refund_pending'], 'refunded', a.id)
       await notify(tx, o.userId, 'refund_done', SMS_TEXT.refunded(o.number, tomanText(r.amountIrr)), o.id)
-    } else if (l) await setLine(tx, l, ['refund_pending'], (r.previousLineStatus as LineStatus) ?? 'queued', a.id, {}, note)
+    } else if (l) {
+      // Back where it was; a row that was in progress lost its assignee at the request, so it returns to the queue.
+      const prev = (r.previousLineStatus as LineStatus | null) ?? 'queued'
+      await setLine(tx, l, ['refund_pending'], prev === 'in_progress' ? 'queued' : prev, a.id, {}, note)
+    }
     await orderEvent(tx, o.id, `refund.${decision === 'approve' ? 'approved' : 'rejected'}`, { lineId: r.lineId, actor: a.id, metadata: { refundId: r.id } })
     await writeAudit(tx, { actorUserId: a.id, ipHash: a.ipHash, action: `refund.${decision}`, targetType: 'refund', targetId: r.id, metadata: { orderId: o.id, amountIrr: r.amountIrr.toString(), requestedBy: r.requestedBy, note } })
     await recompute(tx, o.id, a.id)

@@ -107,17 +107,22 @@ export async function paymentRoutes(app: FastifyInstance, opts: PaymentPluginOpt
   // ---- mock gateway (deterministic; never in production) ------------------------------------------------------
 
   if (provider instanceof MockPaymentProvider && app.config.NODE_ENV !== 'production') {
+    /** The buyer's own attempt only (the mock bank page is not a way to pay someone else's order). */
+    const ownAttempt = async (authority: string, userId: string) => {
+      const [r] = await app.db.select({ id: payments.id, userId: orders.userId }).from(payments).innerJoin(orders, eq(orders.id, payments.orderId)).where(eq(payments.authority, authority))
+      if (!r || r.userId !== userId) throw new AppError('NOT_FOUND')
+      return r
+    }
     app.get<{ Params: { authority: string } }>('/api/payments/mock/:authority', auth, async (req) => {
       const t = provider.peek(req.params.authority)
       if (!t) throw new AppError('NOT_FOUND')
-      const [p] = await app.db.select({ id: payments.id }).from(payments).where(eq(payments.authority, req.params.authority))
-      return { mock: true, paymentId: p?.id ?? null, amountIrr: t.amountIrr.toString(), merchantRef: t.merchantRef, expiresAt: t.expiresAt.toISOString(), done: t.done }
+      const p = await ownAttempt(req.params.authority, req.session!.user.id)
+      return { mock: true, paymentId: p.id, amountIrr: t.amountIrr.toString(), merchantRef: t.merchantRef, expiresAt: t.expiresAt.toISOString(), done: t.done }
     })
     /** The customer's choice on the mock gateway; the mock bank then sends its signed callback to our webhook. */
     app.post<{ Params: { authority: string } }>('/api/payments/mock/:authority/complete', auth, async (req) => {
       const { outcome } = mockCompleteBody.parse(req.body)
-      const [p] = await app.db.select({ id: payments.id }).from(payments).where(eq(payments.authority, req.params.authority))
-      if (!p) throw new AppError('NOT_FOUND')
+      const p = await ownAttempt(req.params.authority, req.session!.user.id)
       const r = provider.complete(req.params.authority, outcome)
       if (!r.ok) throw new AppError('CONFLICT', { details: { reason: 'expired' in r ? 'GATEWAY_EXPIRED' : 'GATEWAY_DONE' } })
       if (r.callback) {
