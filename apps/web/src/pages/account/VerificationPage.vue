@@ -1,15 +1,15 @@
 <script setup lang="ts">
 // s4-account-verification (C03): current caps, the levels and the upgrade form for the next level.
 import { computed, ref } from 'vue'
-import ScreenPending from '@/components/ScreenPending.vue'
+import PageState from '@/components/PageState.vue'
 import { Button, Icon, LevelCard, StatusChip, TextField, VerificationChip } from '@/ds'
-import { useScreenData } from '@/fixtures'
+import { useScreen } from '@/fixtures'
 import { formatToman } from '@/lib/format'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
 
-const fx = useScreenData<typeof import('@/fixtures/screens/s4-account-verification').default>('s4-account-verification')
+const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s4-account-verification').default>('s4-account-verification')
 
 useShell(() => ({ tab: 4, user: fx.value?.user ?? null, cartCount: fx.value?.cartCount ?? null }))
 
@@ -117,7 +117,7 @@ function submit() {
     </div>
     <p v-if="!isDesktop" class="vf-note vf-note--center">{{ fx.upgrade.note }}</p>
   </main>
-  <ScreenPending v-else />
+  <PageState v-else :state="screen" @retry="retry" />
 </template>
 
 <style scoped>

@@ -1,13 +1,13 @@
 <!-- s5-admin-verification (A08): review of verification requests. Mobile = one request + «بعدی در صف»; desktop = queue + detail. -->
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import ScreenPending from '@/components/ScreenPending.vue'
+import PageState from '@/components/PageState.vue'
 import { Button, Icon, IconButton, KeyValueList, Notice, Select, StatusChip, Tabs, TextField, VerificationChip } from '@/ds'
-import { useScreenData } from '@/fixtures'
+import { useScreen } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
 import { copied, notConnected } from '@/lib/toast'
 
-const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-verification').default>('s5-admin-verification')
+const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s5-admin-verification').default>('s5-admin-verification')
 const v = computed(() => (fx.value ? (isDesktop.value ? fx.value.desktop : fx.value.mobile) : null))
 
 const tab = ref(0)
@@ -141,7 +141,7 @@ function reject() {
       </RouterLink>
     </section>
   </main>
-  <ScreenPending v-else />
+  <PageState v-else :state="screen" @retry="retry" />
 </template>
 
 <style scoped>

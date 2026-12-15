@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import ContextFilter from '@/components/ContextFilter.vue'
 import { samePhone } from '@/lib/format'
-import ScreenPending from '@/components/ScreenPending.vue'
+import PageState from '@/components/PageState.vue'
+import NoResults from '@/components/NoResults.vue'
 import {
   Button,
   ChatBubble,
@@ -18,11 +19,11 @@ import {
   TextField,
   TicketItem,
 } from '@/ds'
-import { useScreenData } from '@/fixtures'
+import { useScreen } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
 import { copied, notConnected } from '@/lib/toast'
 
-const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-tickets').default>('s5-admin-tickets')
+const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s5-admin-tickets').default>('s5-admin-tickets')
 
 const tab = ref(fx.value?.tabActive ?? 0)
 const query = ref('')
@@ -36,6 +37,11 @@ const closing = ref(false)
 
 // C2: «پیام به مشتری» opens the list for one customer (?customer=<phone>).
 const route = useRoute()
+const router = useRouter()
+function clearFilters() {
+  query.value = ''
+  if (customer.value) void router.replace({ query: {} })
+}
 const customer = computed(() => (typeof route.query.customer === 'string' ? route.query.customer : ''))
 const tickets = computed(() =>
   (fx.value?.tickets ?? []).filter((t) => t.subject.includes(query.value.trim()) && (!customer.value || samePhone(t.phone, customer.value))),
@@ -68,6 +74,7 @@ function closeTicket() {
       <section class="tk-list" :aria-label="fx.title">
         <FilterBar v-model:query="query" :search="fx.searchPlaceholder" :chips="[]" />
         <TicketItem v-for="t in tickets" :key="t.subject" :subject="t.subject" :order-ref="t.orderRef" :status="t.status" :updated="t.updated" :unread="t.unread" />
+        <NoResults v-if="!tickets.length" @clear="clearFilters" />
       </section>
 
       <section class="tk-conv" :aria-label="fx.ticket.subject">
@@ -117,6 +124,7 @@ function closeTicket() {
       <div v-for="t in tickets" :key="t.subject" @click="listOpen = false">
         <TicketItem :subject="t.subject" :order-ref="t.orderRef" :status="t.status" :updated="t.updated" :unread="t.unread" />
       </div>
+      <NoResults v-if="!tickets.length" @clear="clearFilters" />
     </template>
 
     <!-- Mobile: open ticket -->
@@ -155,7 +163,7 @@ function closeTicket() {
       <span class="tk-foot">متن‌های آماده را در «متن‌ها و پیامک‌ها» اضافه یا ویرایش کنید.</span>
     </template>
   </main>
-  <ScreenPending v-else />
+  <PageState v-else :state="screen" @retry="retry" />
 </template>
 
 <style scoped>

@@ -1,13 +1,13 @@
 <script setup lang="ts">
 // s5-admin-rates: rates and margin groups (stage5/RatesMobile.dc.html, stage5/RatesDesktop.dc.html). Requirement A05.
 import { ref, watchEffect } from 'vue'
-import ScreenPending from '@/components/ScreenPending.vue'
+import PageState from '@/components/PageState.vue'
 import { Button, Icon, KeyValueList, Select, StatusChip, Switch, formatToman } from '@/ds'
-import { useScreenData } from '@/fixtures'
+import { useScreen } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
 import { copied, notConnected } from '@/lib/toast'
 
-const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-rates').default>('s5-admin-rates')
+const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s5-admin-rates').default>('s5-admin-rates')
 
 // Local edit state, seeded once from the screen data.
 const manual = ref<boolean[]>()
@@ -136,7 +136,7 @@ function refresh(i: number) {
 
     <Button v-if="!isDesktop" variant="primary" size="lg" block icon="check" :loading="saving" @click="save">ذخیره تغییرات</Button>
   </main>
-  <ScreenPending v-else />
+  <PageState v-else :state="screen" @retry="retry" />
 </template>
 
 <style scoped>

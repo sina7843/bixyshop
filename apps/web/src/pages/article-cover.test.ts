@@ -4,9 +4,9 @@ import { describe, expect, it, vi } from 'vitest'
 vi.stubGlobal('location', { search: '' })
 vi.stubGlobal('window', { matchMedia: () => ({ matches: false, addEventListener() {} }) })
 vi.mock('@/fixtures', async () => {
-  const { computed } = await import('vue')
+  const { computed, ref } = await import('vue')
   const article = (await import('@/fixtures/screens/s4-article')).default
-  return { fixturesOn: true, fixtureRole: null, useScreenData: () => computed(() => ({ ...article, image: '' })) }
+  return { fixturesOn: true, fixtureRole: null, useScreenData: () => computed(() => ({ ...article, image: '' })), useScreen: () => ({ data: ref(({ ...article, image: '' })), state: ref('ready'), retry() {} }) }
 })
 
 describe('article cover (C7)', () => {

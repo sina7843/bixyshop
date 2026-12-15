@@ -1,14 +1,15 @@
 <!-- s5-admin-legacy-import (A10): preview and confirm the import of legacy customer profiles. -->
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
-import ScreenPending from '@/components/ScreenPending.vue'
+import PageState from '@/components/PageState.vue'
+import NoResults from '@/components/NoResults.vue'
 import { Button, Checkbox, Icon, Notice, Pagination, ProgressSteps, Select, StatusChip, Tabs, TextField } from '@/ds'
-import { useScreenData } from '@/fixtures'
+import { useScreen } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
 import { isIranMobile } from '@bixyshop/shared'
 
-const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-legacy-import').default>('s5-admin-legacy-import')
+const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s5-admin-legacy-import').default>('s5-admin-legacy-import')
 
 const tab = ref(0)
 const page = ref(1)
@@ -123,6 +124,7 @@ function addManual() {
               </tbody>
             </table>
           </div>
+          <NoResults v-if="!rows.length" @clear="tab = 0" />
           <Pagination v-model:page="page" :pages="fx.pages" />
         </section>
 
@@ -186,7 +188,7 @@ function addManual() {
       </div>
     </div>
   </main>
-  <ScreenPending v-else />
+  <PageState v-else :state="screen" @retry="retry" />
 </template>
 
 <style scoped>

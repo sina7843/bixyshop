@@ -4,10 +4,10 @@ import { describe, expect, it, vi } from 'vitest'
 vi.stubGlobal('location', { search: '' })
 vi.stubGlobal('window', { matchMedia: () => ({ matches: false, addEventListener() {} }) })
 vi.mock('@/fixtures', async () => {
-  const { computed } = await import('vue')
+  const { computed, ref } = await import('vue')
   const home = (await import('@/fixtures/screens/s4-home')).default
   const empty = { ...home, games: [], mobile: { ...home.mobile, offers: [], articles: [] } }
-  return { fixturesOn: true, fixtureRole: null, useScreenData: () => computed(() => empty) }
+  return { fixturesOn: true, fixtureRole: null, useScreenData: () => computed(() => empty), useScreen: () => ({ data: ref(empty), state: ref('ready'), retry() {} }) }
 })
 
 describe('home sections (C3)', () => {

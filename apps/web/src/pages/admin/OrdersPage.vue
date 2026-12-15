@@ -1,21 +1,24 @@
 <script setup lang="ts">
 // s5-admin-orders (A01, A02): order list of the admin / colleague panel.
 import { computed, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import ContextFilter from '@/components/ContextFilter.vue'
 import { Button, Checkbox, FilterBar, FulfillmentChip, IconButton, Pagination, PaymentChip, Tabs, VerificationChip } from '@/ds'
 import type { FilterChip } from '@/ds/FilterBar.vue'
-import ScreenPending from '@/components/ScreenPending.vue'
-import { useScreenData } from '@/fixtures'
+import PageState from '@/components/PageState.vue'
+import NoResults from '@/components/NoResults.vue'
+import { useScreen } from '@/fixtures'
 import { faDigits, formatToman, samePhone } from '@/lib/format'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
 
-const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-orders').default>('s5-admin-orders')
+const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s5-admin-orders').default>('s5-admin-orders')
 
 const board = computed(() => (fx.value ? (isDesktop.value ? fx.value.desktop : fx.value.mobile) : null))
 // C2: the customers sheet's «سفارش‌ها» opens the list for one customer (?customer=<phone>).
 const route = useRoute()
+const router = useRouter()
+const clearFilters = () => void router.replace({ query: {} })
 const customer = computed(() => (typeof route.query.customer === 'string' ? route.query.customer : ''))
 const rows = computed(() => (board.value?.rows ?? []).filter((r) => !customer.value || samePhone(r.phone, customer.value)))
 
@@ -125,6 +128,7 @@ function exportFile() {
             </tbody>
           </table>
         </div>
+        <NoResults v-if="!rows.length" @clear="clearFilters" />
         <div class="ord__foot">
           <span class="ord__shown">{{ fx.desktop.shown }}</span>
           <Pagination v-model:page="page" :pages="fx.pages" />
@@ -157,12 +161,13 @@ function exportFile() {
           <b class="ord__item-total">{{ formatToman(r.total) }} <span class="ord__unit">تومان</span></b>
         </div>
       </RouterLink>
+      <NoResults v-if="!rows.length" @clear="clearFilters" />
       <div class="ord__pager">
         <Pagination v-model:page="page" :pages="fx.pages" />
       </div>
     </template>
   </main>
-  <ScreenPending v-else />
+  <PageState v-else :state="screen" @retry="retry" />
 </template>
 
 <style scoped>

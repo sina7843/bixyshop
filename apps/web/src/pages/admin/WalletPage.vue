@@ -1,18 +1,20 @@
 <script setup lang="ts">
 // s5-admin-wallet: wallets and transactions (stage5/WalletMobile.dc.html, stage5/WalletDesktop.dc.html).
 import { computed, reactive, ref, watchEffect } from 'vue'
-import ScreenPending from '@/components/ScreenPending.vue'
+import PageState from '@/components/PageState.vue'
+import NoResults from '@/components/NoResults.vue'
 import { BottomSheet, Button, FilterBar, IconButton, Pagination, SegmentedControl, StatCard, StatusChip, Tabs, TextField } from '@/ds'
-import { useScreenData } from '@/fixtures'
+import { useScreen } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
 
-const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-wallet').default>('s5-admin-wallet')
+const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s5-admin-wallet').default>('s5-admin-wallet')
 const stats = computed(() => (fx.value ? (isDesktop.value ? fx.value.desktop : fx.value.mobile).stats : []))
 
 // API: GET /admin/wallet/transactions?kind=&q=&page= will do this on the server; until then tab and search narrow the loaded rows.
 const kind = ref(0)
 const query = ref('')
+const clearFilters = () => ((kind.value = 0), (query.value = ''))
 const page = ref(1)
 const rows = computed(() => {
   if (!fx.value) return []
@@ -108,6 +110,7 @@ const adjustWrap = computed(() =>
               </tbody>
             </table>
           </div>
+          <NoResults v-if="!rows.length" @clear="clearFilters" />
           <div class="wal-pager"><Pagination v-model:page="page" :pages="fx.pages" /></div>
         </template>
         <div v-else class="wal-list">
@@ -118,6 +121,7 @@ const adjustWrap = computed(() =>
             </span>
             <b dir="ltr" :class="['wal-row__amount', { 'is-credit': t.credit }]">{{ t.amount }}</b>
           </div>
+          <NoResults v-if="!rows.length" @clear="clearFilters" />
         </div>
       </section>
 
@@ -134,7 +138,7 @@ const adjustWrap = computed(() =>
       </component>
     </div>
   </main>
-  <ScreenPending v-else />
+  <PageState v-else :state="screen" @retry="retry" />
 </template>
 
 <style scoped>

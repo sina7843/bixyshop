@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import ScreenPending from '@/components/ScreenPending.vue'
+import PageState from '@/components/PageState.vue'
 import { ArticleCard, Breadcrumb, Button, Notice, StatusChip } from '@/ds'
-import { useScreenData } from '@/fixtures'
+import { useScreen } from '@/fixtures'
 import { asset } from '@/lib/assets'
 import { formatToman } from '@/lib/format'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
 
 // API: GET /blog/articles/:articleSlug (article, linked product, related articles)
-const fx = useScreenData<typeof import('@/fixtures/screens/s4-article').default>('s4-article')
+const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s4-article').default>('s4-article')
 
 useShell(() => ({ nav: 'بلاگ', tab: false, footer: 'both', cartCount: fx.value?.cartCount ?? null }))
 
@@ -59,7 +59,7 @@ const crumbs = computed(() => [
       </section>
     </aside>
   </main>
-  <ScreenPending v-else />
+  <PageState v-else :state="screen" @retry="retry" />
 </template>
 
 <style scoped>

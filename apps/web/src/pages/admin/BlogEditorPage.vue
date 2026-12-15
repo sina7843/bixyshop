@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, watchEffect } from 'vue'
-import ScreenPending from '@/components/ScreenPending.vue'
+import PageState from '@/components/PageState.vue'
 import { Breadcrumb, Button, Checkbox, Icon, IconButton, Select, StatusChip, Tabs, TextField } from '@/ds'
-import { useScreenData } from '@/fixtures'
+import { useScreen } from '@/fixtures'
 import { asset } from '@/lib/assets'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
 
 type Fx = typeof import('@/fixtures/screens/s5-admin-blog-editor').default
-const fx = useScreenData<Fx>('s5-admin-blog-editor')
+const { data: fx, state: screen, retry } = useScreen<Fx>('s5-admin-blog-editor')
 
 // Editable copy of the article; the fixture is only the initial state.
 const form = ref<Fx | null>(null)
@@ -117,7 +117,7 @@ function publish() {
       </div>
     </template>
   </main>
-  <ScreenPending v-else />
+  <PageState v-else :state="screen" @retry="retry" />
 </template>
 
 <style scoped>

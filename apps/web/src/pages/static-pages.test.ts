@@ -74,3 +74,61 @@ describe('static pages with fixtures off (ST-02)', () => {
     expect(html).not.toContain('aria-busy')
   })
 })
+
+describe('screens without an API in this build (ST-01)', () => {
+  it('a store screen is unavailable, with the way home', async () => {
+    const html = await render((await import('./account/OrdersPage.vue')).default, '/account/orders')
+    expect(html).toContain('این بخش هنوز آماده نیست')
+    expect(html).toContain('به‌زودی فعال می‌شود.')
+    expect(html).toContain('بازگشت به خانه')
+    expect(html).not.toContain('aria-busy')
+  })
+
+  it('an admin screen is unavailable, with the way to the dashboard', async () => {
+    const html = await render((await import('./admin/RatesPage.vue')).default, '/admin/rates')
+    expect(html).toContain('این بخش هنوز آماده نیست')
+    expect(html).toContain('داشبورد')
+    expect(html).not.toContain('aria-busy')
+  })
+})
+
+describe('useScreen loader states (ST-01)', () => {
+  const tick = () => new Promise((r) => setTimeout(r))
+
+  it('loading, then ready or empty', async () => {
+    const { useScreen } = await import('@/fixtures')
+    const ready = useScreen('x', { load: async () => [1], isEmpty: (d) => !d.length })
+    expect(ready.state.value).toBe('loading')
+    await tick()
+    expect(ready.state.value).toBe('ready')
+    expect(ready.data.value).toEqual([1])
+    const empty = useScreen<number[]>('x', { load: async () => [], isEmpty: (d) => !d.length })
+    await tick()
+    expect(empty.state.value).toBe('empty')
+  })
+
+  it('a failed request is an error, and retry loads again', async () => {
+    const { useScreen } = await import('@/fixtures')
+    let calls = 0
+    const s = useScreen('x', { load: async () => (++calls === 1 ? Promise.reject(new Error('500')) : 'ok') })
+    await tick()
+    expect(s.state.value).toBe('error')
+    await s.retry()
+    expect(s.state.value).toBe('ready')
+    expect(calls).toBe(2)
+  })
+
+  it('no answer within 15 s is an error', async () => {
+    vi.useFakeTimers()
+    try {
+      const { useScreen, SCREEN_TIMEOUT_MS } = await import('@/fixtures')
+      const s = useScreen('x', { load: () => new Promise<never>(() => {}) })
+      await vi.advanceTimersByTimeAsync(SCREEN_TIMEOUT_MS - 1)
+      expect(s.state.value).toBe('loading')
+      await vi.advanceTimersByTimeAsync(1)
+      expect(s.state.value).toBe('error')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})

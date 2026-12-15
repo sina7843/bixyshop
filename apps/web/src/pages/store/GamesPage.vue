@@ -3,6 +3,8 @@
 // tab keeps the URL linkable. BIXY-02 owns the data (sample catalog until then).
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import NoResults from '@/components/NoResults.vue'
+import PageState from '@/components/PageState.vue'
 import { Breadcrumb, EmptyState, GameCard, Tabs } from '@/ds'
 import { useCatalog } from '@/lib/catalog'
 import { useShell } from '@/lib/shell'
@@ -26,15 +28,18 @@ useShell(() => ({ nav: route.query.category === 'gift-cards' ? 'گیفت‌کا�
 
 <template>
   <!-- DESIGN REVIEW NEEDED: S-03 -->
-  <main class="games-dir">
+  <main v-if="catalog" class="games-dir">
     <Breadcrumb :items="[{ label: 'خانه', to: '/' }, 'بازی‌ها']" />
     <h1 class="games-dir__title">همه بازی‌ها</h1>
     <Tabs v-if="categories.length" v-model:active="tabIndex" :items="['همه', ...categories.map((c) => c.title)]" />
     <div v-if="games.length" class="games-dir__grid">
       <GameCard v-for="g in games" :key="g.slug" :name="g.name" :meta="g.meta" :to="{ name: 'game', params: { gameSlug: g.slug } }" />
     </div>
-    <EmptyState v-else title="بازی‌ای در این دسته نیست" description="دسته‌ی دیگری را ببینید یا بعداً سر بزنید." />
+    <NoResults v-else-if="tabIndex" @clear="tabIndex = 0" />
+    <EmptyState v-else title="هنوز موردی ثبت نشده" />
   </main>
+  <!-- ST-01: the catalog API comes with BIXY-02 -->
+  <PageState v-else state="unavailable" />
 </template>
 
 <style scoped>

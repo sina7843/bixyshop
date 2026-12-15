@@ -3,15 +3,15 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Button, BuyBar, CartRow, CouponField, Icon, Notice, OrderSummary, PaymentMethod, VerificationChip } from '@/ds'
 import type { PaymentMethodValue } from '@/ds/PaymentMethod.vue'
-import ScreenPending from '@/components/ScreenPending.vue'
-import { useScreenData } from '@/fixtures'
+import PageState from '@/components/PageState.vue'
+import { useScreen } from '@/fixtures'
 import { asset } from '@/lib/assets'
 import { useShell } from '@/lib/shell'
 import { theme } from '@/lib/theme'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
 
-const fx = useScreenData<typeof import('@/fixtures/screens/s2-cart').default>('s2-cart')
+const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s2-cart').default>('s2-cart')
 
 useShell(() => ({ tab: 2, footer: 'desktop', cartCount: fx.value?.cartCount ?? null }))
 
@@ -116,7 +116,7 @@ function pay() {
       <BuyBar :label="fx.mobile.barLabel" :amount="fx.total" action="ادامه و پرداخت" icon="lock" :note="fx.mobile.priceNote" :loading="paying" @action="pay" />
     </Teleport>
   </main>
-  <ScreenPending v-else />
+  <PageState v-else :state="screen" :empty="{ title: 'سبد خرید خالی است', text: 'بسته‌ای که انتخاب کنید اینجا می‌آید.', action: { label: 'دیدن بازی‌ها', to: '/games' } }" @retry="retry" />
 </template>
 
 <style scoped>

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { reactive, ref, watchEffect } from 'vue'
 import { Button, Icon, KeyValueList, Notice, StatusChip, Switch } from '@/ds'
-import ScreenPending from '@/components/ScreenPending.vue'
-import { useScreenData } from '@/fixtures'
+import PageState from '@/components/PageState.vue'
+import { useScreen } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
 import { copied, notConnected } from '@/lib/toast'
 
-const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-modules').default>('s5-admin-modules')
+const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s5-admin-modules').default>('s5-admin-modules')
 
 // Local on/off state per module name, seeded from the loaded data.
 const on = reactive<Record<string, boolean>>({})
@@ -79,7 +79,7 @@ function save() {
       <Button variant="primary" size="lg" block icon="check" :loading="saving" @click="save">ذخیره تغییرات</Button>
     </template>
   </main>
-  <ScreenPending v-else />
+  <PageState v-else :state="screen" @retry="retry" />
 </template>
 
 <style scoped>

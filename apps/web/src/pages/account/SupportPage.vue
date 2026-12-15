@@ -3,15 +3,16 @@
 import { computed, nextTick, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import ContextFilter from '@/components/ContextFilter.vue'
-import ScreenPending from '@/components/ScreenPending.vue'
+import PageState from '@/components/PageState.vue'
+import NoResults from '@/components/NoResults.vue'
 import { Accordion, Button, ChatBubble, ChatComposer, Icon, StatusChip, Tabs, TicketItem } from '@/ds'
-import { useScreenData } from '@/fixtures'
+import { useScreen } from '@/fixtures'
 import { faDigits } from '@/lib/format'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
 
-const fx = useScreenData<typeof import('@/fixtures/screens/s4-account-support').default>('s4-account-support')
+const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s4-account-support').default>('s4-account-support')
 
 useShell(() => ({ tab: 4, user: fx.value?.user ?? null, cartCount: fx.value?.cartCount ?? null }))
 
@@ -76,6 +77,7 @@ function newTicket() {
               :to="{ name: 'account-support-chat', params: { ticketId: t.id } }"
             />
           </div>
+          <NoResults v-if="!tickets.length" @clear="filter = 0; filtered = false" />
         </section>
 
         <section class="sup-faq" aria-labelledby="sup-faq">
@@ -110,7 +112,9 @@ function newTicket() {
       </section>
     </div>
   </main>
-  <ScreenPending v-else />
+  <PageState v-else :state="screen" :empty="{ title: 'تیکتی ندارید', text: 'سؤال یا مشکلی دارید؟' }" @retry="retry">
+    <template #action><Button variant="primary" icon="plus" @click="newTicket">تیکت جدید</Button></template>
+  </PageState>
 </template>
 
 <style scoped>

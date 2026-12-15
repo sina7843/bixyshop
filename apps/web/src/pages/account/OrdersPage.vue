@@ -1,15 +1,16 @@
 <script setup lang="ts">
 // s4-account-orders (C01): wallet + verification summary, the customer's orders with a status filter.
 import { computed, ref, watchEffect } from 'vue'
-import ScreenPending from '@/components/ScreenPending.vue'
+import PageState from '@/components/PageState.vue'
+import NoResults from '@/components/NoResults.vue'
 import { Button, OrderCard, Pagination, Tabs, VerificationChip } from '@/ds'
 import BxLink from '@/ds/_Link.vue'
-import { useScreenData } from '@/fixtures'
+import { useScreen } from '@/fixtures'
 import { formatToman } from '@/lib/format'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
 
-const fx = useScreenData<typeof import('@/fixtures/screens/s4-account-orders').default>('s4-account-orders')
+const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s4-account-orders').default>('s4-account-orders')
 
 useShell(() => ({ tab: 3, user: fx.value?.user ?? null, cartCount: fx.value?.cartCount ?? null }))
 
@@ -56,12 +57,13 @@ const orders = computed(() =>
       <div class="ord__list">
         <OrderCard v-for="o in orders" :key="o.id" v-bind="o" :to="{ name: 'account-order', params: { orderId: o.id } }" />
       </div>
+      <NoResults v-if="!orders.length" @clear="filter = 0" />
       <div class="ord__pages">
         <Pagination v-model:page="page" :pages="board.pages" />
       </div>
     </section>
   </main>
-  <ScreenPending v-else />
+  <PageState v-else :state="screen" :empty="{ title: 'هنوز سفارشی ثبت نکرده‌اید', action: { label: 'دیدن بازی‌ها', to: '/games' } }" @retry="retry" />
 </template>
 
 <style scoped>

@@ -1,14 +1,14 @@
 <!-- s4-home: صفحه اصلی (P01). Boards: stage4/Main.dc.html (mobile), stage4/HomeDesktop.dc.html (desktop). -->
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import ScreenPending from '@/components/ScreenPending.vue'
+import PageState from '@/components/PageState.vue'
 import { ArticleCard, Button, CategoryTile, GameCard, HeroBanner, IconButton, StatusChip } from '@/ds'
-import { useScreenData } from '@/fixtures'
+import { useScreen } from '@/fixtures'
 import { asset } from '@/lib/assets'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
 
-const fx = useScreenData<typeof import('@/fixtures/screens/s4-home').default>('s4-home')
+const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s4-home').default>('s4-home')
 
 useShell(() => ({ nav: 'خانه', tab: 0, footer: 'both', cartCount: fx.value?.cartCount ?? null }))
 
@@ -100,7 +100,7 @@ const article = (articleSlug: string) => ({ name: 'article', params: { articleSl
       </div>
     </section>
   </main>
-  <ScreenPending v-else />
+  <PageState v-else :state="screen" @retry="retry" />
 </template>
 
 <style scoped>

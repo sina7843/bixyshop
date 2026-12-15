@@ -4,10 +4,10 @@ import { describe, expect, it, vi } from 'vitest'
 vi.stubGlobal('location', { search: '' })
 vi.stubGlobal('window', { matchMedia: () => ({ matches: false, addEventListener() {} }) })
 vi.mock('@/fixtures', async () => {
-  const { computed } = await import('vue')
+  const { computed, ref } = await import('vue')
   const game = (await import('@/fixtures/screens/s2-game')).default
   const one = { ...game, services: ['یوسی'], selected: undefined }
-  return { fixturesOn: true, fixtureRole: null, useScreenData: () => computed(() => one) }
+  return { fixturesOn: true, fixtureRole: null, useScreenData: () => computed(() => one), useScreen: () => ({ data: ref(one), state: ref('ready'), retry() {} }) }
 })
 
 describe('game page steps (C4)', () => {

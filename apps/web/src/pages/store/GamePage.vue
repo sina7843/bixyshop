@@ -1,17 +1,17 @@
 <script setup lang="ts">
 // s2-game: game page (P02). Mobile board: stage2/Main.dc.html, desktop board: stage2/GameDesktop.dc.html.
 import { computed, ref, watch } from 'vue'
-import ScreenPending from '@/components/ScreenPending.vue'
+import PageState from '@/components/PageState.vue'
 import { Accordion, Breadcrumb, BuyBar, Notice, PackagePicker, ProgressSteps, SegmentedControl, StatusChip, Tabs, TextField } from '@/ds'
 import type { Tone } from '@/ds/StatusChip.vue'
-import { useScreenData } from '@/fixtures'
+import { useScreen } from '@/fixtures'
 import { asset } from '@/lib/assets'
 import { faDigits } from '@/lib/format'
 import { useShell } from '@/lib/shell'
 import { isDesktop, isTablet } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
 
-const fx = useScreenData<typeof import('@/fixtures/screens/s2-game').default>('s2-game')
+const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s2-game').default>('s2-game')
 
 useShell(() => ({ nav: 'بازی‌ها', tab: 1, footer: 'desktop', cartCount: fx.value?.cartCount ?? null }))
 
@@ -162,7 +162,7 @@ function addToCart() {
       </Teleport>
     </template>
   </main>
-  <ScreenPending v-else />
+  <PageState v-else :state="screen" @retry="retry" />
 </template>
 
 <style scoped>

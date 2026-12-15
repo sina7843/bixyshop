@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watchEffect } from 'vue'
-import ScreenPending from '@/components/ScreenPending.vue'
+import PageState from '@/components/PageState.vue'
 import { ArticleCard, Pagination, Tabs } from '@/ds'
-import { useScreenData } from '@/fixtures'
+import { useScreen } from '@/fixtures'
 import { asset } from '@/lib/assets'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
 
-const fx = useScreenData<typeof import('@/fixtures/screens/s4-blog').default>('s4-blog')
+const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s4-blog').default>('s4-blog')
 
 useShell(() => ({ nav: 'بلاگ', tab: -1, footer: 'both', cartCount: fx.value?.cartCount ?? null }))
 
@@ -48,7 +48,7 @@ const link = (slug: string) => ({ name: 'article', params: { articleSlug: slug }
       <Pagination v-model:page="page" :pages="fx.pages" />
     </div>
   </main>
-  <ScreenPending v-else />
+  <PageState v-else :state="screen" :empty="{ title: 'هنوز مطلبی منتشر نشده' }" @retry="retry" />
 </template>
 
 <style scoped>

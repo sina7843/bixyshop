@@ -2,12 +2,12 @@
 // s5-admin-dashboard: admin dashboard (stage5/DashMobile.dc.html, stage5/Main.dc.html).
 import { computed, ref, watchEffect } from 'vue'
 import { RouterLink } from 'vue-router'
-import ScreenPending from '@/components/ScreenPending.vue'
+import PageState from '@/components/PageState.vue'
 import { FulfillmentChip, Icon, Notice, PaymentChip, SegmentedControl, StatCard, formatToman } from '@/ds'
-import { useScreenData } from '@/fixtures'
+import { useScreen } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
 
-const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-dashboard').default>('s5-admin-dashboard')
+const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s5-admin-dashboard').default>('s5-admin-dashboard')
 const view = computed(() => (fx.value ? (isDesktop.value ? fx.value.desktop : fx.value.mobile) : null))
 
 // API: GET /admin/dashboard?range=... will reload the figures; until then the range only switches local state.
@@ -107,7 +107,7 @@ watchEffect(() => (range.value ??= fx.value?.range))
       </template>
     </section>
   </main>
-  <ScreenPending v-else />
+  <PageState v-else :state="screen" @retry="retry" />
 </template>
 
 <style scoped>

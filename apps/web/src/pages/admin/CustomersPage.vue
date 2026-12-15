@@ -1,17 +1,18 @@
 <script setup lang="ts">
 // s5-admin-customers (A07): customer list with the open customer's detail (side card on desktop, bottom sheet on mobile).
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { STAFF_ROLES, type AdminUsersResponse } from '@bixyshop/shared'
 import { BottomSheet, Button, DataTable, EmptyState, FilterBar, FulfillmentChip, KeyValueList, Notice, Pagination, Skeleton, StatusChip, VerificationChip } from '@/ds'
 import type { FilterChip } from '@/ds/FilterBar.vue'
-import { useScreenData } from '@/fixtures'
+import PageState from '@/components/PageState.vue'
+import { fixturesOn, useScreen } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
 import { copied, notConnected } from '@/lib/toast'
-import { api, errorMessage } from '@/lib/api'
+import { api } from '@/lib/api'
 import { canCustomer } from '@/lib/session'
 import { useRoute } from 'vue-router'
 
-const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-customers').default>('s5-admin-customers')
+const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s5-admin-customers').default>('s5-admin-customers')
 
 const route = useRoute()
 const board = computed(() => (fx.value ? (isDesktop.value ? fx.value.desktop : fx.value.mobile) : null))
@@ -42,8 +43,6 @@ watch(
 // name, phone (masked unless canOnCustomer 'fullPhone'), status and sign-up date; level, wallet and cap columns
 // come with BIXY-04/05 (stage notes) and show «—». Staff accounts are not customers and are left out.
 type LiveRow = { id: string; name: string; phone: string; status: 'active' | 'blocked'; created: string }
-const live = ref<LiveRow[] | null>(null)
-const liveError = ref('')
 const liveColumns = [
   { key: 'name', label: 'مشتری' },
   { key: 'phone', label: 'موبایل', ltr: true },
@@ -53,20 +52,16 @@ const liveColumns = [
   { key: 'wallet', label: 'کیف پول' },
   { key: 'cap', label: 'مجموع خرید از سقف حساب' },
 ]
-async function loadLive() {
-  liveError.value = ''
-  live.value = null
-  try {
-    const r = await api<AdminUsersResponse>('/api/admin/users')
-    live.value = r.users
-      .filter((u) => !u.roles.some((role) => (STAFF_ROLES as readonly string[]).includes(role)))
-      .map((u) => ({ id: u.id, name: u.displayName || '—', phone: u.phone, status: u.status, created: new Date(u.createdAt).toLocaleDateString('fa-IR-u-ca-persian', { dateStyle: 'medium' }) }))
-  } catch (e) {
-    liveError.value = errorMessage(e)
-  }
+async function fetchLive(): Promise<LiveRow[]> {
+  const r = await api<AdminUsersResponse>('/api/admin/users')
+  return r.users
+    .filter((u) => !u.roles.some((role) => (STAFF_ROLES as readonly string[]).includes(role)))
+    .map((u) => ({ id: u.id, name: u.displayName || '—', phone: u.phone, status: u.status, created: new Date(u.createdAt).toLocaleDateString('fa-IR-u-ca-persian', { dateStyle: 'medium' }) }))
 }
-onMounted(() => {
-  if (!fx.value && canCustomer('view')) void loadLive()
+// ST-01: the live list has the same loading / empty / error states (15 s timeout) as every screen.
+const { data: live, state: liveState, retry: loadLive } = useScreen<LiveRow[]>('admin-customers-live', {
+  load: fixturesOn || !canCustomer('view') ? undefined : fetchLive,
+  isEmpty: (rows) => !rows.length,
 })
 
 function openCustomer(phone: string) {
@@ -205,14 +200,14 @@ function blockAccount() {
     </template>
   </main>
   <!-- S-10: live list (no fixtures). -->
-  <main v-else class="adm-page cus">
+  <main v-else-if="!fixturesOn && liveState !== 'unavailable'" class="adm-page cus">
     <h1 class="cus__h1">مشتریان</h1>
-    <Notice v-if="liveError" tone="err" title="فهرست مشتریان بار نشد">
-      {{ liveError }}
-      <template #action><Button variant="secondary" size="sm" icon="refresh" @click="loadLive">دوباره امتحان کنید</Button></template>
+    <Notice v-if="liveState === 'error'" tone="err" title="بارگذاری نشد">
+      اتصال را بررسی کنید و دوباره امتحان کنید.
+      <template #action><Button variant="secondary" size="sm" icon="refresh" @click="loadLive">تلاش دوباره</Button></template>
     </Notice>
-    <div v-else-if="!live" class="cus__live-wait" aria-busy="true"><Skeleton :height="48" /><Skeleton :height="48" /><Skeleton :height="48" /></div>
-    <EmptyState v-else-if="!live.length" title="هنوز مشتری‌ای ثبت‌نام نکرده است" description="مشتری‌ها با اولین ورود با موبایل اینجا دیده می‌شوند." />
+    <div v-else-if="liveState === 'loading' || !live" class="cus__live-wait" aria-busy="true"><Skeleton :height="48" /><Skeleton :height="48" /><Skeleton :height="48" /></div>
+    <EmptyState v-else-if="liveState === 'empty'" title="هنوز موردی ثبت نشده" />
     <DataTable v-else :columns="liveColumns" :rows="live.map((r) => ({ ...r, level: '—', wallet: '—', cap: '—' }))" row-key="id" label="فهرست مشتریان">
       <template #cell-phone="{ value }"><bdi class="bx-id" dir="ltr">{{ value }}</bdi></template>
       <template #cell-status="{ value }">
@@ -220,6 +215,7 @@ function blockAccount() {
       </template>
     </DataTable>
   </main>
+  <PageState v-else :state="screen" @retry="retry" />
 </template>
 
 <style scoped>

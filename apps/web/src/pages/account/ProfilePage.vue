@@ -5,7 +5,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { SessionUser } from '@bixyshop/shared'
-import ScreenPending from '@/components/ScreenPending.vue'
+import PageState from '@/components/PageState.vue'
 import { Button, Icon, IconButton, Notice, SegmentedControl, Switch, TextField } from '@/ds'
 import type { SegmentedOption } from '@/ds/SegmentedControl.vue'
 import { useScreenData } from '@/fixtures'
@@ -160,7 +160,8 @@ async function signOut() {
       <Button variant="ghost" block icon="logout" @click="signOut">خروج از حساب</Button>
     </div>
   </main>
-  <ScreenPending v-else />
+  <!-- the session is still loading (the router guard needs one for /account) -->
+  <PageState v-else state="loading" />
 </template>
 
 <style scoped>

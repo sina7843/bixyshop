@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { generate } from 'otplib'
@@ -10,6 +11,10 @@ async function inboxCode(page: Page, phone: string): Promise<string> {
   const body: string = (await r.json()).message.body
   return body.match(/\b\d{5,6}\b/)![0]
 }
+
+// The staff TOTP key enrolled in the staff test, for later logins in this file (workers: 1, same module).
+let staffSecret = ''
+let staffOtpAt = 0
 
 async function otpLogin(page: Page, phone: string, next: string) {
   await page.goto(`/login?next=${encodeURIComponent(next)}`)
@@ -106,6 +111,7 @@ test('customer logs in with the mock SMS code, edits profile, is refused admin A
 })
 
 test('staff logs in, must enroll TOTP, then reaches the admin panel', async ({ page }) => {
+  staffOtpAt = Date.now()
   await otpLogin(page, STAFF_PHONE, '/admin')
   await expect(page).toHaveURL(/\/auth\/mfa/)
   expect((await page.request.get('/api/admin/me')).status()).toBe(403) // MFA_REQUIRED until TOTP passes
@@ -116,6 +122,7 @@ test('staff logs in, must enroll TOTP, then reaches the admin panel', async ({ p
   await page.getByRole('button', { name: 'فعال‌سازی ورود دومرحله‌ای' }).click()
   const secret = await page.getByLabel('کلید').inputValue()
   expect(secret).toMatch(/^[A-Z2-7]{16,}$/)
+  staffSecret = secret
   // S-07: QR drawn in the page (inline SVG), key copy with a toast; the secret is never sent anywhere.
   const qr = page.getByRole('img', { name: 'کد QR ورود دومرحله‌ای' })
   await expect(qr.locator('svg')).toBeVisible()
@@ -150,6 +157,72 @@ test('staff logs in, must enroll TOTP, then reaches the admin panel', async ({ p
   expect((await page.request.get('/api/admin/me')).status()).toBe(401)
   await page.goto('/admin')
   await expect(page).toHaveURL(/\/login\?next=/)
+})
+
+// ST-01/ST-02: with ?fixture=off (as in production) no designed route keeps a skeleton: each one shows content,
+// «این بخش هنوز آماده نیست», an empty state or an error, within the 15 s request timeout.
+test('every designed route settles with ?fixture=off (ST-01)', async ({ browser }) => {
+  test.setTimeout(600_000)
+  const routes = JSON.parse(readFileSync('bixyshop-design-handoff/bixy-design/qa/routes.json', 'utf8')) as Record<string, unknown>
+  const paths = [...new Set(Object.values(routes).filter((v): v is string => typeof v === 'string'))]
+  const who = (p: string) => (p.startsWith('/admin') ? 'staff' : p.startsWith('/account') ? 'customer' : 'anon')
+  expect(staffSecret, 'runs after the staff test').not.toBe('')
+
+  const stuck: string[] = []
+  for (const role of ['anon', 'customer', 'staff'] as const) {
+    const ctx = await browser.newContext({ baseURL: 'http://localhost:5180', locale: 'fa-IR' })
+    const page = await ctx.newPage()
+    if (role === 'customer') {
+      await otpLogin(page, '09121234599', '/account/profile')
+      await expect(page).toHaveURL(/\/account\/profile$/)
+    }
+    if (role === 'staff') {
+      await page.waitForTimeout(Math.max(0, staffOtpAt + 62_000 - Date.now())) // OTP resend cooldown of the staff phone
+      await otpLogin(page, STAFF_PHONE, '/admin')
+      await expect(page).toHaveURL(/\/auth\/mfa/)
+      // a fresh 30 s window: the staff test already used this one's code (replay protection)
+      await page.waitForTimeout((31 - (Math.floor(Date.now() / 1000) % 30)) * 1000)
+      await page.getByRole('group', { name: 'کد ورود دومرحله‌ای' }).locator('input').first().pressSequentially(await generate({ secret: staffSecret }))
+      await page.getByRole('button', { name: 'تأیید کد' }).click()
+      await expect(page.getByRole('heading', { name: 'داشبورد' }), await page.locator('main').innerText()).toBeVisible()
+    }
+    // One full load with ?fixture=off (read once at start-up), then in-app navigation: a full reload per route
+    // makes the dev server send every module again, which low-RAM machines fail (ERR_INSUFFICIENT_RESOURCES).
+    await page.goto(role === 'staff' ? '/admin?fixture=off' : '/contact?fixture=off')
+    for (const path of paths.filter((p) => who(p) === role)) {
+      // via /404, so two routes of the same page (e.g. /login, /login?step=otp) still mount a new <main>
+      for (const to of path === '/404' ? [path] : ['/404', path]) {
+        await page.evaluate((url) => {
+          document.querySelectorAll('main').forEach((m) => m.setAttribute('data-left', ''))
+          history.pushState({}, '', url)
+          dispatchEvent(new PopStateEvent('popstate'))
+        }, to)
+        await expect(page.locator('main:not([data-left])').first(), `${to} (now ${page.url()})`).toBeVisible({ timeout: 30_000 })
+      }
+      try {
+        await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 20_000 })
+        await expect(page.locator('h1').first()).toBeAttached()
+      } catch {
+        stuck.push(path)
+      }
+    }
+    await ctx.close()
+  }
+  expect(stuck).toEqual([])
+})
+
+// ST-04: the designer's review modes. Both sign the sample customer in, like ?fixture=design.
+test('?fixture=empty and ?fixture=error show the states, and «تلاش دوباره» loads again (ST-04)', async ({ page }) => {
+  await page.goto('/account/orders?fixture=empty')
+  await expect(page.getByRole('heading', { name: 'هنوز سفارشی ثبت نکرده‌اید' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'دیدن بازی‌ها' })).toHaveAttribute('href', '/games')
+
+  await page.goto('/account/orders?fixture=error')
+  await expect(page.getByRole('heading', { name: 'بارگذاری نشد' })).toBeVisible()
+  await expect(page.getByText('اتصال را بررسی کنید و دوباره امتحان کنید.')).toBeVisible()
+  await page.getByRole('button', { name: 'تلاش دوباره' }).click()
+  await expect(page.getByRole('heading', { name: 'سفارش‌ها' })).toBeVisible()
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
 })
 
 for (const path of ['/', '/login']) {

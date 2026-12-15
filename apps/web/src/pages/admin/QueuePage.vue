@@ -2,16 +2,17 @@
 // s2-colleague-queue (A01): shared colleague queue. Mobile = QueueCard list, desktop = stats + table.
 import { computed, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import ScreenPending from '@/components/ScreenPending.vue'
+import PageState from '@/components/PageState.vue'
+import NoResults from '@/components/NoResults.vue'
 import { Button, FilterBar, FulfillmentChip, IconButton, Notice, Pagination, PaymentChip, QueueCard, StatCard, Tabs, VerificationChip } from '@/ds'
 import type { FilterChip } from '@/ds/FilterBar.vue'
-import { useScreenData } from '@/fixtures'
+import { useScreen } from '@/fixtures'
 import { asset } from '@/lib/assets'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
 import { copied, notConnected } from '@/lib/toast'
 
-const fx = useScreenData<typeof import('@/fixtures/screens/s2-colleague-queue').default>('s2-colleague-queue')
+const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s2-colleague-queue').default>('s2-colleague-queue')
 const router = useRouter()
 const symbol = asset('Logos/bixy-symbol-orange.svg')
 
@@ -45,6 +46,7 @@ function refresh() {
   notConnected('QueuePage:refresh')
 }
 
+const clearFilters = () => ((tab.value = 0), (query.value = ''))
 const orderTo = (orderId: string) => `/admin/orders/${orderId}`
 
 // ponytail: tabs and search narrow the loaded sample rows locally; server-side filtering replaces this with the API stage.
@@ -134,6 +136,7 @@ const rows = computed(() => (fx.value ? visible(fx.value.desktop.rows, (r) => r.
             </tbody>
           </table>
         </div>
+        <NoResults v-if="!rows.length" @clear="clearFilters" />
         <div class="q-pages">
           <!-- API: GET /admin/queue?page= -->
           <Pagination v-model:page="page" :pages="fx.desktop.pages" />
@@ -167,9 +170,10 @@ const rows = computed(() => (fx.value ? visible(fx.value.desktop.rows, (r) => r.
           @deposit="router.push(orderTo(c.orderId))"
         />
       </div>
+      <NoResults v-if="!cards.length" @clear="clearFilters" />
     </template>
   </main>
-  <ScreenPending v-else />
+  <PageState v-else :state="screen" @retry="retry" />
 </template>
 
 <style scoped>

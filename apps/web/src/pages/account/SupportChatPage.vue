@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { nextTick, ref } from 'vue'
-import ScreenPending from '@/components/ScreenPending.vue'
+import PageState from '@/components/PageState.vue'
 import { ChatBubble, ChatComposer, IconButton, StatusChip } from '@/ds'
-import { useScreenData } from '@/fixtures'
+import { useScreen } from '@/fixtures'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
 
-const fx = useScreenData<typeof import('@/fixtures/screens/s4-account-support-chat').default>('s4-account-support-chat')
+const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s4-account-support-chat').default>('s4-account-support-chat')
 
 // Mobile board: full screen, own header with a back button, no TabBar. Desktop has no board: the chat sits in the panel chrome.
 useShell(() => ({ chrome: isDesktop.value, header: isDesktop.value, tab: false }))
@@ -57,7 +57,7 @@ function send(text: string) {
       </div>
     </Teleport>
   </template>
-  <ScreenPending v-else />
+  <PageState v-else :state="screen" @retry="retry" />
 </template>
 
 <style scoped>

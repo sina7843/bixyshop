@@ -1,15 +1,16 @@
 <script setup lang="ts">
 // s4-account-wallet (C04): balance, top-up through the gateway, wallet transactions. No bank withdrawal.
 import { computed, ref, watchEffect } from 'vue'
-import ScreenPending from '@/components/ScreenPending.vue'
+import PageState from '@/components/PageState.vue'
+import NoResults from '@/components/NoResults.vue'
 import { Button, DataTable, Icon, Notice, Pagination, SegmentedControl, Select, Tabs, TextField } from '@/ds'
-import { useScreenData } from '@/fixtures'
+import { useScreen } from '@/fixtures'
 import { formatToman } from '@/lib/format'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
 
-const fx = useScreenData<typeof import('@/fixtures/screens/s4-account-wallet').default>('s4-account-wallet')
+const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s4-account-wallet').default>('s4-account-wallet')
 
 useShell(() => ({ tab: 4, user: fx.value?.user ?? null, cartCount: fx.value?.cartCount ?? null }))
 
@@ -116,13 +117,14 @@ const cols = [
           <b dir="ltr" class="wal-row__amount" :class="`wal-row__amount--${t.kind}`">{{ t.amount }}</b>
         </li>
       </ul>
+      <NoResults v-if="!rows.length" @clear="kind = 'all'" />
 
       <div class="wal-tx__pages">
         <Pagination v-model:page="page" :pages="fx.pages" />
       </div>
     </section>
   </main>
-  <ScreenPending v-else />
+  <PageState v-else :state="screen" :empty="{ title: 'هنوز تراکنشی ندارید' }" @retry="retry" />
 </template>
 
 <style scoped>

@@ -21,3 +21,7 @@ variants listed here; any other failure is a regression. The designer re-exports
 | Games directory `/games` | S-03 | `/games?fixture=design`, `/games?fixture=design&category=gift-cards` |
 | Admin mobile «بیشتر» sheet | S-05 | `/admin?fixture=design&open=more` (below 1200 px) |
 | Staff MFA enrollment with QR, key copy, 6-cell code (was a text-only stopgap) | S-07 | `/auth/mfa?fixture=design&step=setup` (code-only form: `/auth/mfa?fixture=design`) |
+| Screen states: «این بخش هنوز آماده نیست» (unavailable), «بارگذاری نشد» + «تلاش دوباره» (error), per-list empty copy (`PageState`) | ST-01, ST-03, ST-04 | any screen with `?fixture=off` (unavailable), `?fixture=error`, `?fixture=empty`; e.g. `/account/orders?fixture=empty`, `/cart?fixture=empty`, `/admin/queue?fixture=error` |
+| List filter/search with no match «موردی پیدا نشد» + «پاک کردن فیلترها» (`NoResults`) | ST-03 | e.g. `/admin/queue?fixture=design` or `/admin/products?fixture=design` (desktop), search «zzz» |
+| Games directory: unavailable without the catalog, filter variant per category | ST-01, ST-03 | `/games?fixture=off` |
+| Contact and payment result without fixtures: static copy, sample-only blocks (contact info values, order number, amounts, rows) left out | ST-02 | `/contact?fixture=off`, `/payment/result?status=failed&fixture=off`; `?fixture=design` unchanged |

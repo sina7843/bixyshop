@@ -2,14 +2,14 @@
 // s5-admin-staff (A15): colleagues and the permissions of each role.
 import { computed, ref, watch } from 'vue'
 import { Button, Checkbox, IconButton, Select, StatusChip } from '@/ds'
-import ScreenPending from '@/components/ScreenPending.vue'
-import { useScreenData } from '@/fixtures'
+import PageState from '@/components/PageState.vue'
+import { useScreen } from '@/fixtures'
 import { faDigits } from '@/lib/format'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
 
 type Fx = typeof import('@/fixtures/screens/s5-admin-staff').default
-const fx = useScreenData<Fx>('s5-admin-staff')
+const { data: fx, state: screen, retry } = useScreen<Fx>('s5-admin-staff')
 
 // local, editable copies of the fixture
 const staff = ref<Fx['staff']>([])
@@ -172,7 +172,9 @@ function save() {
       </section>
     </template>
   </main>
-  <ScreenPending v-else />
+  <PageState v-else :state="screen" @retry="retry">
+    <template #action><Button variant="secondary" icon="plus" @click="invite">دعوت همکار</Button></template>
+  </PageState>
 </template>
 
 <style scoped>

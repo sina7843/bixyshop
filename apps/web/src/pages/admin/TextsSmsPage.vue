@@ -1,13 +1,13 @@
 <script setup lang="ts">
 // s5-admin-texts-sms: texts and SMS (stage5/TextsMobile.dc.html, stage5/TextsDesktop.dc.html). Requirements A13, A16.
 import { ref, watchEffect } from 'vue'
-import ScreenPending from '@/components/ScreenPending.vue'
+import PageState from '@/components/PageState.vue'
 import { Button, StatusChip, Switch, Tabs, TextField } from '@/ds'
-import { useScreenData } from '@/fixtures'
+import { useScreen } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
 
-const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-texts-sms').default>('s5-admin-texts-sms')
+const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s5-admin-texts-sms').default>('s5-admin-texts-sms')
 
 // Local edit state, seeded once from the screen data.
 const tab = ref(0)
@@ -128,7 +128,7 @@ function sendTest() {
       </div>
     </section>
   </main>
-  <ScreenPending v-else />
+  <PageState v-else :state="screen" @retry="retry" />
 </template>
 
 <style scoped>

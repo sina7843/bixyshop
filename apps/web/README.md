@@ -31,8 +31,19 @@ Tokens, fonts, component CSS and images are **not copied**: the `@design` alias 
 ## Design fixtures
 
 `?fixture=design` renders a screen with the exact sample data of its design board. While no API exists,
-fixtures are on by default in dev and staging builds and `?fixture=off` shows the no-data state.
-Sample *sessions* need `?fixture=design` explicitly (otherwise `/account` and `/admin` require a real login through the API on :4100, proxied by Vite). `/admin/...?fixture=design&as=limited-staff` signs in as the sample colleague without permissions. A production build
+fixtures are on by default in dev and staging builds. The other modes (dev and staging only; a production build is always `off`):
+
+| Mode | Shows |
+|---|---|
+| `?fixture=design` | the board's sample data (the design QA contract) |
+| `?fixture=off` | what production shows: real loaders only; a screen whose API is not built yet says «این بخش هنوز آماده نیست» (ST-01) |
+| `?fixture=empty` | every screen in its empty state, with the list copy of ST-03 (e.g. `/account/orders?fixture=empty`) |
+| `?fixture=error` | every screen in its error state «بارگذاری نشد»; «تلاش دوباره» then loads the sample data (e.g. `/account/orders?fixture=error`) |
+
+Each screen gets its state from `useScreen()` in `src/fixtures/index.ts` (`loading` → skeleton, `ready`, `empty`, `error` after a failed
+request or 15 s without an answer, `unavailable`) and draws the non-ready states with `src/components/PageState.vue`.
+`docs/stage-notes/README.md` maps each screen to the stage that replaces `unavailable` with a real loader.
+Sample *sessions* need `?fixture=design` (or `empty` / `error`) explicitly (otherwise `/account` and `/admin` require a real login through the API on :4100, proxied by Vite). `/admin/...?fixture=design&as=limited-staff` signs in as the sample colleague without permissions. A production build
 (`npm run build`) contains neither fixtures nor the gallery.
 
 ## Design QA

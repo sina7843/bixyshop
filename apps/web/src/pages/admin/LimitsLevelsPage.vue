@@ -1,13 +1,13 @@
 <script setup lang="ts">
 // s5-admin-limits-levels: purchase caps and verification levels (stage5/LimitsMobile.dc.html, stage5/LimitsDesktop.dc.html). Requirement A09.
 import { computed, ref, watchEffect } from 'vue'
-import ScreenPending from '@/components/ScreenPending.vue'
+import PageState from '@/components/PageState.vue'
 import { Button, Checkbox, Icon, Notice, RadioGroup, SegmentedControl, Select, Switch, TextField, VerificationChip } from '@/ds'
-import { useScreenData } from '@/fixtures'
+import { useScreen } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
 
-const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-limits-levels').default>('s5-admin-limits-levels')
+const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s5-admin-limits-levels').default>('s5-admin-limits-levels')
 
 // Local edit state, seeded once from the screen data.
 interface Form {
@@ -119,7 +119,7 @@ function cancel() {
 
     <Button v-if="!isDesktop" variant="primary" size="lg" block icon="check" :loading="saving" @click="save">ذخیره تنظیمات</Button>
   </main>
-  <ScreenPending v-else />
+  <PageState v-else :state="screen" @retry="retry" />
 </template>
 
 <style scoped>

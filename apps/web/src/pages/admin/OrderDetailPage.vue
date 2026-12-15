@@ -16,14 +16,14 @@ export interface DeliveryRowItem {
 // s5-admin-order-detail (A02, A11): one order with its rows, per-row actions, payment, internal note and history.
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import ScreenPending from '@/components/ScreenPending.vue'
+import PageState from '@/components/PageState.vue'
 import { Button, DeliveryRow, FulfillmentChip, Icon, IconButton, KeyValueList, OrderSummary, PaymentChip, ProgressSteps } from '@/ds'
-import { useScreenData } from '@/fixtures'
+import { useScreen } from '@/fixtures'
 import { faDigits } from '@/lib/format'
 import { isDesktop } from '@/lib/viewport'
 import { copied, notConnected } from '@/lib/toast'
 
-const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-order-detail').default>('s5-admin-order-detail')
+const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s5-admin-order-detail').default>('s5-admin-order-detail')
 
 // Key of the action waiting for the server, e.g. "done-2". Results come from the API, never faked here.
 const busy = ref<string | null>(null)
@@ -108,7 +108,7 @@ function act(action: 'done' | 'followup' | 'refund' | 'assign', row: number) {
       </div>
     </div>
   </main>
-  <ScreenPending v-else />
+  <PageState v-else :state="screen" @retry="retry" />
 </template>
 
 <style scoped>

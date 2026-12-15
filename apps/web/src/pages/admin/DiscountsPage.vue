@@ -3,12 +3,12 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { Button, Checkbox, FilterBar, SegmentedControl, Select, StatusChip, Switch, Tabs, TextField } from '@/ds'
 import type { FilterChip } from '@/ds/FilterBar.vue'
-import ScreenPending from '@/components/ScreenPending.vue'
-import { useScreenData } from '@/fixtures'
+import PageState from '@/components/PageState.vue'
+import { useScreen } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
 
-const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-discounts').default>('s5-admin-discounts')
+const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s5-admin-discounts').default>('s5-admin-discounts')
 
 // API: GET /admin/discounts?tab&chips&query — the list is filtered by the server.
 const tab = ref(0)
@@ -129,7 +129,7 @@ function create() {
     </div>
     <span v-if="!isDesktop && !formOpen" class="dsc__note dsc__note--center">سقف‌های احراز با مبلغ بعد از تخفیف سنجیده می‌شوند. منتظر تأیید فنی.</span>
   </main>
-  <ScreenPending v-else />
+  <PageState v-else :state="screen" @retry="retry" />
 </template>
 
 <style scoped>

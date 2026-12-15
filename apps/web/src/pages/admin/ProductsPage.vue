@@ -2,13 +2,14 @@
 // s5-admin-products (A03, A04): games/services, their packages, order-form fields and game images.
 import { computed, ref, watch } from 'vue'
 import { Button, FilterBar, Icon, IconButton, Notice, Select, StatusChip, Switch } from '@/ds'
-import ScreenPending from '@/components/ScreenPending.vue'
-import { useScreenData } from '@/fixtures'
+import PageState from '@/components/PageState.vue'
+import NoResults from '@/components/NoResults.vue'
+import { useScreen } from '@/fixtures'
 import { formatToman } from '@/lib/format'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
 
-const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-products').default>('s5-admin-products')
+const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s5-admin-products').default>('s5-admin-products')
 
 const selected = ref('')
 const query = ref('')
@@ -87,6 +88,7 @@ function upload(_kind: 'pack' | 'cover' | 'icon', _index?: number) {
           <span class="prd__gtext"><b><span dir="auto">{{ g.name }}</span></b><small>{{ g.meta }}</small></span>
           <StatusChip :tone="g.tone" size="sm" :icon="false">{{ g.state }}</StatusChip>
         </button>
+        <NoResults v-if="!games.length" @clear="query = ''" />
       </section>
 
       <div class="prd__col">
@@ -202,7 +204,9 @@ function upload(_kind: 'pack' | 'cover' | 'icon', _index?: number) {
       </div>
     </div>
   </main>
-  <ScreenPending v-else />
+  <PageState v-else :state="screen" @retry="retry">
+    <template #action><Button variant="secondary" icon="plus" @click="addGame">بازی یا خدمت جدید</Button></template>
+  </PageState>
 </template>
 
 <style scoped>

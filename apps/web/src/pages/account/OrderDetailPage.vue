@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import ScreenPending from '@/components/ScreenPending.vue'
+import PageState from '@/components/PageState.vue'
 import { Breadcrumb, Button, DeliveryRow, KeyValueList, Notice, PaymentChip } from '@/ds'
-import { useScreenData } from '@/fixtures'
+import { useScreen } from '@/fixtures'
 import { formatToman } from '@/lib/format'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
 import { copied } from '@/lib/toast'
 
-const fx = useScreenData<typeof import('@/fixtures/screens/s3-order-detail').default>('s3-order-detail')
+const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s3-order-detail').default>('s3-order-detail')
 
 useShell(() => ({ nav: null, tab: 3, footer: 'none', cartCount: fx.value?.cartCount ?? null, user: fx.value?.user ?? null }))
 
@@ -73,7 +73,7 @@ const support = computed(() => ({ name: 'account-support-new', query: { order: S
       </aside>
     </div>
   </main>
-  <ScreenPending v-else />
+  <PageState v-else :state="screen" @retry="retry" />
 </template>
 
 <style scoped>

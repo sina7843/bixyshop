@@ -2,16 +2,16 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import ScreenPending from '@/components/ScreenPending.vue'
+import PageState from '@/components/PageState.vue'
 import { Button, Icon, LevelCard, Notice, OrderSummary, ProgressSteps, StatusChip, TextField } from '@/ds'
-import { useScreenData } from '@/fixtures'
+import { useScreen } from '@/fixtures'
 import { formatToman } from '@/lib/format'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
 
 const route = useRoute()
-const fx = useScreenData<typeof import('@/fixtures/screens/s3-checkout-verify-cart-cap').default>(() =>
+const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s3-checkout-verify-cart-cap').default>(() =>
   route.query.reason === 'account-cap' ? 's3-checkout-verify-account-cap' : 's3-checkout-verify-cart-cap',
 )
 
@@ -123,7 +123,7 @@ function submit() {
       </aside>
     </div>
   </main>
-  <ScreenPending v-else />
+  <PageState v-else :state="screen" @retry="retry" />
 </template>
 
 <style scoped>

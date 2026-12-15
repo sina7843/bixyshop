@@ -27,7 +27,9 @@ export interface StaffSession {
 }
 
 // __DESIGN_TOOLS__ first, so a production build folds this to false and drops the sample data.
-export const designSession: boolean = __DESIGN_TOOLS__ && new URLSearchParams(location.search).get('fixture') === 'design'
+// ST-04: the review modes `?fixture=empty|error` sign the sample people in too, so the designer needs no login.
+export const designSession: boolean =
+  __DESIGN_TOOLS__ && ['design', 'empty', 'error'].includes(new URLSearchParams(location.search).get('fixture') ?? '')
 
 /** The signed-in user as the API reports it (null: signed out, or not loaded yet). */
 export const me = shallowRef<SessionUser | null>(null)

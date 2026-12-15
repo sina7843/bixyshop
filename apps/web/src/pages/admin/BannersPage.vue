@@ -2,13 +2,13 @@
 // s5-admin-banners (A13): home page banners, list + edit form.
 import { computed, reactive, ref, watch } from 'vue'
 import { Button, Icon, IconButton, Notice, Select, StatusChip, Switch, TextField } from '@/ds'
-import ScreenPending from '@/components/ScreenPending.vue'
-import { useScreenData } from '@/fixtures'
+import PageState from '@/components/PageState.vue'
+import { useScreen } from '@/fixtures'
 import { asset } from '@/lib/assets'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
 
-const fx = useScreenData<typeof import('@/fixtures/screens/s5-admin-banners').default>('s5-admin-banners')
+const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s5-admin-banners').default>('s5-admin-banners')
 
 const form = reactive({ active: false, eyebrow: '', title: '', button: '', target: '', start: '', end: '' })
 watch(fx, (d) => d && Object.assign(form, d.form), { immediate: true })
@@ -88,7 +88,9 @@ function save() {
       </section>
     </div>
   </main>
-  <ScreenPending v-else />
+  <PageState v-else :state="screen" @retry="retry">
+    <template #action><Button variant="secondary" icon="plus" @click="notConnected('BannersPage:بنر جدید')">بنر جدید</Button></template>
+  </PageState>
 </template>
 
 <style scoped>
