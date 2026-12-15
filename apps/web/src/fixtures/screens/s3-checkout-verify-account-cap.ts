@@ -8,13 +8,14 @@ export default {
     reason: 'با این سبد، مجموع خریدهای حسابتان به سقف تعیین‌شده می‌رسد (سقف نمونه). خریدهای بعدی تا احراز متوقف می‌شوند.',
   },
   accountTotal: {
-    cap: 20000000,
+    // D24: the account cap of an unverified customer (s5-admin-limits-levels): 10,000,000. Percents are shares of sum.
+    cap: 10000000,
     capNote: '(نمونه)',
     previousLabel: 'خریدهای قبلی (از ابتدای عضویت)',
-    previous: 18700000,
-    previousPercent: 92,
+    previous: 9700000,
+    previousPercent: 85,
     cart: 1652880,
-    cartPercent: 8,
-    sum: 20352880,
+    cartPercent: 15,
+    sum: 11352880,
   } as AccountTotal | null,
 }
