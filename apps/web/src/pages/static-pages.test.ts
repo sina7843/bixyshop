@@ -101,7 +101,8 @@ describe('screens without an API in this build (ST-01)', () => {
   })
 
   it('an admin screen is unavailable, with the way to the dashboard', async () => {
-    const html = await render((await import('./admin/RatesPage.vue')).default, '/admin/rates')
+    // Discounts stay without an API after BIXY-03 (DECISIONS 2026-12-15); rates now load from the server.
+    const html = await render((await import('./admin/DiscountsPage.vue')).default, '/admin/discounts')
     expect(html).toContain('این بخش هنوز آماده نیست')
     expect(html).toContain('داشبورد')
     expect(html).not.toContain('aria-busy')

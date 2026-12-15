@@ -196,6 +196,55 @@ test('staff logs in, must enroll TOTP, then reaches the admin panel', async ({ p
   await expect(page.getByRole('switch', { name: /ثبت برای فروش/ })).not.toBeChecked()
   const slug = gameName.toLowerCase().replace(/[^a-z0-9]+/g, '-')
   expect((await (await page.request.get(`/api/games/${slug}`)).json()).game.packages).toEqual([]) // unapproved: not in the store
+
+  // BIXY-03: a named dollar, a «از دلار» package priced by the server, a rate change with the server preview,
+  // then the package's pricing page with its price history. Amounts are toman on screen, IRR on the wire.
+  const dollarName = `دلار آزمون ${RUN}${String(Date.now()).slice(-3)}`
+  await page.goto('/admin/rates?fixture=off')
+  await page.getByRole('button', { name: 'دلار تازه' }).click()
+  const nd = page.getByRole('dialog', { name: 'دلار تازه' })
+  await nd.getByLabel('نام دلار').fill(dollarName)
+  await nd.getByLabel('نرخ امروز (تومان)').fill('90000')
+  await nd.getByRole('button', { name: 'ساخت دلار' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'دلار تازه ساخته شد.' })).toBeVisible()
+  const card = page.getByRole('region', { name: dollarName })
+  await expect(card).toContainText('۹۰٬۰۰۰')
+  await expectAxeClean(page)
+
+  const gid = ((await (await page.request.get('/api/admin/products')).json()).games as { id: string; nameEn: string }[]).find((g) => g.nameEn === gameName)!.id
+  await page.goto(`/admin/products/${gid}/packages/new?fixture=off`)
+  await page.getByLabel('مقدار').fill('325')
+  await page.getByLabel('قیمت دلاری').fill('4.99')
+  await page.getByRole('button', { name: /^دلار/ }).click()
+  await page.getByRole('option', { name: dollarName }).click()
+  await page.getByLabel('درصد سود').fill('8')
+  await page.getByLabel('سود ثابت (تومان)').fill('5000')
+  // V-01: 4.99 × 90,000 × 1.08 + 5,000 = 490,028 toman, from the server's engine.
+  await expect(page.getByText('قیمت فروش امروز: ۴۹۰٬۰۲۸ تومان')).toBeVisible()
+  await page.getByRole('button', { name: 'ذخیره بسته' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: new RegExp(`325.*${gameName}`) })).toBeVisible()
+  await expect(page.getByText('۴۹۰٬۰۲۸ تومان')).toBeVisible()
+  const pid = /packages\/([0-9a-f-]{36})/.exec(page.url())![1]
+
+  await page.goto('/admin/rates?fixture=off')
+  await card.getByRole('button', { name: 'ویرایش نرخ' }).click()
+  const ed = page.getByRole('dialog', { name: `ویرایش نرخ ${dollarName}` })
+  await ed.getByLabel('نرخ امروز (تومان)').fill('92000')
+  await expect(ed.getByText(/۱ بسته قیمت تازه می‌گیرد/)).toBeVisible()
+  await expectAxeClean(page)
+  await ed.getByRole('button', { name: 'ذخیره نرخ' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'نرخ منتشر شد؛ قیمت ۱ بسته عوض شد.' })).toBeVisible()
+  await expect(card).toContainText('۹۲٬۰۰۰')
+
+  // 4.99 × 92,000 × 1.08 + 5,000 = 500,806.4 → a whole toman, 500,806.
+  await page.goto(`/admin/pricing/packages/${pid}?fixture=off`)
+  await expect(page.getByRole('heading', { name: 'قیمت فعلی' })).toBeVisible()
+  await expect(page.getByText('۵۰۰٬۸۰۶ تومان').first()).toBeVisible()
+  await expect(page.getByRole('table').getByRole('row')).toHaveCount(3) // header + two price rows
+  await page.getByLabel('درصد سود روی هزینه (٪)').fill('10')
+  await page.getByRole('button', { name: 'شبیه‌سازی' }).click()
+  await expect(page.getByText('قیمت با این قاعده: ۵۰۹٬۹۸۸ تومان')).toBeVisible()
+  await expectAxeClean(page)
   await page.goto('/admin')
 
   // S-05: the mobile «بیشتر» sheet ends with «خروج».

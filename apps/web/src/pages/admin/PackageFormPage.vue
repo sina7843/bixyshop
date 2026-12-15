@@ -13,13 +13,17 @@ import { isDesktop } from '@/lib/viewport'
 import { notConnected, toast } from '@/lib/toast'
 
 type Fixture = typeof import('@/fixtures/screens/s5-admin-products').default
-type Screen = Fixture & { live?: { game: AdminGame } }
+type Screen = Fixture & { live?: { game: AdminGame; dollars: { id: string; name: string }[] } }
 const route = useRoute()
 const router = useRouter()
-// BIXY-02: the game comes from the API; named dollars (s5-admin-rates) arrive with BIXY-03, so the list is empty.
+// The game and the named dollars (BIXY-03 GET /api/admin/rates) come from the API.
 async function loadForm(): Promise<Screen> {
-  const { game } = await api<{ game: AdminGame }>(`/api/admin/products/${encodeURIComponent(String(route.params.gameId))}`)
-  return { gameOptions: [{ value: game.id, label: game.nameEn }], game: { name: game.nameEn }, dollars: [], live: { game } } as unknown as Screen
+  const [{ game }, rates] = await Promise.all([
+    api<{ game: AdminGame }>(`/api/admin/products/${encodeURIComponent(String(route.params.gameId))}`),
+    api<{ series: { id: string; name: string }[] }>('/api/admin/rates'),
+  ])
+  const dollars = rates.series.map((d) => ({ id: d.id, name: d.name }))
+  return { gameOptions: [{ value: game.id, label: game.nameEn }], game: { name: game.nameEn }, dollars, live: { game, dollars } } as unknown as Screen
 }
 const { data: fx, state: screen, retry } = useScreen<Screen>('s5-admin-products', { load: loadForm })
 const live = computed(() => fx.value?.live)
@@ -37,7 +41,7 @@ watch(
   fx,
   (d) => {
     if (!d) return
-    form.value.dollar ||= d.dollars[1]?.name ?? ''
+    form.value.dollar ||= (d.live ? d.dollars[0]?.name : d.dollars[1]?.name) ?? ''
     form.value.platform ||= platformOptions.value[0]?.value ?? ''
     form.value.region ||= regionOptions.value[0]?.value ?? ''
     if (fixturesOn && route.query.state === 'sample') Object.assign(form.value, { amount: '325', usd: '4.99', percent: '10', fixed: '0' })
@@ -51,10 +55,33 @@ const percentOk = computed(() => /^(\d+(\.\d{1,2})?)?$/.test(latin(form.value.pe
 const fixedOk = computed(() => /^\d*$/.test(latin(form.value.fixed)))
 const priceOk = computed(() => /^\d+$/.test(latin(form.value.price)))
 
-// ponytail: display-only preview of the V-01 formula (USD × dollar × (1 + percent) + fixed) in exact integers; the
-// server computes and stores the real price (BIXY-03 preview endpoint replaces this). A non-whole result is never rounded.
+// Live: the server preview (POST /api/admin/pricing/simulate, the same engine that stores the price, rounded to a
+// whole toman). Design fixture only: a display-only exact-integer sketch of the V-01 formula, never rounded.
+const serverToday = ref<bigint | 'fraction' | null>(null)
+let simTimer: ReturnType<typeof setTimeout> | undefined
+watch(
+  () => [form.value.usd, form.value.dollar, form.value.percent, form.value.fixed, form.value.mode, live.value],
+  () => {
+    clearTimeout(simTimer)
+    serverToday.value = null
+    const d = live.value?.dollars.find((x) => x.name === form.value.dollar)
+    if (!d || form.value.mode !== 'از دلار' || !usdOk.value || !percentOk.value || !fixedOk.value) return
+    simTimer = setTimeout(async () => {
+      try {
+        const r = await api<{ evaluation: { priceIrr: string | null } }>('/api/admin/pricing/simulate', {
+          method: 'POST',
+          body: { usdCents: parseDecimal(form.value.usd, 2)!.toString(), mode: 'FX_BASED', fxSeriesId: d.id, params: { markupBp: Number(parseDecimal(form.value.percent || '0', 2)), fixedFeeIrr: tomanToIrr(form.value.fixed || '0') } },
+        })
+        serverToday.value = r.evaluation.priceIrr ? BigInt(r.evaluation.priceIrr) / 10n : null
+      } catch {
+        serverToday.value = null
+      }
+    }, 350)
+  },
+)
 const today = computed<bigint | 'fraction' | null>(() => {
-  const rate = fx.value?.dollars.find((d) => d.name === form.value.dollar)?.rate
+  if (live.value) return serverToday.value
+  const rate = (fx.value?.dollars.find((d) => d.name === form.value.dollar) as { rate?: number } | undefined)?.rate
   if (!rate || !usdOk.value || !percentOk.value || !fixedOk.value) return null
   const [whole = '0', frac = ''] = latin(form.value.usd).split('.')
   const cents = BigInt(whole) * 100n + BigInt(frac.padEnd(2, '0'))
@@ -149,7 +176,7 @@ const saving = ref(false)
           <b v-else>قیمت فروش امروز: —</b>
           <span>با تغییر نرخ {{ form.dollar }}، این قیمت هم عوض می‌شود.</span>
         </div>
-        <Notice v-if="live && !fx.dollars.length" tone="info">نرخ دلارها با مرحله‌ی قیمت‌گذاری وصل می‌شود؛ تا آن موقع این بسته قیمت فروش ندارد و فروخته نمی‌شود.</Notice>
+        <Notice v-if="live && !fx.dollars.length" tone="info">هنوز دلاری ساخته نشده است؛ اول در «نرخ و سود» یک دلار بسازید. تا آن موقع این بسته قیمت فروش ندارد و فروخته نمی‌شود.</Notice>
       </template>
       <TextField v-else v-model:value="form.price" label="قیمت فروش (تومان)" dir="ltr" required :error="errors.price" :input-props="{ inputmode: 'numeric', autocomplete: 'off' }" />
 
