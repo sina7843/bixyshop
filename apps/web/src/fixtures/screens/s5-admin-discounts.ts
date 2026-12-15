@@ -13,11 +13,11 @@ export default {
     { value: 'percent', label: 'درصد' },
     { value: 'fixed', label: 'مبلغ ثابت' },
   ],
+  // D12: scope of a code; the game/package picker for the «انتخابی» scopes comes with BIXY-03 (stage note).
   scopes: [
     { value: 'all', label: 'همه بازی‌ها' },
-    { value: 'pubg', label: 'PUBG Mobile' },
-    { value: 'ff', label: 'Free Fire' },
-    { value: 'gift', label: 'گیفت‌کارت‌ها' },
+    { value: 'games', label: 'بازی‌های انتخابی' },
+    { value: 'packages', label: 'بسته‌های انتخابی' },
   ],
   codes: [
     { code: 'PAEEZ10', range: '۱ تا ۳۰ آبان', value: '۱۰٪ تا ۱۰۰ هزار', rule: 'سبد بالای ۳۰۰ هزار، یک بار', used: '۸۴ از ۵۰۰', state: 'فعال', tone: 'ok', sel: true },
@@ -39,6 +39,7 @@ export default {
     start: '۱ آبان',
     end: '۳۰ آبان',
     oncePerCustomer: true,
+    stackOnSale: false,
     totalUses: '۵۰۰',
   },
 } as const

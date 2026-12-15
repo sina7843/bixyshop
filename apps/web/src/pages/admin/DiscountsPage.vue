@@ -28,6 +28,7 @@ const form = reactive({
   start: '',
   end: '',
   oncePerCustomer: false,
+  stackOnSale: false,
   totalUses: '',
 })
 
@@ -116,12 +117,13 @@ function create() {
           <TextField v-model:value="form.cap" label="سقف تخفیف" suffix="تومان" />
         </div>
         <TextField v-model:value="form.minCart" label="حداقل مبلغ سبد" suffix="تومان" />
-        <Select v-model:value="form.scope" label="فقط برای" :options="[...fx.scopes]" />
+        <Select v-model:value="form.scope" label="اعمال روی" :options="[...fx.scopes]" />
         <div class="dsc__pair">
           <TextField v-model:value="form.start" label="شروع" />
           <TextField v-model:value="form.end" label="پایان" />
         </div>
         <Checkbox v-model:checked="form.oncePerCustomer" label="هر مشتری فقط یک بار" />
+        <Checkbox v-model:checked="form.stackOnSale" label="روی بسته‌های تخفیف‌دار هم اعمال شود" />
         <TextField v-model:value="form.totalUses" label="سقف کل استفاده" suffix="بار" />
         <span class="dsc__note">سقف‌های احراز با مبلغ بعد از تخفیف سنجیده می‌شوند. منتظر تأیید فنی.</span>
         <Button variant="primary" block icon="check" :loading="saving" @click="create">ساخت کد تخفیف</Button>
