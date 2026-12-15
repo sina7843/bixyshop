@@ -15,14 +15,19 @@ const withText = <T,>(rows: T[], texts: string[]) => rows.map((r, i) => ({ ...r,
 export default {
   heading: 'بیکسی‌شاپ، خرید ارز و گیفت‌کارت بازی',
   cartCount: 0,
+  // F-IMG-02: the carousel = the banners marked «فعال» in the panel, in panel order (s5-admin-banners). Slide 1 is the
+  // board's banner (copy unchanged, D22 eyebrow); `description` shows on desktop only.
   hero: {
-    eyebrow: 'شارژ بازی با قیمت روز',
-    title: 'یوسی و الماس، با قیمت لحظه‌ای',
-    description: 'بسته را انتخاب کنید، آی‌دی بازی را بدهید و سفارش هر اکانت را جدا دنبال کنید.',
-    cta: 'خرید یوسی',
-    gameSlug: 'pubg-mobile',
-    dots: 3,
     active: 0,
+    slides: [
+      { eyebrow: 'شارژ بازی با قیمت روز', title: 'یوسی و الماس، با قیمت لحظه‌ای', description: 'بسته را انتخاب کنید، آی‌دی بازی را بدهید و سفارش هر اکانت را جدا دنبال کنید.', cta: 'خرید یوسی', gameSlug: 'pubg-mobile', images: { desktop: 'Banners/hero-topup-desktop.png', desktopDark: 'Banners/hero-topup-desktop-dark.png', mobile: 'Banners/hero-topup-mobile-2x1.png', mobileDark: 'Banners/hero-topup-mobile-2x1-dark.png' } },
+      { eyebrow: 'PUBG Mobile', title: 'یوسی پابجی موبایل', description: 'برای چند اکانت در یک سبد بخرید و هر سفارش را جدا دنبال کنید.', cta: 'خرید یوسی', gameSlug: 'pubg-mobile', images: { desktop: 'Banners/hero-pubg-mobile-desktop.png', desktopDark: 'Banners/hero-pubg-mobile-desktop-dark.png', mobile: 'Banners/hero-pubg-mobile-mobile-2x1.png', mobileDark: 'Banners/hero-pubg-mobile-mobile-2x1-dark.png' } },
+      { eyebrow: 'Free Fire', title: 'الماس فری فایر', description: 'بسته را انتخاب کنید و آی‌دی بازی را وارد کنید.', cta: 'خرید الماس', gameSlug: 'free-fire', images: { desktop: 'Banners/hero-free-fire-desktop.png', desktopDark: 'Banners/hero-free-fire-desktop-dark.png', mobile: 'Banners/hero-free-fire-mobile-2x1.png', mobileDark: 'Banners/hero-free-fire-mobile-2x1-dark.png' } },
+      { eyebrow: 'Call of Duty Mobile', title: 'سی‌پی کالاف دیوتی موبایل', description: 'قیمت هر بسته را قبل از پرداخت می‌بینید.', cta: 'خرید سی‌پی', gameSlug: 'call-of-duty-mobile', images: { desktop: 'Banners/hero-call-of-duty-mobile-desktop.png', desktopDark: 'Banners/hero-call-of-duty-mobile-desktop-dark.png', mobile: 'Banners/hero-call-of-duty-mobile-mobile-2x1.png', mobileDark: 'Banners/hero-call-of-duty-mobile-mobile-2x1-dark.png' } },
+      { eyebrow: 'Clash Royale', title: 'جواهر کلش رویال', description: 'با کیف پول، درگاه یا هر دو پرداخت کنید.', cta: 'خرید جواهر', gameSlug: 'clash-royale', images: { desktop: 'Banners/hero-clash-royale-desktop.png', desktopDark: 'Banners/hero-clash-royale-desktop-dark.png', mobile: 'Banners/hero-clash-royale-mobile-2x1.png', mobileDark: 'Banners/hero-clash-royale-mobile-2x1-dark.png' } },
+      { eyebrow: 'Brawl Stars', title: 'جواهر براول استارز', description: 'وضعیت سفارش هر اکانت را جدا ببینید.', cta: 'خرید جواهر', gameSlug: 'brawl-stars', images: { desktop: 'Banners/hero-brawl-stars-desktop.png', desktopDark: 'Banners/hero-brawl-stars-desktop-dark.png', mobile: 'Banners/hero-brawl-stars-mobile-2x1.png', mobileDark: 'Banners/hero-brawl-stars-mobile-2x1-dark.png' } },
+      { eyebrow: 'Steam', title: 'گیفت‌کارت استیم', description: 'منطقه کارت را با منطقه اکانت یکی کنید.', cta: 'خرید گیفت‌کارت', gameSlug: 'steam', images: { desktop: 'Banners/hero-steam-desktop.png', desktopDark: 'Banners/hero-steam-desktop-dark.png', mobile: 'Banners/hero-steam-mobile-2x1.png', mobileDark: 'Banners/hero-steam-mobile-2x1-dark.png' } },
+    ],
   },
   categories: [
     { slug: 'mobile-games', image: 'Icons/icon-mobile-games.png', title: 'بازی موبایل', meta: '۲۴ بازی' },

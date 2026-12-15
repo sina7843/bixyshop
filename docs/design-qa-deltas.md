@@ -56,6 +56,8 @@ variants listed here; any other failure is a regression. The designer re-exports
 | `s4-article` (all 4: mobile-light 3.35 %, desktop-light 3.70 %) | F-IMG-01 | new art (F-IMG-01): article cover `Articles/article-game-id-wide.png` (was offer-wide). |
 | `s5-admin-blog-editor` (all 4: mobile-light 2.59 %, desktop-light 2.97 %) | F-IMG-01 | new art (F-IMG-01): editor cover `Articles/article-game-id-wide.png` (was topup-wide). |
 | `s5-admin-products` (all 4, already over the gate from V-01/V-04/F-UI-08: mobile-light 9.16 %, desktop-light 1.69 %) | F-IMG-01 | new art (F-IMG-01): package image buttons show the package image (`Currency/currency-uc-1..4.png`, `pass-premium.png`, object-fit contain, label «تغییر تصویر بسته …»). |
+| `s4-home` (all 4, already over the gate from F-IMG-01; mobile-light 10.61 %) | F-IMG-02 | The hero is a 7-slide carousel (scroll-snap track, slide 1 = the board banner at the right, other slides hidden at rest): 7 dots instead of 3, each dot a 24×24 button (WCAG 2.5.8 / axe target-size; the task's transparent ::before is not counted by axe and would overlap the 5px gaps), so the dots are 24px apart (were 11px) at the same height. |
+| `s5-admin-banners` (all 4: page 1455 px taller on mobile, 891 px on desktop) | F-IMG-02 | Banner list has the 7 rows after the topup row (6 «فعال» game banners + «گیفت‌کارت گوگل پلی» پیش‌نویس) with their desktop light/dark thumbnails; «گیفت‌کارت‌ها» and «پیشنهاد ویژه» follow; target Select has 5 more game pages. |
 
 ## New UI
 

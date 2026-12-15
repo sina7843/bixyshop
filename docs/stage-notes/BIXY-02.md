@@ -138,3 +138,12 @@ Entry: `/admin/content/texts` → tab «متن صفحه‌ها» (no new sidebar
 - **(c) Texts tabs**: «پرسش‌های رایج» (site FAQ: add, edit, delete through ConfirmDialog; ids `TextsSmsPage:ذخیره
   پرسش`, `TextsSmsPage:حذف پرسش`) and «متن صفحه‌ها» (fixed page texts with edit, `TextsSmsPage:ذخیره متن صفحه`, plus
   the links to (a) and (b)). `GET/POST/PUT/DELETE /api/admin/content/faq`, `GET/PUT /api/admin/content/pages/:key`.
+
+## Home hero carousel (F-IMG-02, built in the QA fix pack phase F)
+
+- The home carousel reads the «فعال» banners in panel order, each with its 4 images (desktop, desktop dark, mobile
+  2:1, mobile 2:1 dark), eyebrow, title, description (desktop), button text and target (F-IMG-02). Sample: 7 slides
+  in `s4-home.ts` = the 7 «فعال» rows of `s5-admin-banners.ts`; «گیفت‌کارت گوگل پلی» stays a draft until Google Play is
+  on the store. Scheduled banners join on their start date (server time, Asia/Tehran), leave on their end date.
+- The admin banner targets now include the pages of Call of Duty Mobile, Clash Royale, Brawl Stars, Steam and Google
+  Play; a target of a hidden or unavailable game must not be selectable for an active banner.

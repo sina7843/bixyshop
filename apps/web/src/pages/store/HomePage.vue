@@ -1,10 +1,11 @@
 <!-- s4-home: صفحه اصلی (P01). Boards: stage4/Main.dc.html (mobile), stage4/HomeDesktop.dc.html (desktop). -->
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import PageState from '@/components/PageState.vue'
 import { ArticleCard, Button, CategoryTile, GameCard, HeroBanner, IconButton } from '@/ds'
 import { useScreen } from '@/fixtures'
 import { asset } from '@/lib/assets'
+import { faDigits } from '@/lib/format'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
 
@@ -14,7 +15,55 @@ useShell(() => ({ nav: 'خانه', tab: 0, footer: 'both', cartCount: fx.value?.
 
 // Mobile and desktop boards show different copy / article lists.
 const view = computed(() => (fx.value ? (isDesktop.value ? fx.value.desktop : fx.value.mobile) : null))
+// F-IMG-02 hero carousel: a scroll-snap track (slide 1 at the right in RTL), dots and arrow keys pick a slide, an
+// IntersectionObserver follows swipes. No auto-advance. Only the active slide and its neighbours get their images
+// (HeroBanner paints a CSS background, so loading="lazy" has nothing to attach to); a slide keeps them once loaded.
+const slides = computed(() => fx.value?.hero.slides ?? [])
 const heroActive = ref(fx.value?.hero.active ?? 0)
+const loaded = reactive(new Set<number>())
+watch(heroActive, (i) => [i - 1, i, i + 1].forEach((k) => loaded.add(k)), { immediate: true })
+const track = ref<HTMLElement | null>(null)
+// At rest only the active slide is painted (one orange CTA per view); while the track scrolls all slides are.
+const scrolling = ref(false)
+let scrollTimer: ReturnType<typeof setTimeout> | undefined
+function onHeroScroll() {
+  scrolling.value = true
+  clearTimeout(scrollTimer)
+  scrollTimer = setTimeout(() => (scrolling.value = false), 200)
+}
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+function go(i: number) {
+  const n = slides.value.length
+  if (!n) return
+  const to = Math.min(n - 1, Math.max(0, i))
+  heroActive.value = to
+  track.value?.children[to]?.scrollIntoView({ behavior: reduced.matches ? 'auto' : 'smooth', block: 'nearest', inline: 'start' })
+}
+function onHeroKey(e: KeyboardEvent) {
+  // RTL: the next slide is to the left.
+  if (e.key === 'ArrowLeft') go(heroActive.value + 1)
+  else if (e.key === 'ArrowRight') go(heroActive.value - 1)
+  else return
+  e.preventDefault()
+}
+let io: IntersectionObserver | undefined
+watch(track, (el) => {
+  io?.disconnect()
+  if (!el || typeof IntersectionObserver === 'undefined') return
+  io = new IntersectionObserver(
+    (entries) => {
+      for (const en of entries) if (en.isIntersecting) heroActive.value = Number((en.target as HTMLElement).dataset.i)
+    },
+    { root: el, threshold: 0.6 },
+  )
+  for (const c of el.children) io.observe(c)
+})
+onBeforeUnmount(() => {
+  io?.disconnect()
+  clearTimeout(scrollTimer)
+})
+const slideImage = (s: (typeof slides.value)[number], i: number, dark: boolean) =>
+  loaded.has(i) ? asset(isDesktop.value ? (dark ? s.images.desktopDark : s.images.desktop) : dark ? s.images.mobileDark : s.images.mobile) : undefined
 
 const game = (gameSlug: string) => ({ name: 'game', params: { gameSlug } })
 const article = (articleSlug: string) => ({ name: 'article', params: { articleSlug } })
@@ -23,18 +72,42 @@ const article = (articleSlug: string) => ({ name: 'article', params: { articleSl
 <template>
   <main v-if="fx && view" class="home">
     <h1 class="bx-sr">{{ fx.heading }}</h1>
-    <HeroBanner
-      v-model:active="heroActive"
-      :size="isDesktop ? 'desktop' : 'mobile'"
-      :image="asset(isDesktop ? 'Banners/hero-topup-desktop.png' : 'Banners/hero-topup-mobile-2x1.png')"
-      :image-dark="asset(isDesktop ? 'Banners/hero-topup-desktop-dark.png' : 'Banners/hero-topup-mobile-2x1-dark.png')"
-      :eyebrow="fx.hero.eyebrow"
-      :title="fx.hero.title"
-      :description="isDesktop ? fx.hero.description : undefined"
-      :cta="fx.hero.cta"
-      :dots="fx.hero.dots"
-      :to="game(fx.hero.gameSlug)"
-    />
+    <div
+      v-if="slides.length"
+      ref="track"
+      :class="['hero-track', { 'is-scrolling': scrolling }]"
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="بنرها"
+      tabindex="0"
+      @keydown="onHeroKey"
+      @scroll.passive="onHeroScroll"
+    >
+      <div
+        v-for="(s, i) in slides"
+        :key="i"
+        class="hero-slide"
+        role="group"
+        aria-roledescription="slide"
+        :aria-label="`${faDigits(i + 1)} از ${faDigits(slides.length)}`"
+        :data-i="i"
+        :inert="i !== heroActive"
+      >
+        <HeroBanner
+          :active="heroActive"
+          :size="isDesktop ? 'desktop' : 'mobile'"
+          :image="slideImage(s, i, false)"
+          :image-dark="slideImage(s, i, true)"
+          :eyebrow="s.eyebrow"
+          :title="s.title"
+          :description="isDesktop ? s.description : undefined"
+          :cta="s.cta"
+          :dots="slides.length"
+          :to="game(s.gameSlug)"
+          @update:active="go"
+        />
+      </div>
+    </div>
 
     <section class="sec">
       <h2 class="sec__title">دسته‌ها</h2>
@@ -105,6 +178,17 @@ const article = (articleSlug: string) => ({ name: 'article', params: { articleSl
 </template>
 
 <style scoped>
+.hero-track {
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  border-radius: var(--radius-xl);
+}
+.hero-track::-webkit-scrollbar { display: none; }
+.hero-slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
+.hero-track:not(.is-scrolling) .hero-slide[inert] { visibility: hidden; }
 .home {
   display: flex;
   flex-direction: column;
