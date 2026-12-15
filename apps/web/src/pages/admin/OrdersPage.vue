@@ -11,21 +11,59 @@ import { useScreen } from '@/fixtures'
 import { faDigits, formatToman, samePhone } from '@/lib/format'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
+import { adminOrders, faWhen, lineChip, orderChip, paymentChip, toman } from '@/lib/orders'
+import { levelChip } from '@bixyshop/shared'
 
-const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s5-admin-orders').default>('s5-admin-orders')
+const route = useRoute()
+type Fixture = typeof import('@/fixtures/screens/s5-admin-orders').default
+const TABS = ['all', 'unpaid', 'queue', 'followup', 'refund', 'done'] as const
+const TAB_FA = ['همه', 'در انتظار پرداخت', 'در صف', 'نیازمند پیگیری', 'برگشت وجه', 'انجام‌شده']
+const tab = ref(0)
+const page = ref(1)
+
+// BIXY-05 loader: server-side tab, customer filter and paging (PRD §7 queue filters).
+async function load(): Promise<Fixture> {
+  const customer = typeof route.query.customer === 'string' ? route.query.customer : ''
+  const r = await adminOrders(TABS[tab.value] ?? 'all', page.value, customer)
+  const rows = r.orders.map((o) => {
+    const done = o.lines.filter((l) => l.status === 'delivered').length
+    const paid = paymentChip(o.status) === 'confirmed'
+    const owners = [...new Set(o.lines.map((l) => l.assignee).filter(Boolean))]
+    return {
+      id: String(o.number),
+      date: faWhen(o.createdAt),
+      phone: o.phone,
+      ver: levelChip(o.level, null),
+      items: o.lines.map((l) => `${l.label} ${l.gameName}`).join('، '),
+      total: toman(o.totalIrr),
+      payment: paymentChip(o.status),
+      ful: paid ? (o.lines.length === 1 ? lineChip(o.lines[0]!.status) : orderChip(o.lines)) : null,
+      rows: paid ? `${done} از ${o.lines.length} انجام شد` : (o.status === 'KYC_REQUIRED' || o.status === 'REVIEW_REQUIRED' ? 'در انتظار احراز' : 'منتظر پرداخت'),
+      owner: owners.length ? owners.join('، ') : paid ? 'بدون مسئول' : '—',
+      sel: false,
+    }
+  })
+  const counts = [r.counts.all, r.counts.unpaid, r.counts.queue, r.counts.followup, r.counts.refund, r.counts.done]
+  return {
+    tabsTop: TAB_FA.map((label, i) => ({ label, count: counts[i] ?? 0 })),
+    page: r.page,
+    pages: r.pages,
+    mobile: { chips: [], rows },
+    desktop: { chips: [], rows, shown: `${rows.length} از ${r.total} سفارش` },
+  } as unknown as Fixture
+}
+
+const { data: fx, state: screen, retry } = useScreen<Fixture>('s5-admin-orders', { load })
 
 const board = computed(() => (fx.value ? (isDesktop.value ? fx.value.desktop : fx.value.mobile) : null))
 // C2: the customers sheet's «سفارش‌ها» opens the list for one customer (?customer=<phone>).
-const route = useRoute()
 const router = useRouter()
 const clearFilters = () => void router.replace({ query: {} })
 const customer = computed(() => (typeof route.query.customer === 'string' ? route.query.customer : ''))
 const rows = computed(() => (board.value?.rows ?? []).filter((r) => !customer.value || samePhone(r.phone, customer.value)))
 
 // API: GET /admin/orders?tab&chips&query&page — the list is filtered and paged by the server.
-const tab = ref(0)
 const query = ref('')
-const page = ref(1)
 const chips = ref<FilterChip[]>([])
 const selected = ref<Record<string, boolean>>({})
 const filterEl = ref<HTMLElement | null>(null)
@@ -40,6 +78,13 @@ watch(
   },
   { immediate: true },
 )
+// Live: tab and page are server-side; changing them reloads the list.
+watch([tab, page], ([t, pg], [ot]) => {
+  if (!fx.value?.mobile.chips.length && (t !== ot || pg !== fx.value?.page)) {
+    if (t !== ot) page.value = 1
+    void retry()
+  }
+})
 
 const selectedCount = computed(() => rows.value.filter((r) => selected.value[r.id]).length)
 const allSelected = computed(() => rows.value.length > 0 && selectedCount.value === rows.value.length)

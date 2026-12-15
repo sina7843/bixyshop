@@ -28,14 +28,57 @@ import { Button, ConfirmDialog, DeliveryRow, FulfillmentChip, Icon, IconButton, 
 import { fixturesOn, useScreen } from '@/fixtures'
 import { faDigits, formatToman } from '@/lib/format'
 import { isDesktop } from '@/lib/viewport'
-import { copied, notConnected } from '@/lib/toast'
+import { copied, notConnected, toast } from '@/lib/toast'
 import { can } from '@/lib/session'
+import { api, errorMessage } from '@/lib/api'
+import { accountOf, adminOrder, faWhen, lineChip, orderChip, paymentChip, rowAction, toman, LINE_STATUS_FA, ORDER_STATUS_FA } from '@/lib/orders'
 
-const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s5-admin-order-detail').default>('s5-admin-order-detail')
+type Fixture = typeof import('@/fixtures/screens/s5-admin-order-detail').default
+type Screen = Omit<Fixture, 'loginRow' | 'split'> & { loginRow?: DeliveryRowItem; split?: Fixture['split']; live?: { ref: string; staff: { id: string; name: string }[]; status: string; held: string | null } }
+
+const route = useRoute()
+// BIXY-05 loader: the order with its rows (= fulfilment jobs), payments and history; identifiers only with `fulfil`.
+async function load(): Promise<Screen> {
+  const ref = String(route.params.orderId ?? '')
+  const d = await adminOrder(ref)
+  const o = d.order
+  const staffList = can('assign') ? (await api<{ staff: { id: string; name: string }[] }>('/api/admin/fulfillment/staff')).staff : []
+  const who = (id: string | null | undefined) => (!id ? '' : id === d.me ? 'شما' : (d.names[id] ?? 'همکار'))
+  return {
+    number: `#${o.number}`,
+    payment: paymentChip(o.status, o.payments),
+    fulfillment: orderChip(o.lines),
+    placedAt: faWhen(o.createdAt),
+    customer: [
+      { label: 'موبایل', value: d.customer.phone, ltr: true, copy: true },
+      { label: 'سطح احراز', value: `سطح ${faDigits(d.customer.level)} (لازم برای این سفارش: ${faDigits(o.requiredLevel)})` },
+      { label: 'سفارش‌های پرداخت‌شده', value: `${faDigits(d.customer.paidOrders)} سفارش` },
+      { label: 'وضعیت سفارش', value: ORDER_STATUS_FA[o.status] + (o.holdReason ? ` (توقف: ${o.holdReason === 'dispute' ? 'اعتراض بانکی' : 'کارت پرداخت‌کننده‌ی دیگر'})` : '') },
+    ],
+    rows: o.lines.map((l) => ({
+      index: l.lineNo,
+      pkg: l.label,
+      game: l.gameName,
+      price: toman(l.lineTotalIrr),
+      account: accountOf(l),
+      payment: paymentChip(o.status, o.payments),
+      fulfillment: lineChip(l.status),
+      updated: [LINE_STATUS_FA[l.status], faWhen(l.updatedAt), who(l.assigneeId), l.overdue ? 'دیرتر از زمان اعلام‌شده' : '', l.lastError ?? ''].filter(Boolean).join('، '),
+      mine: l.assigneeId === d.me,
+    })),
+    lines: o.lines.map((l) => ({ label: `${l.label} ${l.gameName}${l.quantity > 1 ? ` × ${faDigits(l.quantity)}` : ''}`, value: toman(l.lineTotalIrr) })),
+    total: toman(o.totalIrr),
+    colleagues: staffList.map((x) => x.name),
+    note: { text: '', by: '' },
+    history: o.events.map((e, i, all) => ({ title: e.titleFa, note: [faWhen(e.at), who(e.actorUserId), e.note ?? ''].filter(Boolean).join('، '), state: i === all.length - 1 ? 'current' : 'done' })),
+    live: { ref, staff: staffList, status: o.status, held: o.holdReason },
+  } as unknown as Screen
+}
+const { data: fx, state: screen, retry } = useScreen<Screen>('s5-admin-order-detail', { load })
+const live = computed(() => fx.value?.live ?? null)
 
 // V-04: `?state=login` adds a login-delivery row (staging review state).
-const route = useRoute()
-const rows = computed(() => (!fx.value ? [] : route.query.state === 'login' ? [...fx.value.rows, fx.value.loginRow] : fx.value.rows))
+const rows = computed(() => (!fx.value ? [] : route.query.state === 'login' && fx.value.loginRow ? [...fx.value.rows, fx.value.loginRow] : fx.value.rows))
 function revealSecret(row: number) {
   // API: POST /admin/orders/:orderId/rows/:row/secret — only the assignee, only while «در حال انجام»; audited (who, when, row).
   notConnected('OrderDetailPage:نمایش رمز')
@@ -56,9 +99,8 @@ function confirmRefund() {
 // D14: a taken row can get another assignee or go back to the queue (permission «تغییر مسئول»), each after ConfirmDialog.
 const canAssign = computed(() => can('assign'))
 const moveRow = ref<{ kind: 'reassign' | 'unassign'; row: DeliveryRowItem } | null>(null)
-function confirmMove() {
-  // API: POST /admin/orders/:orderId/rows/:row/{assign { staff } | unassign { reason }}
-  if (moveRow.value) act(moveRow.value.kind, moveRow.value.row.index)
+function confirmMove(reason?: string) {
+  if (moveRow.value) act(moveRow.value.kind, moveRow.value.row.index, reason)
   moveRow.value = null
 }
 
@@ -73,10 +115,32 @@ async function fromMenu(run: () => void) {
   run()
 }
 
-function act(action: 'done' | 'followup' | 'refund' | 'assign' | 'reassign' | 'unassign', row: number) {
-  // API: POST /admin/orders/:orderId/rows/:row/{done|followup|refund|assign} (server checks permission and state)
+const DONE_TOAST: Record<string, string> = { done: 'انجام ردیف ثبت شد', followup: 'ردیف نیازمند پیگیری شد', refund: 'درخواست برگشت وجه برای تأیید مالی رفت', assign: 'ردیف برداشته شد', reassign: 'مسئول ردیف عوض شد', unassign: 'ردیف به صف برگشت' }
+async function act(action: 'done' | 'followup' | 'refund' | 'assign' | 'reassign' | 'unassign', row: number, reason?: string) {
+  if (!live.value) {
+    busy.value = `${action}-${row}`
+    return notConnected('OrderDetailPage:act')
+  }
   busy.value = `${action}-${row}`
-  notConnected('OrderDetailPage:act')
+  try {
+    // The server checks permission, row state, KYC and holds for each action.
+    if (action === 'done') await rowAction(live.value.ref, row, 'done', {})
+    else if (action === 'followup') await rowAction(live.value.ref, row, 'followup', { reason: 'نیازمند پیگیری (ثبت همکار)' })
+    else if (action === 'refund') await rowAction(live.value.ref, row, 'refund', { reason: 'برگشت وجه به درخواست همکار' })
+    else if (action === 'assign') await rowAction(live.value.ref, row, 'claim')
+    else if (action === 'unassign') await rowAction(live.value.ref, row, 'unassign', { reason: reason ?? '' })
+    else {
+      const to = live.value.staff.find((x) => x.name === reason)
+      if (!to) throw new Error('no colleague')
+      await rowAction(live.value.ref, row, 'assign', { staffId: to.id })
+    }
+    toast(DONE_TOAST[action] ?? 'انجام شد')
+    await retry()
+  } catch (e) {
+    toast(errorMessage(e), 'err')
+  } finally {
+    busy.value = null
+  }
 }
 </script>
 
@@ -145,9 +209,9 @@ function act(action: 'done' | 'followup' | 'refund' | 'assign' | 'reassign' | 'u
           <KeyValueList @copy="copied" :items="fx.customer" />
         </section>
 
-        <OrderSummary class="od-summary" title="پرداخت" :lines="fx.lines" :total="fx.total" total-label="پرداخت‌شده" :split="fx.split" />
+        <OrderSummary class="od-summary" title="پرداخت" :lines="fx.lines" :total="fx.total" :total-label="live && fx.payment !== 'confirmed' ? 'مبلغ سفارش' : 'پرداخت‌شده'" :split="fx.split" />
 
-        <section class="od-note">
+        <section v-if="fx.note.text" class="od-note">
           <b class="od-note__title"><Icon name="edit" :size="18" />یادداشت داخلی</b>
           <p>{{ fx.note.text }} <span>{{ fx.note.by }}</span></p>
           <span v-if="isDesktop" class="od-note__hint">مشتری یادداشت داخلی را نمی‌بیند.</span>

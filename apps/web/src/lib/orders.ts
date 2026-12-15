@@ -46,7 +46,7 @@ export const adminOrders = (tab: string, page = 1, customer = '') =>
   api<{ orders: AdminOrderRow[]; page: number; pages: number; total: number; counts: Record<string, number> }>(`/api/admin/orders?tab=${tab}&page=${page}${customer ? `&customer=${encodeURIComponent(customer)}` : ''}`)
 export type AdminLine = OrderLineDto & { assigneeId: string | null; attempts: number; lastError: string | null; overdue: boolean; evidence: Record<string, unknown> | null }
 export interface AdminOrderDetail {
-  order: Omit<OrderDto, 'lines'> & { lines: AdminLine[]; holdReason: string | null; events: (OrderDto['events'][number] & { actorUserId: string | null; note: string | null })[] }
+  order: Omit<OrderDto, 'lines' | 'events'> & { lines: AdminLine[]; holdReason: string | null; events: (OrderDto['events'][number] & { actorUserId: string | null; note: string | null })[] }
   customer: { id: string; phone: string; name: string | null; level: number; paidOrders: number }
   names: Record<string, string>
   me: string
