@@ -39,7 +39,7 @@ const chip = computed(() => ticketStatus[props.status] || ticketStatus.open)
   <BxLink :to="to" :href="href" :class="['bx-ticket', unread && 'is-unread']">
     <span class="bx-ticket__icon"><Icon name="ticket" :size="20" /></span>
     <span class="bx-ticket__main">
-      <b><slot name="subject">{{ subject }}</slot></b>
+      <b><slot name="subject">{{ subject }}</slot><span v-if="unread" class="bx-sr">{{ ' ' }}پاسخ خوانده‌نشده</span></b>
       <small><template v-if="orderRef">{{ 'سفارش ' }}<bdi class="bx-id">{{ orderRef }}</bdi>{{ '، ' }}</template><slot name="updated">{{ updated }}</slot></small>
     </span>
     <StatusChip :tone="chip[0]" size="sm">{{ chip[1] }}</StatusChip>
