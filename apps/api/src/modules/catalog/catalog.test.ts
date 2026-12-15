@@ -269,6 +269,17 @@ describe('order fields', () => {
     expect(r.json().details).toEqual([{ key: 'player_id', code: 'UNKNOWN' }])
   })
 
+  it('keeps player identifiers out of the logs', async () => {
+    const lines: string[] = []
+    const logged = await buildApp(testConfig({ NODE_ENV: 'test' }), { db: testDb, logStream: { write: (l) => void lines.push(l) } })
+    const { p } = await setup({ approve: true, list: true })
+    for (const values of [{ player_id: '5123499999' }, { player_id: '51234abc77' }])
+      await logged.inject({ method: 'POST', url: `/api/packages/${p.id}/fields/check`, payload: { values } })
+    expect(lines.length).toBeGreaterThan(0)
+    expect(lines.join('\n')).not.toMatch(/5123499999|51234abc77/)
+    await logged.close()
+  })
+
   it('a player-ID top-up cannot be listed without a required player field', async () => {
     const { cm, boss, p, s } = await setup({ field: false })
     const id = (await call('POST', `/api/admin/packages/${p.id}/reviews`, cm.headers, review(s.id))).json().review.id
@@ -335,6 +346,14 @@ describe('code vault and stock', () => {
     await expect(holdStock(testDb, p.id, 1)).rejects.toMatchObject({ errorCode: 'OUT_OF_STOCK' })
     const [b] = await testDb.select().from(supplierBatches).where(eq(supplierBatches.packageId, p.id))
     expect([b!.unitsAvailable, b!.unitsReserved]).toEqual([0, 2])
+    // A void racing a hold: one wins, the other gets a clean 409, never a 500 or a negative count.
+    const race = await setup({ game: { nameEn: 'Race Codes' }, pkg: { fulfillmentType: 'code' }, field: false })
+    await addBatch(race.cm.headers, race.p.id, race.s.id, { unitsReceived: 2, codes: ['R-0001', 'R-0002'] })
+    const [unit] = await testDb.select().from(inventoryUnits).where(eq(inventoryUnits.packageId, race.p.id))
+    const [held, voided] = await Promise.allSettled([holdStock(testDb, race.p.id, 2), call('POST', `/api/admin/inventory/units/${unit!.id}/void`, race.cm.headers, { reason: 'x' })])
+    const voidStatus = voided.status === 'fulfilled' ? voided.value.statusCode : 0
+    if (held.status === 'fulfilled') expect(voidStatus).toBe(409)
+    else expect([(held.reason as { errorCode?: string }).errorCode, voidStatus]).toEqual(['OUT_OF_STOCK', 200])
     // Code batches are adjusted through the vault only.
     expect((await call('POST', `/api/admin/inventory/batches/${b!.id}/adjust`, cm.headers, { delta: -1, reason: 'x' })).statusCode).toBe(409)
   })

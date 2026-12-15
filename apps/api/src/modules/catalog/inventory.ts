@@ -197,16 +197,22 @@ export async function adjustBatch(db: DbLike, batchId: string, delta: number) {
 /** Takes one available code off sale for good (damaged, duplicate at the supplier, …). */
 export async function voidUnit(db: DbLike, unitId: string) {
   return db.transaction(async (tx) => {
-    const [u] = await tx
-      .update(inventoryUnits)
-      .set({ status: 'void', updatedAt: new Date() })
-      .where(and(eq(inventoryUnits.id, unitId), eq(inventoryUnits.status, 'available')))
-      .returning({ id: inventoryUnits.id, batchId: inventoryUnits.batchId, packageId: inventoryUnits.packageId })
-    if (!u) {
-      const [exists] = await tx.select({ id: inventoryUnits.id }).from(inventoryUnits).where(eq(inventoryUnits.id, unitId))
-      throw new AppError(exists ? 'CONFLICT' : 'NOT_FOUND')
-    }
-    await tx.update(supplierBatches).set({ unitsAvailable: sql`${supplierBatches.unitsAvailable} - 1` }).where(eq(supplierBatches.id, u.batchId))
+    const [ref] = await tx.select({ batchId: inventoryUnits.batchId }).from(inventoryUnits).where(eq(inventoryUnits.id, unitId))
+    if (!ref) throw new AppError('NOT_FOUND')
+    // Same lock order as holdStock (batch row, then vault rows), so a void never races a hold out of step.
+    const [b] = await tx
+      .update(supplierBatches)
+      .set({ unitsAvailable: sql`${supplierBatches.unitsAvailable} - 1` })
+      .where(and(eq(supplierBatches.id, ref.batchId), gt(supplierBatches.unitsAvailable, 0)))
+      .returning({ id: supplierBatches.id })
+    const [u] = b
+      ? await tx
+          .update(inventoryUnits)
+          .set({ status: 'void', updatedAt: new Date() })
+          .where(and(eq(inventoryUnits.id, unitId), eq(inventoryUnits.status, 'available')))
+          .returning({ id: inventoryUnits.id, batchId: inventoryUnits.batchId, packageId: inventoryUnits.packageId })
+      : []
+    if (!u) throw new AppError('CONFLICT') // rolls the batch decrement back
     return u
   })
 }

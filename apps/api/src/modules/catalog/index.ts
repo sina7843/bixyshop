@@ -543,7 +543,8 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
     return { batches: rows.map((r) => batchDto({ ...r.b, supplierName: r.supplierName })) }
   })
 
-  app.post('/api/admin/inventory/batches', edit, async (req, reply) => {
+  // A code import can be a few thousand lines: 2 MB here instead of the global 64 KB.
+  app.post('/api/admin/inventory/batches', { ...edit, bodyLimit: 2 * 1024 * 1024 }, async (req, reply) => {
     const b = batchCreateBody.parse(req.body)
     const batch = await app.db.transaction(async (tx) => {
       const batch = await createBatch(tx, app.config, req.session!.user.id, b)
