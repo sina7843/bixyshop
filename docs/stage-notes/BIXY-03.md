@@ -55,3 +55,13 @@ The UI is built with sample data (`/admin/rates`, `/admin/products`); this stage
   confirm step («با ذخیره، قیمت {n} بسته‌ی وابسته عوض می‌شود.», n = linked packages from the server). One
   transaction writes the rate history row (who, when, old → new), re-prices every linked package and audits
   `rates.dollar.update`; carts keep their quoted price until it expires (BIXY-03 quote rules).
+
+## Package price form (F-UI-08 b, UI built in the QA fix pack phase F)
+
+`/admin/products/:gameId/packages/new`: «روش قیمت» «از دلار» (USD price with 2 decimals, a named dollar, «درصد سود»,
+«سود ثابت (تومان)») or «ثابت» («قیمت فروش (تومان)»). The live line «قیمت فروش امروز: … تومان» is computed in the
+browser in exact integers for display only (`PackageFormPage.vue`, `ponytail:` comment); a non-whole result shows «قیمت
+فروش امروز بعد از ذخیره حساب می‌شود.» and is never rounded. Replace it with a server preview (`POST
+/api/admin/pricing/preview` { usdCents, dollarId, profitPercentBp, profitFixedToman }) that uses the same code as the
+stored price, and decide the rule for non-whole results (PRD-01: the PRD's rounding increment vs. the client's «no
+rounding»).

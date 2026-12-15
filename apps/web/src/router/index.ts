@@ -66,6 +66,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'orders', name: 'admin-orders', meta: { permission: 'view' }, component: () => import('@/pages/admin/OrdersPage.vue') },
       { path: 'orders/:orderId', name: 'admin-order', meta: { permission: 'view' }, component: () => import('@/pages/admin/OrderDetailPage.vue') },
       { path: 'products', name: 'admin-products', meta: { permission: 'edit' }, component: () => import('@/pages/admin/ProductsPage.vue') },
+      { path: 'products/:gameId/packages/new', name: 'admin-package-new', meta: { permission: 'edit' }, component: () => import('@/pages/admin/PackageFormPage.vue') },
       { path: 'rates', name: 'admin-rates', meta: { permission: 'rates' }, component: () => import('@/pages/admin/RatesPage.vue') },
       { path: 'discounts', name: 'admin-discounts', meta: { permission: 'rates' }, component: () => import('@/pages/admin/DiscountsPage.vue') },
       { path: 'customers', name: 'admin-customers', meta: { customer: 'view' }, component: () => import('@/pages/admin/CustomersPage.vue') },

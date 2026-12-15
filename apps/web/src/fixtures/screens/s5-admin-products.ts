@@ -33,6 +33,13 @@ export default {
     { name: '3850 یوسی', mode: 'ثابت', usd: '', dollar: '', profit: '', price: '4190000', tag: '', on: false },
     { name: 'Royale Pass', mode: 'ثابت', usd: '', dollar: '', profit: '', price: '498000', tag: 'جدید', on: true },
   ],
+  // F-UI-08 forms: «دسته» of a new game or service; the named dollars (s5-admin-rates) of the package form.
+  categories: ['بازی موبایل', 'بازی کامپیوتر', 'گیفت‌کارت', 'ارز بازی'],
+  dollars: [
+    { name: 'دلار عمومی', rate: 90000 },
+    { name: 'دلار پابجی', rate: 81000 },
+    { name: 'دلار فری فایر', rate: 84500 },
+  ],
   fields: [
     { label: 'آی‌دی بازیکن', meta: 'عدد، اجباری، ۸ تا ۱۲ رقم' },
     { label: 'نام کاربری در بازی', meta: 'متن، اختیاری، برای کنترل همکار' },

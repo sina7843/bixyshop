@@ -1,10 +1,12 @@
 <script setup lang="ts">
 // s5-admin-products (A03, A04): games/services, their packages, order-form fields and game images.
 import { computed, ref, watch } from 'vue'
-import { Button, FilterBar, Icon, IconButton, Notice, Select, StatusChip, Switch } from '@/ds'
+import { useRoute, useRouter } from 'vue-router'
+import { Button, Checkbox, ConfirmDialog, FilterBar, Icon, IconButton, Notice, RadioGroup, Select, StatusChip, Switch, TextField } from '@/ds'
+import FormDialog from '@/components/FormDialog.vue'
 import PageState from '@/components/PageState.vue'
 import NoResults from '@/components/NoResults.vue'
-import { useScreen } from '@/fixtures'
+import { fixturesOn, useScreen } from '@/fixtures'
 import { formatToman } from '@/lib/format'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
@@ -16,6 +18,7 @@ const query = ref('')
 const visible = ref(false)
 const packOn = ref<boolean[]>([])
 const saving = ref(false)
+const fields = ref<{ label: string; meta: string }[]>([])
 
 watch(
   fx,
@@ -24,6 +27,7 @@ watch(
     selected.value = d.selected
     visible.value = d.game.visible
     packOn.value = d.packs.map((p) => p.on)
+    fields.value = d.fields.map((f) => ({ ...f }))
   },
   { immediate: true },
 )
@@ -38,22 +42,68 @@ function save() {
   // API: PUT /admin/products/:gameId { visible, packages[].on, fields, images }
   notConnected('ProductsPage:save')
 }
+// F-UI-08 (BIXY-02 wires them; docs/stage-notes/BIXY-02.md). Review: ?fixture=design&open=game | field
+const route = useRoute()
+const router = useRouter()
+const q = fixturesOn ? route.query.open : undefined
+const open = ref<'game' | 'field' | null>(null)
+const game = ref({ fa: '', en: '', category: '', active: true })
+const FIELD_TYPES = ['متن', 'عدد', 'رمز', 'انتخابی']
+const field = ref({ index: -1, label: '', type: 'متن', required: true, help: '', scope: 'all', packs: [] as boolean[], options: [''] })
+const removing = ref<number | null>(null)
+
 function addGame() {
-  // API: POST /admin/products — new game or service (form not drawn on this board).
-  notConnected('ProductsPage:addGame')
+  // (a) API: POST /admin/products { nameFa, nameEn, category, active }
+  game.value = { fa: '', en: '', category: '', active: true }
+  open.value = 'game'
 }
 function addPack() {
-  // F-UI-08 (b) package form (price mode «از دلار» / «ثابت»); API: POST /admin/products/:gameId/packages.
-  notConnected('ProductsPage:addPack')
+  // (b) own page with a Breadcrumb; API: POST /admin/products/:gameId/packages
+  router.push({ name: 'admin-package-new', params: { gameId: selected.value }, query: fixturesOn ? { fixture: route.query.fixture } : {} })
+}
+function fieldForm(index: number) {
+  const f = fields.value[index]
+  field.value = { index, label: f?.label ?? '', type: FIELD_TYPES.find((t) => f?.meta.startsWith(t)) ?? 'متن', required: true, help: '', scope: 'all', packs: (fx.value?.packs ?? []).map(() => false), options: [''] }
+  open.value = 'field'
 }
 function addField() {
-  // F-UI-08 (c) field form (types «متن», «عدد», «رمز», «انتخابی»); API: POST /admin/products/:gameId/fields.
-  notConnected('ProductsPage:addField')
+  // (c) API: POST /admin/products/:gameId/fields
+  fieldForm(-1)
 }
-function editField(_index: number) {
-  // API: PUT /admin/products/:gameId/fields/:fieldId (form not drawn on this board).
-  notConnected('ProductsPage:editField')
+function editField(index: number) {
+  // API: PUT /admin/products/:gameId/fields/:fieldId
+  fieldForm(index)
 }
+function moveField(i: number, by: -1 | 1) {
+  // Order is saved with «ذخیره تغییرات» (PUT /admin/products/:gameId { fields }).
+  const list = fields.value
+  const j = i + by
+  if (j < 0 || j >= list.length) return
+  ;[list[i], list[j]] = [list[j]!, list[i]!]
+}
+function removeField() {
+  // API: DELETE /admin/products/:gameId/fields/:fieldId
+  removing.value = null
+  notConnected('ProductsPage:حذف فیلد')
+}
+function submitForm(id: string) {
+  open.value = null
+  notConnected(id)
+}
+watch(
+  fx,
+  (d) => {
+    if (!d || !q) return
+    if (q === 'game') addGame()
+    else if (q === 'field') fieldForm(-1)
+    else if (q === 'field-choice') {
+      fieldForm(-1)
+      field.value.type = 'انتخابی'
+      field.value.scope = 'some'
+    }
+  },
+  { immediate: true },
+)
 function upload(_kind: 'pack' | 'cover' | 'icon', _index?: number) {
   // API: POST /admin/products/:gameId/images — opens the file picker, uploads on the server.
   notConnected('ProductsPage:upload')
@@ -178,10 +228,14 @@ function upload(_kind: 'pack' | 'cover' | 'icon', _index?: number) {
               <Button v-if="isDesktop" variant="ghost" size="sm" icon="plus" @click="addField">افزودن فیلد</Button>
               <Button v-else variant="ghost" size="md" icon="plus" @click="addField">افزودن</Button>
             </div>
-            <div v-for="(f, i) in fx.fields" :key="f.label" class="prd__field">
-              <Icon v-if="isDesktop" name="dots" :size="18" />
+            <div v-for="(f, i) in fields" :key="f.label" class="prd__field">
               <span class="prd__field-text"><b>{{ f.label }}</b><small>{{ f.meta }}</small></span>
-              <IconButton icon="edit" :label="`ویرایش فیلد ${f.label}`" variant="ghost" :size="isDesktop ? 'sm' : 'md'" @click="editField(i)" />
+              <span class="prd__field-acts">
+                <IconButton class="prd__up" icon="chevron-down" :label="`بالا بردن فیلد ${f.label}`" variant="ghost" size="sm" :disabled="i === 0" @click="moveField(i, -1)" />
+                <IconButton icon="chevron-down" :label="`پایین بردن فیلد ${f.label}`" variant="ghost" size="sm" :disabled="i === fields.length - 1" @click="moveField(i, 1)" />
+                <IconButton icon="edit" :label="`ویرایش فیلد ${f.label}`" variant="ghost" size="sm" @click="editField(i)" />
+                <IconButton icon="trash" :label="`حذف فیلد ${f.label}`" variant="ghost" size="sm" @click="removing = i" />
+              </span>
             </div>
             <span v-if="isDesktop" class="prd__hint">مشتری این فیلدها را برای هر اکانت جدا پر می‌کند.</span>
           </section>
@@ -212,6 +266,40 @@ function upload(_kind: 'pack' | 'cover' | 'icon', _index?: number) {
   <PageState v-else :state="screen" @retry="retry">
     <template #action><Button variant="secondary" icon="plus" @click="addGame">بازی یا خدمت جدید</Button></template>
   </PageState>
+  <template v-if="fx">
+    <!-- DESIGN REVIEW NEEDED: F-UI-08 (a) game or service -->
+    <FormDialog v-if="open === 'game'" title="بازی یا خدمت جدید" submit-label="ساخت" @submit="submitForm('ProductsPage:addGame')" @close="open = null">
+      <TextField v-model:value="game.fa" label="نام فارسی" required placeholder="پابجی موبایل" />
+      <TextField v-model:value="game.en" label="نام لاتین" dir="ltr" required placeholder="PUBG Mobile" />
+      <Select v-model:value="game.category" label="دسته" placeholder="انتخاب کنید" :options="[...fx.categories]" />
+      <Switch v-model:checked="game.active" label="فعال" description="خاموش: در فروشگاه دیده نمی‌شود." />
+      <p class="prd__form-note">فیلدهای فرم سفارش را بعد از ساخت، در «فیلدهای فرم سفارش» اضافه کنید.</p>
+    </FormDialog>
+    <!-- DESIGN REVIEW NEEDED: F-UI-08 (c) order field -->
+    <FormDialog v-else-if="open === 'field'" :title="field.index < 0 ? 'فیلد تازه' : `ویرایش فیلد ${field.label}`" submit-label="ذخیره فیلد" :width="520" @submit="submitForm(field.index < 0 ? 'ProductsPage:addField' : 'ProductsPage:editField')" @close="open = null">
+      <TextField v-model:value="field.label" label="عنوان فیلد" required />
+      <Select v-model:value="field.type" label="نوع" :options="FIELD_TYPES" />
+      <Notice v-if="field.type === 'رمز'" tone="info">رمزها رمزنگاری می‌شوند، فقط مسئول همان ردیف آن‌ها را می‌بیند و بعد از انجام سفارش پاک می‌شوند.</Notice>
+      <fieldset v-if="field.type === 'انتخابی'" class="prd__set">
+        <legend class="prd__legend">گزینه‌ها</legend>
+        <div v-for="(_, oi) in field.options" :key="oi" class="prd__opt">
+          <TextField v-model:value="field.options[oi]" :label="`گزینه ${oi + 1}`" />
+          <IconButton icon="trash" :label="`حذف گزینه ${oi + 1}`" variant="ghost" :disabled="field.options.length < 2" @click="field.options.splice(oi, 1)" />
+        </div>
+        <Button variant="ghost" size="sm" icon="plus" @click="field.options.push('')">افزودن گزینه</Button>
+      </fieldset>
+      <Switch v-model:checked="field.required" label="اجباری" />
+      <TextField v-model:value="field.help" label="راهنما" placeholder="مثلاً: عدد زیر نام در پروفایل بازی" />
+      <RadioGroup v-model:value="field.scope" label="برای بسته‌های" :options="[{ value: 'all', label: 'همه' }, { value: 'some', label: 'بسته‌های انتخابی' }]" />
+      <fieldset v-if="field.scope === 'some'" class="prd__set">
+        <legend class="bx-sr">بسته‌ها</legend>
+        <Checkbox v-for="(p, pi) in fx.packs" :key="p.name" v-model:checked="field.packs[pi]" :label="p.name" />
+      </fieldset>
+    </FormDialog>
+    <ConfirmDialog v-if="removing !== null && fields[removing]" :title="`حذف فیلد ${fields[removing]!.label}؟`" confirm-label="حذف" danger @confirm="removeField" @cancel="removing = null">
+      این فیلد از فرم سفارش برداشته می‌شود. سفارش‌های قبلی مقدارشان را نگه می‌دارند.
+    </ConfirmDialog>
+  </template>
 </template>
 
 <style scoped>
@@ -242,6 +330,13 @@ function upload(_kind: 'pack' | 'cover' | 'icon', _index?: number) {
 .prd__field { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--surface-2); border-radius: 12px; }
 .prd__field-text { display: flex; flex-direction: column; flex-grow: 1; }
 .prd__field-text b { font-size: 13px; line-height: 20px; font-weight: 800; }
+.prd__field-acts { display: flex; align-items: center; flex: none; }
+.prd__up :deep(svg) { transform: rotate(180deg); }
+.prd__form-note { margin: 0; font-size: 12px; line-height: 20px; color: var(--fg-3); }
+.prd__set { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; border: 0; }
+.prd__legend { margin-block-end: 6px; font-size: 13px; line-height: 20px; font-weight: 700; }
+.prd__opt { display: flex; align-items: flex-end; gap: var(--space-1); }
+.prd__opt > :first-child { flex-grow: 1; }
 .prd__drops { display: grid; grid-template-columns: 2fr 1fr; gap: var(--space-2); }
 .prd__drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); min-height: 88px; border: 1.5px dashed var(--line-strong); border-radius: 14px; background: var(--surface-2); color: var(--fg-2); font: inherit; font-size: 12px; cursor: pointer; }
 .prd__drop b { color: var(--brand-fg); }

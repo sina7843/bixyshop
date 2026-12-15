@@ -48,6 +48,7 @@ variants listed here; any other failure is a regression. The designer re-exports
 | `s4-account-support` (all 4, already over the gate from DS-03/D20/D21; mobile-light 3.53 %, desktop-light 2.99 %) | V-05 | Primary action is «شروع گفت‌وگو» (icon chat); «تیکت جدید» becomes secondary next to it (desktop page head and mobile «تیکت‌ها» head; the head wraps when narrow). Footer «گفت‌وگو با پشتیبانی» opens the chat entry (no pixel change). |
 | `s2-game` (all 4: mobile-light 3.78 %, desktop-light 1.04 % and 57 px taller) | V-06 | New full-width section «درباره PUBG Mobile» at the end of the page: long SEO text (2 paragraphs, 2 h3 + answers) collapsed to 8 lines with a fade and a ghost «ادامه مطلب» (opens to «بستن»). |
 | `s2-game` (all 4, already over the gate from V-04/V-06: mobile-light 4.73 %, desktop-light 2.63 % and 105 px taller) | V-07 | Packages are a compact list on desktop and mobile (PackagePicker `layout="list"`): one row per package, name with discount/note labels on the start side, price on the end side, selected row lilac with the check; no coin tiles. No other screen shows PackagePicker. |
+| `s5-admin-products` (all 4, already over the gate from V-01/V-04; mobile-light 8.83 %) | F-UI-08 | Each order-field row has four small ghost IconButtons at the end: «بالا بردن فیلد …» (chevron up), «پایین بردن فیلد …», «ویرایش فیلد …», «حذف فیلد …» (desktop lost the drag «dots» icon at the start; mobile edit button is sm). |
 
 ## New UI
 
@@ -77,6 +78,9 @@ variants listed here; any other failure is a regression. The designer re-exports
 | Profile: «افزودن آی‌دی» / «ویرایش آی‌دی» form (بازی Select, آی‌دی بازیکن LTR, «ذخیره آی‌دی») and «حذف آی‌دی {بازی}؟» ConfirmDialog on the saved-ID rows (row IconButtons now name the game: «ویرایش آی‌دی PUBG Mobile», no pixel change) | F-UI-05 | `/account/profile?fixture=design&open=add-id`, `&open=remove-id` |
 | Account support: «تیکت جدید» form (موضوع Select, سفارش Select optional, ردیف after an order, پیام multiline, no attachments, «فرستادن تیکت»); `/account/support/new?order=&row=` opens it prefilled (C2) | F-UI-06 | `/account/support/new?fixture=design&order=1042&row=2` (or «تیکت جدید» on `/account/support?fixture=design`) |
 | Admin order detail (mobile, <1200 px): «اقدام‌های بیشتر» sheet «اقدام‌های سفارش #1042» with «پیام به مشتری», «یادداشت داخلی» and the row actions grouped per row (refund, «تغییر مسئول», «برگشت به صف» through the existing ConfirmDialogs) | F-UI-07 | `/admin/orders/1042?fixture=design&open=actions` (mobile width) |
+| Products: «بازی یا خدمت جدید» Modal (نام فارسی, نام لاتین LTR, دسته, فعال) | F-UI-08 | `/admin/products?fixture=design&open=game` |
+| Package page «بسته تازه، PUBG Mobile» with Breadcrumb (مقدار LTR, روش قیمت «از دلار» / «ثابت», قیمت دلاری $ LTR, دلار, درصد سود ٪, سود ثابت (تومان), live «قیمت فروش امروز: ۴۴۴٬۶۰۹ تومان» + «با تغییر نرخ دلار پابجی، این قیمت هم عوض می‌شود.», قیمت فروش (تومان) for ثابت, برچسب, توضیح کوتاه, image slot, موجود, «ذخیره بسته») | F-UI-08 | `/admin/products/pubg/packages/new?fixture=design` (`&state=sample` fills the 325 یوسی sample) |
+| Order field Modal «فیلد تازه» / «ویرایش فیلد …» (عنوان فیلد, نوع متن/عدد/رمز/انتخابی, «گزینه‌ها» list for انتخابی, the «رمز» info Notice, اجباری, راهنما, «برای بسته‌های» همه / بسته‌های انتخابی + package checklist); «حذف فیلد …؟» ConfirmDialog | F-UI-08 | `/admin/products?fixture=design&open=field`, `&open=field-choice` |
 
 ## Contract changes
 

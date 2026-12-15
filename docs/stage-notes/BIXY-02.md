@@ -21,10 +21,10 @@ These buttons show the Toast «این بخش هنوز به سرور وصل نش�
 until this stage wires their API (or phase F of the fix pack opens a form for them). Ids are `Page:action`:
 
 - `ProductsPage:save`
-- `ProductsPage:addGame`
-- `ProductsPage:addPack`
-- `ProductsPage:addField`
-- `ProductsPage:editField`
+- `ProductsPage:addGame` (F-UI-08 a form «بازی یا خدمت جدید» → «ساخت»)
+- `PackageFormPage:ذخیره بسته`, `PackageFormPage:upload` (F-UI-08 b page `/admin/products/:gameId/packages/new`; «افزودن بسته» opens it)
+- `ProductsPage:addField`, `ProductsPage:editField` (F-UI-08 c form «فیلد تازه» / «ویرایش فیلد …» → «ذخیره فیلد»)
+- `ProductsPage:حذف فیلد` (F-UI-08, after its ConfirmDialog); field reorder is saved with `ProductsPage:save`
 - `ProductsPage:upload`
 - `ProductsPage:پیش‌نمایش`
 - `BannersPage:save`
@@ -91,3 +91,19 @@ click opens the game page (game → service → package), not the packages direc
   sensible cap per customer (e.g. 20).
 - Deleting a saved ID never changes past orders (they keep their own copy of the ID). The game page offers the
   saved IDs as one-tap choices (idsNote).
+
+## Product forms (F-UI-08, UI built in the QA fix pack phase F)
+
+Review: `/admin/products?fixture=design&open=game | field | field-choice`, `/admin/products/pubg/packages/new?fixture=design`
+(`&state=sample` fills 325 یوسی: $4.99 × دلار پابجی + ۱۰٪ → «قیمت فروش امروز: ۴۴۴٬۶۰۹ تومان»).
+
+- **Game or service** (Modal): `POST /api/admin/products` { nameFa, nameEn, category, active } needs `edit`; nameEn is
+  the slug source (unique). Order fields are added afterwards (c), not in this form.
+- **Package** (own page): `POST /api/admin/products/:gameId/packages` { amount, priceMode `usd` | `fixed`, usdCents,
+  dollarId, profitPercentBp, profitFixedToman | priceToman, tag `none` | `bestseller` | `new`, note (≤ 2 words),
+  image?, available }. Price fields and the live sale price belong to BIXY-03 (see BIXY-03.md); the browser preview is
+  display only. Package images are admin-only (V-07).
+- **Order field** (Modal): `POST/PUT/DELETE /api/admin/products/:gameId/fields[/:id]` { label, type `text` | `number`
+  | `secret` | `choice`, required, help, packages `all` | [packageIds], options[] for `choice` }. `PUT
+  /api/admin/products/:gameId` saves the field order (rows have up/down buttons). Deleting a field keeps the values
+  stored on past orders. `secret` values follow the BIXY-05 rules (encrypted, assignee only, purged after the row is done).
