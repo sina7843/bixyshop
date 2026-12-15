@@ -75,6 +75,7 @@ variants listed here; any other failure is a regression. The designer re-exports
 | Texts: «متن آماده‌ی جدید» form (عنوان, متن multiline, variable chips {شماره سفارش} {ردیف} {بسته} {مبلغ} appended to the text, «ذخیره متن») from «متن جدید» | F-UI-03 | `/admin/content/texts?fixture=design&open=canned` |
 | Limits: «سطح تازه» form from «افزودن سطح» (نام سطح, سقف یک خرید (تومان), سقف مجموع خرید (تومان), روش بررسی «بررسی دستی همکار» / «سرویس خودکار», راهنمای این سطح) and «مدرک تازه، {سطح}» from «افزودن مدرک یا فیلد» (نام مدرک, نوع «تصویر» / «متن», اجباری Switch) | F-UI-04 | `/admin/settings/limits?fixture=design&open=level`, `&open=document` |
 | Profile: «افزودن آی‌دی» / «ویرایش آی‌دی» form (بازی Select, آی‌دی بازیکن LTR, «ذخیره آی‌دی») and «حذف آی‌دی {بازی}؟» ConfirmDialog on the saved-ID rows (row IconButtons now name the game: «ویرایش آی‌دی PUBG Mobile», no pixel change) | F-UI-05 | `/account/profile?fixture=design&open=add-id`, `&open=remove-id` |
+| Account support: «تیکت جدید» form (موضوع Select, سفارش Select optional, ردیف after an order, پیام multiline, no attachments, «فرستادن تیکت»); `/account/support/new?order=&row=` opens it prefilled (C2) | F-UI-06 | `/account/support/new?fixture=design&order=1042&row=2` (or «تیکت جدید» on `/account/support?fixture=design`) |
 
 ## Contract changes
 

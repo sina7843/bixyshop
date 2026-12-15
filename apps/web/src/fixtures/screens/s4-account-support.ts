@@ -35,6 +35,13 @@ const messages: Message[] = [
 ]
 
 export default {
+  // F-UI-06 new-ticket form: the customer's orders (rows = row count; same orders as s4-account-orders).
+  orders: [
+    { id: '1042', date: '۲۸ مهر', rows: 3 },
+    { id: '1038', date: '۲۵ مهر', rows: 1 },
+    { id: '1031', date: '۱۹ مهر', rows: 2 },
+    { id: '1024', date: '۱۰ مهر', rows: 1 },
+  ],
   cartCount: 0,
   user: 'حساب من',
   // D21: the «باز» / «بسته» tab counts come from the tickets' status (SupportPage).

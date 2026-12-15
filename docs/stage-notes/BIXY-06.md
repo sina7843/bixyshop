@@ -8,7 +8,7 @@ These buttons show the Toast «این بخش هنوز به سرور وصل نش�
 until this stage wires their API (or phase F of the fix pack opens a form for them). Ids are `Page:action`:
 
 - `SupportPage:send`
-- `SupportPage:newTicket`
+- `SupportPage:newTicket` (F-UI-06 form «تیکت جدید» → «فرستادن تیکت»)
 - `SupportChatPage:send`
 - `TicketsPage:send`
 - `TicketsPage:closeTicket`
@@ -54,3 +54,17 @@ This stage:
   ticket's order and row (`{مبلغ}` with `formatToman` rules: Persian digits, «٬», no rounding).
 - Colleagues pick an approved text in the ticket reply composer (TicketsPage); the text is inserted, never sent by
   itself.
+
+## New ticket form (F-UI-06, UI built in the QA fix pack phase F)
+
+«تیکت جدید» on `/account/support` and the route `/account/support/new?order=&row=` (C2 links from an order) open the
+form; review with `/account/support/new?fixture=design&order=1042&row=2`.
+
+- Fields: «موضوع» (fixed list: پیگیری سفارش، برگشت وجه، احراز هویت، کیف پول، سایر), «سفارش» (optional, the customer's
+  own orders), «ردیف» (optional, shown after an order is picked, rows of that order) and «پیام». **No attachments**
+  (business rules §10).
+- `POST /api/account/tickets` { subject, orderId?, row?, message }: the order must belong to the customer and the row
+  to the order (else 422, never reveal another customer's order). Store order + row on the ticket, so TicketItem and the
+  admin list show «سفارش 1042، ردیف 2» (D20). Rate-limit per customer; audited; SMS to support per the texts settings.
+- `GET /api/account/orders?fields=id,date,rows` (or the orders list) feeds the «سفارش» Select; an order from the link
+  that is older than the first page is still offered.

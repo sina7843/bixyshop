@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // s4-account-support (C05): ticket list with open/closed filter, FAQ; desktop shows the open ticket beside the list.
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import ContextFilter from '@/components/ContextFilter.vue'
+import FormDialog from '@/components/FormDialog.vue'
 import PageState from '@/components/PageState.vue'
 import NoResults from '@/components/NoResults.vue'
-import { Accordion, Button, ChatBubble, ChatComposer, Icon, StatusChip, Tabs, TicketItem } from '@/ds'
+import { Accordion, Button, ChatBubble, ChatComposer, Icon, Select, StatusChip, Tabs, TextField, TicketItem } from '@/ds'
 import { useScreen } from '@/fixtures'
 import { faDigits } from '@/lib/format'
 import { useShell } from '@/lib/shell'
@@ -55,10 +56,57 @@ function startChat() {
   openChat(order ? { order, row: rowContext.value ? String(route.query.row) : undefined } : undefined)
 }
 
+// F-UI-06 «تیکت جدید» (BIXY-06 wires it). /account/support/new opens it, prefilled from ?order=&row= (C2).
+// No attachments (business rules §10).
+const subjects = ['پیگیری سفارش', 'برگشت وجه', 'احراز هویت', 'کیف پول', 'سایر']
+const ticketOpen = ref(false)
+const ticket = ref({ subject: '', order: '', row: '', message: '' })
+const ticketError = ref<{ subject?: string; message?: string }>({})
+// An order from the link that is not in the loaded list (older orders) is still offered, with the linked row.
+const linked = computed(() => (orderContext.value ? String(route.query.order) : ''))
+const orders = computed(() => {
+  const list = fx.value?.orders ?? []
+  return linked.value && !list.some((o) => o.id === linked.value) ? [...list, { id: linked.value, date: '', rows: rowContext.value ? Number(route.query.row) : 0 }] : list
+})
+const orderOptions = computed(() => [
+  { value: '', label: 'بدون سفارش' },
+  ...orders.value.map((o) => ({ value: o.id, label: o.date ? `سفارش #${o.id}، ${o.date}` : `سفارش #${o.id}` })),
+])
+const rowOptions = computed(() => {
+  const n = orders.value.find((x) => x.id === ticket.value.order)?.rows ?? 0
+  return [{ value: '', label: 'همه‌ی ردیف‌ها' }, ...Array.from({ length: n }, (_, i) => ({ value: String(i + 1), label: `ردیف ${i + 1}` }))]
+})
+watch(
+  () => ticket.value.order,
+  () => {
+    if (!rowOptions.value.some((r) => r.value === ticket.value.row)) ticket.value.row = ''
+  },
+)
 function newTicket() {
-  // API: POST /account/tickets — the new-ticket form is not designed yet (specs/open-items.md).
+  const q = route.query
+  const order = orderContext.value ? String(q.order) : ''
+  const row = order && rowContext.value ? String(q.row) : ''
+  ticket.value = { subject: order ? 'پیگیری سفارش' : '', order, row, message: '' }
+  ticketError.value = {}
+  ticketOpen.value = true
+}
+function sendTicket() {
+  ticketError.value = {
+    subject: ticket.value.subject ? undefined : 'موضوع را انتخاب کنید.',
+    message: ticket.value.message.trim() ? undefined : 'پیامتان را بنویسید.',
+  }
+  if (ticketError.value.subject || ticketError.value.message) return
+  // API: POST /account/tickets { subject, orderId?, row?, message } (docs/stage-notes/BIXY-06.md)
+  ticketOpen.value = false
   notConnected('SupportPage:newTicket')
 }
+watch(
+  fx,
+  (f) => {
+    if (f && route.name === 'account-support-new' && !ticketOpen.value) newTicket()
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
@@ -135,6 +183,13 @@ function newTicket() {
   <PageState v-else :state="screen" :empty="{ title: 'تیکتی ندارید', text: 'سؤال یا مشکلی دارید؟' }" @retry="retry">
     <template #action><Button variant="primary" icon="plus" @click="newTicket">تیکت جدید</Button></template>
   </PageState>
+  <!-- DESIGN REVIEW NEEDED: F-UI-06 -->
+  <FormDialog v-if="ticketOpen" title="تیکت جدید" submit-label="فرستادن تیکت" @submit="sendTicket" @close="ticketOpen = false">
+    <Select v-model:value="ticket.subject" label="موضوع" placeholder="انتخاب کنید" :options="subjects" :error="ticketError.subject" />
+    <Select v-model:value="ticket.order" label="سفارش" placeholder="اختیاری" :options="orderOptions" />
+    <Select v-if="ticket.order" v-model:value="ticket.row" label="ردیف" :options="rowOptions" help="اگر مشکل فقط یک اکانت است، ردیفش را انتخاب کنید." />
+    <TextField v-model:value="ticket.message" label="پیام" required multiline :rows="4" :error="ticketError.message" placeholder="مشکل یا سؤالتان را بنویسید" />
+  </FormDialog>
 </template>
 
 <style scoped>
