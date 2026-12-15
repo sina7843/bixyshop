@@ -45,3 +45,17 @@ The admin rule is on `/admin/settings/limits` (third card, sample off, «سطح 
   trigger; the account cap trigger.
 - The check runs before payment starts, as today. When this rule is the deciding one, the LevelCard reason is
   «برای خرید از بیکسی‌شاپ احراز سطح {n} لازم است.»
+
+## Client voice V-03: automatic verification through a provider (2026-10-17 brief)
+
+The UI labels are set (`/admin/settings/limits`: «روش بررسی» «سرویس خودکار» / «بررسی دستی همکار», sample level 1 auto,
+level 2 manual; customer step note «بررسی خودکار یا به‌دست همکار»). This stage builds:
+
+- A `VerificationProvider` adapter. First candidate: Zohal (زحل), the client's choice. Alternatives: Finnotech and
+  api.ir (`Requirements.md` §5.4; the order differs from the PRD: PRD-01, see `README.md` → "Client voice overrides").
+- «شماره موبایل به نام خود مشتری» is checked automatically (Shahkar, «بررسی خودکار (شاهکار)») through the same adapter.
+- An outage never rejects and never approves. With «رفتن به صف بررسی دستی», the request goes to the manual queue with
+  «نتیجه بررسی: خطای سرویس احراز» (D11); the customer sees «اگر سرویس احراز در دسترس نباشد، مدارک را همکار بررسی می‌کند.»
+- National-card and face images are stored encrypted. Only staff with «احراز» can see them.
+- Mock by default and no real identity data in mock mode, until the vendor contract is approved
+  (`IMPLEMENTATION_DECISIONS.md` line 20).

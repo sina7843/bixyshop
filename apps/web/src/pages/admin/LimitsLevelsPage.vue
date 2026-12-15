@@ -24,7 +24,7 @@ watchEffect(() => {
   form.value = {
     rules: d.rules.map((r) => ({ on: d.ruleOn && r.on, caps: r.levels.map((l) => l.value) })),
     allLevel: d.allLevel,
-    levels: d.levels.map((l) => ({ name: l.name, guide: l.guide, docs: l.docs.map((x) => x.on), method: d.method })),
+    levels: d.levels.map((l) => ({ name: l.name, guide: l.guide, docs: l.docs.map((x) => x.on), method: l.method })),
     outage: d.outageValue,
     tab: d.levelTab,
   }
@@ -111,14 +111,14 @@ function cancel() {
         <b class="ll-level__docs">مدارک لازم</b>
         <Checkbox v-for="(d, di) in lv.docs" :key="d.label" v-model:checked="form.levels[i].docs[di]" :label="d.label" :description="d.note" />
         <Button @click="notConnected('LimitsLevelsPage:افزودن مدرک یا فیلد')" variant="ghost" :size="isDesktop ? 'sm' : 'md'" icon="plus">افزودن مدرک یا فیلد</Button>
-        <Select v-model:value="form.levels[i].method" label="روش بررسی" :options="[...fx.methods]" help="سرویس خودکار: منتظر تأیید فنی" />
+        <Select v-model:value="form.levels[i].method" label="روش بررسی" :options="[...fx.methods]" help="سرویس خودکار بعد از اتصال سرویس احراز کار می‌کند." />
       </section>
     </div>
 
     <section class="ll-card ll-outage" aria-labelledby="ll-outage-h">
       <h2 id="ll-outage-h">اگر سرویس احراز در دسترس نبود</h2>
       <RadioGroup v-model:value="form.outage" name="outage" variant="card" :options="[...fx.outage]" aria-labelledby="ll-outage-h" />
-      <span v-if="isDesktop" class="ll-foot ll-foot--plain">قطعی سرویس هیچ‌وقت به معنی رد هویت مشتری نیست. روش نهایی: منتظر تأیید فنی.</span>
+      <span v-if="isDesktop" class="ll-foot ll-foot--plain">قطعی سرویس هیچ‌وقت به معنی رد هویت مشتری نیست.</span>
     </section>
 
     <Button v-if="!isDesktop" variant="primary" size="lg" block icon="check" :loading="saving" @click="save">ذخیره تنظیمات</Button>

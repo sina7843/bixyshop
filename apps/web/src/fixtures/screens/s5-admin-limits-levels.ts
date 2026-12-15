@@ -49,6 +49,7 @@ export default {
     {
       status: 'l1',
       name: 'سطح ۱',
+      method: 'auto',
       guide: 'نام، کد ملی و تصویر کارت ملی را وارد کنید. نتیجه را با پیامک خبر می‌دهیم (نمونه).',
       count: '۴۱۰ مشتری',
       docs: [
@@ -61,12 +62,13 @@ export default {
     {
       status: 'l2',
       name: 'سطح ۲',
+      method: 'manual',
       guide: 'عکس چهره همراه کارت ملی را بفرستید. مدارک سطح ۱ دوباره پرسیده نمی‌شوند (نمونه).',
       count: '۳۸ مشتری',
       docs: [
         { label: 'همه مدارک سطح ۱', note: 'دوباره پرسیده نمی‌شوند', on: true },
         { label: 'عکس چهره همراه کارت ملی', note: 'تصویر', on: true },
-        { label: 'شماره موبایل به نام خود مشتری', note: 'روش بررسی: منتظر تأیید فنی', on: false },
+        { label: 'شماره موبایل به نام خود مشتری', note: 'بررسی خودکار (شاهکار)', on: false },
         { label: 'ویدئوی کوتاه احراز', note: 'ویدئو', on: false },
       ],
     },
@@ -76,11 +78,11 @@ export default {
     { value: 'l2', label: 'سطح ۲' },
   ],
   levelTab: 'l1',
+  // V-03 (client voice): automatic checks through a provider (first candidate Zohal) or a colleague.
   methods: [
     { value: 'manual', label: 'بررسی دستی همکار' },
     { value: 'auto', label: 'سرویس خودکار' },
   ],
-  method: 'manual',
   outage: [
     { value: 'manual', label: 'رفتن به صف بررسی دستی', description: 'سبد حفظ می‌شود و همکار مدارک را بررسی می‌کند' },
     { value: 'wait', label: 'منتظر ماندن تا برگشت سرویس', description: 'به مشتری پیام «بررسی کمی طول می‌کشد» نشان داده می‌شود' },

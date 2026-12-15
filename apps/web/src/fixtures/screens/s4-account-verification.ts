@@ -20,7 +20,7 @@ const levels: Level[] = [
 
 const levelSteps: LevelStep[] = [
   { title: 'عکس چهره', state: 'current', note: 'فیلدها را مدیر برای هر سطح تعیین می‌کند' },
-  { title: 'بررسی', state: 'todo', note: 'روش بررسی: منتظر تأیید فنی' },
+  { title: 'بررسی', state: 'todo', note: 'بررسی خودکار یا به‌دست همکار' },
   { title: 'فعال شدن سقف‌های جدید', state: 'todo' },
 ]
 

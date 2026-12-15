@@ -38,7 +38,7 @@ export default {
     reason: 'جمع این سبد ۱٬۶۵۲٬۸۸۰ تومان است و از سقف یک خرید بدون احراز (۱٬۰۰۰٬۰۰۰ تومان، نمونه) بیشتر است.',
     steps: [
       { title: 'اطلاعات هویتی', state: 'current', note: 'فیلدها را مدیر برای هر سطح تعیین می‌کند' },
-      { title: 'بررسی', state: 'todo', note: 'روش بررسی: منتظر تأیید فنی' },
+      { title: 'بررسی', state: 'todo', note: 'بررسی خودکار یا به‌دست همکار' },
       { title: 'نتیجه و ادامه پرداخت', state: 'todo' },
     ] as LevelStep[],
   },
@@ -51,7 +51,7 @@ export default {
     { key: 'nationalId', label: 'کد ملی', placeholder: '۱۰ رقم', dir: 'ltr', required: true, help: 'فقط ارقام، بدون خط تیره.' },
   ] as VerifyField[],
   upload: { label: 'تصویر کارت ملی', hint: 'JPG یا PNG، تا ۵ مگابایت (نمونه)', accept: 'image/jpeg,image/png' },
-  fallbackNote: 'روش جایگزین: منتظر تأیید فنی.',
+  fallbackNote: 'اگر سرویس احراز در دسترس نباشد، مدارک را همکار بررسی می‌کند.',
   summary: {
     lines: [
       { label: 'جمع ۳ ردیف', value: 1702880 },
