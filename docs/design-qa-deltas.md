@@ -74,6 +74,7 @@ variants listed here; any other failure is a regression. The designer re-exports
 | Rates: «دلار تازه» form (نام دلار, روش به‌روزرسانی «دستی» / «از سرویس نرخ», نرخ امروز (تومان) for manual, live line «هر ۱ دلار = … تومان», «ساخت دلار») and «ویرایش نرخ {دلار}» (نرخ امروز, live line, warn Notice «با ذخیره، قیمت {n} بسته‌ی وابسته عوض می‌شود.», «ذخیره نرخ»; the modal is the confirm step) | F-UI-02 | `/admin/rates?fixture=design&open=dollar`, `&open=rate` |
 | Texts: «متن آماده‌ی جدید» form (عنوان, متن multiline, variable chips {شماره سفارش} {ردیف} {بسته} {مبلغ} appended to the text, «ذخیره متن») from «متن جدید» | F-UI-03 | `/admin/content/texts?fixture=design&open=canned` |
 | Limits: «سطح تازه» form from «افزودن سطح» (نام سطح, سقف یک خرید (تومان), سقف مجموع خرید (تومان), روش بررسی «بررسی دستی همکار» / «سرویس خودکار», راهنمای این سطح) and «مدرک تازه، {سطح}» from «افزودن مدرک یا فیلد» (نام مدرک, نوع «تصویر» / «متن», اجباری Switch) | F-UI-04 | `/admin/settings/limits?fixture=design&open=level`, `&open=document` |
+| Profile: «افزودن آی‌دی» / «ویرایش آی‌دی» form (بازی Select, آی‌دی بازیکن LTR, «ذخیره آی‌دی») and «حذف آی‌دی {بازی}؟» ConfirmDialog on the saved-ID rows (row IconButtons now name the game: «ویرایش آی‌دی PUBG Mobile», no pixel change) | F-UI-05 | `/account/profile?fixture=design&open=add-id`, `&open=remove-id` |
 
 ## Contract changes
 

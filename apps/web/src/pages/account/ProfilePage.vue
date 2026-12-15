@@ -3,10 +3,11 @@
 // the session, saved with PATCH /api/account/profile. Email, saved game IDs and notification switches have no
 // API yet, so they only appear with `?fixture=design` (the board's sample data for design QA).
 import { computed, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import FormDialog from '@/components/FormDialog.vue'
 import type { SessionUser } from '@bixyshop/shared'
 import PageState from '@/components/PageState.vue'
-import { Button, Icon, IconButton, Notice, SegmentedControl, Switch, TextField } from '@/ds'
+import { Button, ConfirmDialog, Icon, IconButton, Notice, SegmentedControl, Select, Switch, TextField } from '@/ds'
 import type { SegmentedOption } from '@/ds/SegmentedControl.vue'
 import { useScreenData } from '@/fixtures'
 import { api, errorMessage } from '@/lib/api'
@@ -72,18 +73,34 @@ async function save() {
     saving.value = false
   }
 }
+// F-UI-05 saved game IDs (BIXY-02 wires them). Review: ?fixture=design&open=add-id | remove-id
+type GameId = NonNullable<typeof sample.value>['ids'][number]
+const route = useRoute()
+const idForm = ref<{ mode: 'add' | 'edit'; game: string; id: string; error?: string } | null>(null)
+const removing = ref<GameId | null>(null)
 function addId() {
-  // API: POST /account/game-ids (form not designed yet: see openQuestions)
-  notConnected('ProfilePage:addId')
+  idForm.value = { mode: 'add', game: sample.value?.idGames[0] ?? '', id: '' }
 }
-function editId(_id: string) {
-  // API: PATCH /account/game-ids/:id
-  notConnected('ProfilePage:editId')
+function editId(g: GameId) {
+  idForm.value = { mode: 'edit', game: g.game, id: g.id }
 }
-function removeId(_id: string) {
+function saveId() {
+  const f = idForm.value
+  if (!f) return
+  // Player IDs are Latin letters and digits; the game's own rule is checked on the server.
+  f.error = /^[A-Za-z0-9_-]{4,32}$/.test(f.id.trim()) ? undefined : 'آی‌دی را با حروف لاتین یا عدد وارد کنید.'
+  if (f.error) return
+  // API: POST /account/game-ids, PATCH /account/game-ids/:id (docs/stage-notes/BIXY-02.md)
+  idForm.value = null
+  notConnected(f.mode === 'add' ? 'ProfilePage:addId' : 'ProfilePage:editId')
+}
+function removeId() {
   // API: DELETE /account/game-ids/:id
+  removing.value = null
   notConnected('ProfilePage:removeId')
 }
+if (sample.value && route.query.open === 'add-id') addId()
+if (sample.value && route.query.open === 'remove-id') removing.value = sample.value.ids[0] ?? null
 async function signOut() {
   if (designSession) return
   await logout()
@@ -136,8 +153,8 @@ async function signOut() {
               <b class="gid__game"><bdi>{{ g.game }}</bdi></b>
               <span class="gid__id">{{ g.label }}، <bdi class="bx-id">{{ g.id }}</bdi></span>
             </div>
-            <IconButton icon="edit" label="ویرایش" variant="ghost" :size="isDesktop ? 'sm' : 'md'" @click="editId(g.id)" />
-            <IconButton icon="trash" label="حذف" variant="ghost" :size="isDesktop ? 'sm' : 'md'" @click="removeId(g.id)" />
+            <IconButton icon="edit" :label="`ویرایش آی‌دی ${g.game}`" variant="ghost" :size="isDesktop ? 'sm' : 'md'" @click="editId(g)" />
+            <IconButton icon="trash" :label="`حذف آی‌دی ${g.game}`" variant="ghost" :size="isDesktop ? 'sm' : 'md'" @click="removing = g" />
           </li>
         </ul>
       </section>
@@ -162,6 +179,16 @@ async function signOut() {
   </main>
   <!-- the session is still loading (the router guard needs one for /account) -->
   <PageState v-else state="loading" />
+  <template v-if="sample">
+    <!-- DESIGN REVIEW NEEDED: F-UI-05 -->
+    <FormDialog v-if="idForm" :title="idForm.mode === 'add' ? 'افزودن آی‌دی' : 'ویرایش آی‌دی'" submit-label="ذخیره آی‌دی" :width="440" @submit="saveId" @close="idForm = null">
+      <Select v-model:value="idForm.game" label="بازی" :options="[...sample.idGames]" />
+      <TextField v-model:value="idForm.id" label="آی‌دی بازیکن" dir="ltr" required :error="idForm.error" :input-props="{ autocomplete: 'off', spellcheck: 'false' }" help="همان عددی که در پروفایل بازی می‌بینید." />
+    </FormDialog>
+    <ConfirmDialog v-if="removing" :title="`حذف آی‌دی ${removing.game}؟`" confirm-label="حذف" danger @confirm="removeId" @cancel="removing = null">
+      آی‌دی <bdi class="bx-id">{{ removing.id }}</bdi> از فهرست شما حذف می‌شود. سفارش‌های قبلی تغییری نمی‌کنند.
+    </ConfirmDialog>
+  </template>
 </template>
 
 <style scoped>

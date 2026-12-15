@@ -40,9 +40,8 @@ until this stage wires their API (or phase F of the fix pack opens a form for th
 - `BlogPage:more`: mobile «نمایش بیشتر» (DS-07) appends the next page of articles (`?page=n+1`); hide it on the last page
 - `TextsSmsPage:sendTest`
 - `TextsSmsPage:ذخیره متن آماده` (F-UI-03 form «متن آماده‌ی جدید»; backend in BIXY-06.md)
-- `ProfilePage:addId`
-- `ProfilePage:editId`
-- `ProfilePage:removeId`
+- `ProfilePage:addId`, `ProfilePage:editId` (F-UI-05 form «افزودن آی‌دی» / «ویرایش آی‌دی» → «ذخیره آی‌دی»)
+- `ProfilePage:removeId` (F-UI-05, after its ConfirmDialog «حذف آی‌دی {بازی}؟»)
 
 ## Design decisions (phase E, owner-approved 2026-12-13)
 
@@ -81,3 +80,14 @@ click opens the game page (game → service → package), not the packages direc
 - Store pages (games, blog, articles) need server rendering or prerendering for search engines. Decide how in BIXY-02.
 - Service step: SegmentedControl only for 2 or 3 services whose labels fit one line at 360 px; otherwise a RadioGroup
   (built; the rule is a character budget in `GamePage.vue`).
+
+## Saved game IDs (F-UI-05, UI built in the QA fix pack phase F)
+
+`/account/profile` (section «شناسه‌های بازی ذخیره‌شده»), review with `?fixture=design&open=add-id | remove-id`.
+
+- `GET/POST /api/account/game-ids`, `PATCH/DELETE /api/account/game-ids/:id`, own rows only. Body { gameId, playerId }.
+  The Select lists the games whose order form has a player-ID field; `playerId` is Latin (the form accepts
+  `[A-Za-z0-9_-]{4,32}`; check the game's own pattern on the server). Unique per (customer, game, playerId); a
+  sensible cap per customer (e.g. 20).
+- Deleting a saved ID never changes past orders (they keep their own copy of the ID). The game page offers the
+  saved IDs as one-tap choices (idsNote).
