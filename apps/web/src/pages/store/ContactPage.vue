@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BxPicture from '@/ds/_Picture.vue'
 import { ref } from 'vue'
 import { Button, KeyValueList, Select, TextField } from '@/ds'
 import { useScreenData } from '@/fixtures'
@@ -48,7 +49,7 @@ const startChat = () => openChat()
     <div class="contact__cols">
       <div class="contact__side">
         <section class="contact__chat" aria-label="گفت‌وگوی آنلاین">
-          <img class="contact__chat-icon" :src="asset('Icons/icon-support.png')" alt="" />
+          <BxPicture class="contact__chat-icon" :src="asset('Icons/icon-support.png')" alt="" />
           <div class="contact__chat-text">
             <b>گفت‌وگوی آنلاین</b>
             <span>{{ isDesktop ? 'برای مهمان و عضو، بدون نیاز به ورود.' : 'برای مهمان و عضو، بدون نیاز به ورود' }}</span>

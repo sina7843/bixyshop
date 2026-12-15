@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
+import { imageSet } from '@/lib/assets'
 import { faDigits } from '@/lib/format'
 import Button from './Button.vue'
 
@@ -27,7 +28,7 @@ const emit = defineEmits<{ cta: [] }>()
 const active = defineModel<number>('active', { default: 0 })
 
 const heroStyle = computed(() =>
-  props.image ? { '--hero-img': `url(${props.image})`, '--hero-img-dark': `url(${props.imageDark || props.image})` } : undefined,
+  props.image ? { '--hero-img': imageSet(props.image), '--hero-img-dark': imageSet(props.imageDark || props.image) } : undefined,
 )
 </script>
 

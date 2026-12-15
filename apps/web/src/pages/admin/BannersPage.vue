@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BxPicture from '@/ds/_Picture.vue'
 // s5-admin-banners (A13): home page banners, list + edit form.
 import { computed, reactive, ref, watch } from 'vue'
 import { Button, Icon, IconButton, Notice, Select, StatusChip, Switch, TextField } from '@/ds'
@@ -43,10 +44,10 @@ function save() {
             <StatusChip :tone="b.tone" size="sm">{{ b.state }}</StatusChip>
           </div>
           <div v-if="isDesktop" class="bn-card__imgs">
-            <img class="bn-img" :src="asset(b.light)" alt="نسخه روشن" />
-            <img class="bn-img" :src="asset(b.dark)" alt="نسخه تیره" />
+            <BxPicture class="bn-img" :src="asset(b.light)" alt="نسخه روشن" />
+            <BxPicture class="bn-img" :src="asset(b.dark)" alt="نسخه تیره" />
           </div>
-          <img v-else class="bn-img" :src="asset(b.light)" alt="نسخه روشن بنر" />
+          <BxPicture v-else class="bn-img" :src="asset(b.light)" alt="نسخه روشن بنر" />
           <span class="bn-card__meta">{{ b.meta }}</span>
         </div>
       </section>

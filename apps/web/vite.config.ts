@@ -11,10 +11,12 @@ const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
 export default defineConfig(({ mode }) => ({
   plugins: [vue()],
   resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
-      '@design': design,
-    },
+    alias: [
+      // G-01: production bundles only the images its own pages use (src/lib/asset-urls.prod.ts).
+      ...(mode === 'production' ? [{ find: /^@\/lib\/asset-urls$/, replacement: fileURLToPath(new URL('./src/lib/asset-urls.prod.ts', import.meta.url)) }] : []),
+      { find: '@design', replacement: design },
+      { find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) },
+    ],
   },
   define: {
     // Design fixtures and the component gallery exist in dev and staging builds only, never in production.
@@ -32,6 +34,8 @@ export default defineConfig(({ mode }) => ({
   },
   preview: { port: 5180, strictPort: true, host: true },
   build: {
+    // G-01: the converted images stay files (three formats per image would bloat the JS as base64).
+    assetsInlineLimit: (file) => (file.replaceAll('\\', '/').includes('/src/assets/img/') ? false : undefined),
     rollupOptions: {
       // Fixture files are pure data. Without this hint a module-level object spread counts as a side
       // effect and keeps that fixture in the production bundle.

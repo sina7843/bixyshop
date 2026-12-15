@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BxPicture from '@/ds/_Picture.vue'
 // s5-admin-products (A03, A04): games/services, their packages, order-form fields and game images.
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -181,7 +182,7 @@ function upload(_kind: 'pack' | 'cover' | 'icon', _index?: number) {
                 <tr v-for="(p, i) in fx.packs" :key="p.name">
                   <td>
                     <button type="button" class="prd__img" :aria-label="asset(p.image) ? `تغییر تصویر بسته ${p.name}` : `بارگذاری تصویر بسته ${p.name}`" @click="upload('pack', i)">
-                      <img v-if="asset(p.image)" :src="asset(p.image)" alt="" class="prd__img-pic" />
+                      <BxPicture v-if="asset(p.image)" :src="asset(p.image)" alt="" class="prd__img-pic" />
                       <Icon v-else name="image" :size="18" />
                     </button>
                   </td>
@@ -209,7 +210,7 @@ function upload(_kind: 'pack' | 'cover' | 'icon', _index?: number) {
           <div class="prd__list">
             <div v-for="(p, i) in fx.packs" :key="p.name" class="prd__row">
               <button type="button" class="prd__img" :aria-label="asset(p.image) ? `تغییر تصویر بسته ${p.name}` : `بارگذاری تصویر بسته ${p.name}`" @click="upload('pack', i)">
-                <img v-if="asset(p.image)" :src="asset(p.image)" alt="" class="prd__img-pic" />
+                <BxPicture v-if="asset(p.image)" :src="asset(p.image)" alt="" class="prd__img-pic" />
                 <Icon v-else name="image" :size="18" />
               </button>
               <span class="prd__row-text">

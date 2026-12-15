@@ -1,0 +1,874 @@
+{
+ "Articles/article-cart-square.png": {
+  "width": 480,
+  "height": 480,
+  "widths": [
+   160,
+   320
+  ]
+ },
+ "Articles/article-cart-wide.png": {
+  "width": 960,
+  "height": 540,
+  "widths": [
+   800,
+   960
+  ]
+ },
+ "Articles/article-game-id-square.png": {
+  "width": 480,
+  "height": 480,
+  "widths": [
+   160,
+   320
+  ]
+ },
+ "Articles/article-game-id-wide.png": {
+  "width": 960,
+  "height": 540,
+  "widths": [
+   800,
+   960
+  ]
+ },
+ "Articles/article-giftcards-square.png": {
+  "width": 480,
+  "height": 480,
+  "widths": [
+   160,
+   320
+  ]
+ },
+ "Articles/article-giftcards-wide.png": {
+  "width": 960,
+  "height": 540,
+  "widths": [
+   800,
+   960
+  ]
+ },
+ "Articles/article-offer-square.png": {
+  "width": 480,
+  "height": 480,
+  "widths": [
+   160,
+   320
+  ]
+ },
+ "Articles/article-offer-wide.png": {
+  "width": 960,
+  "height": 540,
+  "widths": [
+   800,
+   960
+  ]
+ },
+ "Articles/article-payment-square.png": {
+  "width": 480,
+  "height": 480,
+  "widths": [
+   160,
+   320
+  ]
+ },
+ "Articles/article-payment-wide.png": {
+  "width": 960,
+  "height": 540,
+  "widths": [
+   800,
+   960
+  ]
+ },
+ "Articles/article-topup-square.png": {
+  "width": 480,
+  "height": 480,
+  "widths": [
+   160,
+   320
+  ]
+ },
+ "Articles/article-topup-wide.png": {
+  "width": 960,
+  "height": 540,
+  "widths": [
+   800,
+   960
+  ]
+ },
+ "Articles/article-verification-square.png": {
+  "width": 480,
+  "height": 480,
+  "widths": [
+   160,
+   320
+  ]
+ },
+ "Articles/article-verification-wide.png": {
+  "width": 960,
+  "height": 540,
+  "widths": [
+   800,
+   960
+  ]
+ },
+ "Banners/game-placeholder.png": {
+  "width": 2000,
+  "height": 800,
+  "widths": [
+   400,
+   800
+  ]
+ },
+ "Banners/hero-brawl-stars-desktop-dark.png": {
+  "width": 1920,
+  "height": 640,
+  "widths": [
+   1280,
+   1920
+  ]
+ },
+ "Banners/hero-brawl-stars-desktop.png": {
+  "width": 1920,
+  "height": 640,
+  "widths": [
+   1280,
+   1920
+  ]
+ },
+ "Banners/hero-brawl-stars-mobile-2x1-dark.png": {
+  "width": 1200,
+  "height": 600,
+  "widths": [
+   800,
+   1200
+  ]
+ },
+ "Banners/hero-brawl-stars-mobile-2x1.png": {
+  "width": 1200,
+  "height": 600,
+  "widths": [
+   800,
+   1200
+  ]
+ },
+ "Banners/hero-call-of-duty-mobile-desktop-dark.png": {
+  "width": 1920,
+  "height": 640,
+  "widths": [
+   1280,
+   1920
+  ]
+ },
+ "Banners/hero-call-of-duty-mobile-desktop.png": {
+  "width": 1920,
+  "height": 640,
+  "widths": [
+   1280,
+   1920
+  ]
+ },
+ "Banners/hero-call-of-duty-mobile-mobile-2x1-dark.png": {
+  "width": 1200,
+  "height": 600,
+  "widths": [
+   800,
+   1200
+  ]
+ },
+ "Banners/hero-call-of-duty-mobile-mobile-2x1.png": {
+  "width": 1200,
+  "height": 600,
+  "widths": [
+   800,
+   1200
+  ]
+ },
+ "Banners/hero-clash-royale-desktop-dark.png": {
+  "width": 1920,
+  "height": 640,
+  "widths": [
+   1280,
+   1920
+  ]
+ },
+ "Banners/hero-clash-royale-desktop.png": {
+  "width": 1920,
+  "height": 640,
+  "widths": [
+   1280,
+   1920
+  ]
+ },
+ "Banners/hero-clash-royale-mobile-2x1-dark.png": {
+  "width": 1200,
+  "height": 600,
+  "widths": [
+   800,
+   1200
+  ]
+ },
+ "Banners/hero-clash-royale-mobile-2x1.png": {
+  "width": 1200,
+  "height": 600,
+  "widths": [
+   800,
+   1200
+  ]
+ },
+ "Banners/hero-free-fire-desktop-dark.png": {
+  "width": 1920,
+  "height": 640,
+  "widths": [
+   1280,
+   1920
+  ]
+ },
+ "Banners/hero-free-fire-desktop.png": {
+  "width": 1920,
+  "height": 640,
+  "widths": [
+   1280,
+   1920
+  ]
+ },
+ "Banners/hero-free-fire-mobile-2x1-dark.png": {
+  "width": 1200,
+  "height": 600,
+  "widths": [
+   800,
+   1200
+  ]
+ },
+ "Banners/hero-free-fire-mobile-2x1.png": {
+  "width": 1200,
+  "height": 600,
+  "widths": [
+   800,
+   1200
+  ]
+ },
+ "Banners/hero-giftcards-desktop-dark.png": {
+  "width": 1920,
+  "height": 640,
+  "widths": [
+   1280,
+   1920
+  ]
+ },
+ "Banners/hero-giftcards-desktop.png": {
+  "width": 1920,
+  "height": 640,
+  "widths": [
+   1280,
+   1920
+  ]
+ },
+ "Banners/hero-giftcards-mobile-2x1-dark.png": {
+  "width": 1200,
+  "height": 600,
+  "widths": [
+   800,
+   1200
+  ]
+ },
+ "Banners/hero-giftcards-mobile-2x1.png": {
+  "width": 1200,
+  "height": 600,
+  "widths": [
+   800,
+   1200
+  ]
+ },
+ "Banners/hero-google-play-desktop-dark.png": {
+  "width": 1920,
+  "height": 640,
+  "widths": [
+   1280,
+   1920
+  ]
+ },
+ "Banners/hero-google-play-desktop.png": {
+  "width": 1920,
+  "height": 640,
+  "widths": [
+   1280,
+   1920
+  ]
+ },
+ "Banners/hero-google-play-mobile-2x1-dark.png": {
+  "width": 1200,
+  "height": 600,
+  "widths": [
+   800,
+   1200
+  ]
+ },
+ "Banners/hero-google-play-mobile-2x1.png": {
+  "width": 1200,
+  "height": 600,
+  "widths": [
+   800,
+   1200
+  ]
+ },
+ "Banners/hero-offer-desktop-dark.png": {
+  "width": 1920,
+  "height": 640,
+  "widths": [
+   1280,
+   1920
+  ]
+ },
+ "Banners/hero-offer-desktop.png": {
+  "width": 1920,
+  "height": 640,
+  "widths": [
+   1280,
+   1920
+  ]
+ },
+ "Banners/hero-offer-mobile-2x1-dark.png": {
+  "width": 1200,
+  "height": 600,
+  "widths": [
+   800,
+   1200
+  ]
+ },
+ "Banners/hero-offer-mobile-2x1.png": {
+  "width": 1200,
+  "height": 600,
+  "widths": [
+   800,
+   1200
+  ]
+ },
+ "Banners/hero-pubg-mobile-desktop-dark.png": {
+  "width": 1920,
+  "height": 640,
+  "widths": [
+   1280,
+   1920
+  ]
+ },
+ "Banners/hero-pubg-mobile-desktop.png": {
+  "width": 1920,
+  "height": 640,
+  "widths": [
+   1280,
+   1920
+  ]
+ },
+ "Banners/hero-pubg-mobile-mobile-2x1-dark.png": {
+  "width": 1200,
+  "height": 600,
+  "widths": [
+   800,
+   1200
+  ]
+ },
+ "Banners/hero-pubg-mobile-mobile-2x1.png": {
+  "width": 1200,
+  "height": 600,
+  "widths": [
+   800,
+   1200
+  ]
+ },
+ "Banners/hero-steam-desktop-dark.png": {
+  "width": 1920,
+  "height": 640,
+  "widths": [
+   1280,
+   1920
+  ]
+ },
+ "Banners/hero-steam-desktop.png": {
+  "width": 1920,
+  "height": 640,
+  "widths": [
+   1280,
+   1920
+  ]
+ },
+ "Banners/hero-steam-mobile-2x1-dark.png": {
+  "width": 1200,
+  "height": 600,
+  "widths": [
+   800,
+   1200
+  ]
+ },
+ "Banners/hero-steam-mobile-2x1.png": {
+  "width": 1200,
+  "height": 600,
+  "widths": [
+   800,
+   1200
+  ]
+ },
+ "Banners/hero-topup-desktop-dark.png": {
+  "width": 1920,
+  "height": 640,
+  "widths": [
+   1280,
+   1920
+  ]
+ },
+ "Banners/hero-topup-desktop.png": {
+  "width": 1920,
+  "height": 640,
+  "widths": [
+   1280,
+   1920
+  ]
+ },
+ "Banners/hero-topup-mobile-2x1-dark.png": {
+  "width": 1200,
+  "height": 600,
+  "widths": [
+   800,
+   1200
+  ]
+ },
+ "Banners/hero-topup-mobile-2x1.png": {
+  "width": 1200,
+  "height": 600,
+  "widths": [
+   800,
+   1200
+  ]
+ },
+ "Currency/currency-bs-gem-1.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   40,
+   80
+  ]
+ },
+ "Currency/currency-bs-gem-2.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   40,
+   80
+  ]
+ },
+ "Currency/currency-bs-gem-3.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   40,
+   80
+  ]
+ },
+ "Currency/currency-bs-gem-4.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   40,
+   80
+  ]
+ },
+ "Currency/currency-codm-cp-1.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   40,
+   80
+  ]
+ },
+ "Currency/currency-codm-cp-2.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   40,
+   80
+  ]
+ },
+ "Currency/currency-codm-cp-3.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   40,
+   80
+  ]
+ },
+ "Currency/currency-codm-cp-4.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   40,
+   80
+  ]
+ },
+ "Currency/currency-cr-gem-1.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   40,
+   80
+  ]
+ },
+ "Currency/currency-cr-gem-2.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   40,
+   80
+  ]
+ },
+ "Currency/currency-cr-gem-3.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   40,
+   80
+  ]
+ },
+ "Currency/currency-cr-gem-4.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   40,
+   80
+  ]
+ },
+ "Currency/currency-ff-diamond-1.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   40,
+   80
+  ]
+ },
+ "Currency/currency-ff-diamond-2.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   40,
+   80
+  ]
+ },
+ "Currency/currency-ff-diamond-3.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   40,
+   80
+  ]
+ },
+ "Currency/currency-ff-diamond-4.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   40,
+   80
+  ]
+ },
+ "Currency/currency-uc-1.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   40,
+   80
+  ]
+ },
+ "Currency/currency-uc-2.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   40,
+   80
+  ]
+ },
+ "Currency/currency-uc-3.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   40,
+   80
+  ]
+ },
+ "Currency/currency-uc-4.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   40,
+   80
+  ]
+ },
+ "Currency/pass-premium.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   40,
+   80
+  ]
+ },
+ "Games/apple-store-icon.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   208,
+   352
+  ]
+ },
+ "Games/brawl-stars-store-icon.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   208,
+   352
+  ]
+ },
+ "Games/call-of-duty-mobile-store-icon.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   208,
+   352
+  ]
+ },
+ "Games/clash-royale-store-icon.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   208,
+   352
+  ]
+ },
+ "Games/free-fire-store-icon.png": {
+  "width": 512,
+  "height": 512,
+  "widths": [
+   208,
+   352
+  ]
+ },
+ "Games/google-play-store-icon.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   208,
+   352
+  ]
+ },
+ "Games/playstation-store-icon.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   208,
+   352
+  ]
+ },
+ "Games/pubg-mobile-lite-store-icon.png": {
+  "width": 512,
+  "height": 512,
+  "widths": [
+   208,
+   352
+  ]
+ },
+ "Games/pubg-mobile-store-icon.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   208,
+   352
+  ]
+ },
+ "Games/pubg-new-state-store-icon.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   208,
+   352
+  ]
+ },
+ "Games/steam-store-icon.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   208,
+   352
+  ]
+ },
+ "Games/xbox-store-icon.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   208,
+   352
+  ]
+ },
+ "Icons/icon-coins.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   88,
+   176
+  ]
+ },
+ "Icons/icon-gift-card.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   88,
+   176
+  ]
+ },
+ "Icons/icon-mobile-games.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   88,
+   176
+  ]
+ },
+ "Icons/icon-pc-games.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   88,
+   176
+  ]
+ },
+ "Icons/icon-support.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   88,
+   176
+  ]
+ },
+ "Icons/icon-verification.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   88,
+   176
+  ]
+ },
+ "Icons/icon-wallet.png": {
+  "width": 1024,
+  "height": 1024,
+  "widths": [
+   88,
+   176
+  ]
+ },
+ "States/empty-articles.png": {
+  "width": 800,
+  "height": 800,
+  "widths": [
+   240,
+   480
+  ]
+ },
+ "States/empty-cart.png": {
+  "width": 800,
+  "height": 800,
+  "widths": [
+   240,
+   480
+  ]
+ },
+ "States/empty-orders.png": {
+  "width": 800,
+  "height": 800,
+  "widths": [
+   240,
+   480
+  ]
+ },
+ "States/empty-search.png": {
+  "width": 800,
+  "height": 800,
+  "widths": [
+   240,
+   480
+  ]
+ },
+ "States/empty-tickets.png": {
+  "width": 800,
+  "height": 800,
+  "widths": [
+   240,
+   480
+  ]
+ },
+ "States/empty-wallet.png": {
+  "width": 800,
+  "height": 800,
+  "widths": [
+   240,
+   480
+  ]
+ },
+ "States/login-otp.png": {
+  "width": 800,
+  "height": 800,
+  "widths": [
+   240,
+   480
+  ]
+ },
+ "States/no-access.png": {
+  "width": 800,
+  "height": 800,
+  "widths": [
+   240,
+   480
+  ]
+ },
+ "States/not-found.png": {
+  "width": 800,
+  "height": 800,
+  "widths": [
+   240,
+   480
+  ]
+ },
+ "States/payment-failed.png": {
+  "width": 800,
+  "height": 800,
+  "widths": [
+   240,
+   480
+  ]
+ },
+ "States/payment-pending.png": {
+  "width": 800,
+  "height": 800,
+  "widths": [
+   240,
+   480
+  ]
+ },
+ "States/payment-success.png": {
+  "width": 800,
+  "height": 800,
+  "widths": [
+   240,
+   480
+  ]
+ },
+ "States/service-error.png": {
+  "width": 800,
+  "height": 800,
+  "widths": [
+   240,
+   480
+  ]
+ },
+ "States/verification-pending.png": {
+  "width": 800,
+  "height": 800,
+  "widths": [
+   240,
+   480
+  ]
+ }
+}

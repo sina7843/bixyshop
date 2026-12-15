@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BxPicture from '@/ds/_Picture.vue'
 import { computed, ref, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import PageState from '@/components/PageState.vue'
@@ -76,7 +77,7 @@ function publish() {
       <section v-show="isDesktop || tab === 0" class="be__card be__card--text" aria-label="متن مقاله">
         <TextField v-model:value="form.title" label="عنوان مقاله" :help="isDesktop ? form.titleHelp : undefined" />
         <div class="be__cover">
-          <img v-if="asset(form.cover)" :src="asset(form.cover)" alt="کاور مقاله" />
+          <BxPicture v-if="asset(form.cover)" :src="asset(form.cover)" alt="کاور مقاله" />
           <div v-else class="be__cover-empty"><Icon name="image" :size="26" /><span>هنوز کاوری انتخاب نشده</span></div>
           <!-- API: POST /admin/media (cover upload) -->
           <div class="be__cover-act"><Button @click="notConnected('BlogEditorPage:تغییر کاور')" variant="secondary" size="sm" icon="image">تغییر کاور</Button></div>

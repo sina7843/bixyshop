@@ -20,11 +20,13 @@
     "test:db:down": "npm run test:db:down -w @bixyshop/api",
     "db:migrate": "npm run db:migrate -w @bixyshop/api",
     "qa:design": "node scripts/design-qa.mjs",
+    "images": "node scripts/optimize-images.mjs",
     "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.1",
-    "otplib": "^13.6.0"
+    "otplib": "^13.6.0",
+    "sharp": "^0.35.6"
   }
 }

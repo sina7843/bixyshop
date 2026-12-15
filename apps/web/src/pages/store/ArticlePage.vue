@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BxPicture from '@/ds/_Picture.vue'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import PageState from '@/components/PageState.vue'
@@ -33,11 +34,11 @@ const crumbs = computed(() => [
       <h1 class="post__title">{{ fx.title }}</h1>
       <p class="post__meta">{{ fx.meta }}</p>
       <!-- C7: the cover box renders only when the article has a cover. -->
-      <img v-if="fx.image" class="post__image" :src="asset(fx.image)" alt="">
+      <BxPicture v-if="fx.image" class="post__image" :src="asset(fx.image)" alt="" eager />
       <template v-for="(block, i) in body" :key="i">
         <h2 v-if="block.type === 'h2'" class="post__h2">{{ block.text }}</h2>
         <figure v-else-if="block.type === 'image'" class="post__figure">
-          <img class="post__figure-img" :src="asset(block.src)" :alt="block.alt" :width="block.width" :height="block.height" loading="lazy" decoding="async">
+          <BxPicture class="post__figure-img" :src="asset(block.src)" :alt="block.alt" :width="block.width" :height="block.height" />
           <figcaption v-if="block.caption" class="post__caption">{{ block.caption }}</figcaption>
         </figure>
         <Notice v-else-if="block.type === 'notice'" :tone="block.tone" :title="block.title">{{ block.text }}</Notice>
@@ -46,7 +47,7 @@ const crumbs = computed(() => [
     </article>
     <aside class="side">
       <section class="product" aria-labelledby="article-product">
-        <img class="product__icon" :src="asset(fx.product.icon)" alt="">
+        <BxPicture class="product__icon" :src="asset(fx.product.icon)" alt="" />
         <div class="product__text">
           <b id="article-product" class="product__name">{{ fx.product.currency }} <span dir="auto">{{ fx.product.game }}</span></b>
           <span class="product__price">از {{ formatToman(fx.product.fromPrice) }} تومان {{ fx.product.priceNote }}</span>

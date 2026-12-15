@@ -16,6 +16,7 @@ const statusMap: Record<ResultStatus, { tone: Tone; title: string; icon?: string
 import { computed } from 'vue'
 import KeyValueList, { type KeyValueItem } from './KeyValueList.vue'
 import StatusChip from './StatusChip.vue'
+import BxPicture from './_Picture.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -37,7 +38,7 @@ const chipText = computed(() =>
 
 <template>
   <div :class="['bx-result', `bx-result--${status}`]">
-    <img v-if="image" class="bx-result__img" :src="image" alt="" />
+    <BxPicture v-if="image" class="bx-result__img" :src="image" eager />
     <StatusChip :tone="meta.tone" :icon="meta.icon">{{ chipText }}</StatusChip>
     <h2 class="bx-result__title"><slot name="title">{{ title || meta.title }}</slot></h2>
     <p v-if="$slots.description || description" class="bx-result__desc"><slot name="description">{{ description }}</slot></p>

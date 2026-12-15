@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BxPicture from '@/ds/_Picture.vue'
 // Login (P04): phone step (/login) and one-time-code step (/login?step=otp). OTP only, no password.
 // Real flow against /api/auth/otp/*. With `?fixture=design` (design QA) the board's sample values are
 // shown and the buttons only show their loading state, exactly as the board.
@@ -140,7 +141,7 @@ async function verifyCode() {
   </header>
 
   <main v-if="!isDesktop" class="lg">
-    <img class="lg__art" :src="art" alt="" />
+    <BxPicture class="lg__art" :src="art" alt="" eager />
     <div class="lg__head">
       <h1 class="lg__title">{{ isOtp ? 'کد تأیید را وارد کنید' : 'ورود به بیکسی‌شاپ' }}</h1>
       <template v-if="isOtp">
@@ -232,7 +233,7 @@ async function verifyCode() {
         </template>
       </div>
       <div class="lgd__side">
-        <img class="lgd__art" :src="art" alt="" />
+        <BxPicture class="lgd__art" :src="art" alt="" eager />
         <Notice v-if="sample?.hasCart" tone="info">سبد شما ({{ faDigits(sample.cartRows) }} ردیف) حفظ می‌شود.</Notice>
       </div>
     </section>

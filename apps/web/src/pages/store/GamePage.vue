@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BxPicture from '@/ds/_Picture.vue'
 // s2-game: game page (P02). Mobile board: stage2/Main.dc.html, desktop board: stage2/GameDesktop.dc.html.
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -98,7 +99,7 @@ function addToCart() {
     <div v-if="wide" class="gp-cols">
       <section class="gp-card">
         <div class="gp-head">
-          <img class="gp-cover" :src="asset(fx.game.cover) || asset('Banners/game-placeholder.png')" :alt="fx.game.coverAlt" />
+          <BxPicture class="gp-cover" :src="asset(fx.game.cover) || asset('Banners/game-placeholder.png')" :alt="fx.game.coverAlt" eager />
           <div class="gp-head__body">
             <h1 dir="auto" class="gp-title">{{ fx.game.name }}</h1>
             <p class="gp-tagline">{{ fx.game.tagline }}</p>
@@ -157,7 +158,7 @@ function addToCart() {
     <!-- mobile: one column -->
     <template v-else>
       <section class="gp-head gp-head--card">
-        <img class="gp-cover" :src="asset(fx.game.cover) || asset('Banners/game-placeholder.png')" :alt="fx.game.coverAlt" />
+        <BxPicture class="gp-cover" :src="asset(fx.game.cover) || asset('Banners/game-placeholder.png')" :alt="fx.game.coverAlt" eager />
         <div class="gp-head__body">
           <h1 dir="auto" class="gp-title">{{ fx.game.name }}</h1>
           <p class="gp-tagline">{{ fx.game.tagline }}</p>

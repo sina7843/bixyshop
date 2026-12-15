@@ -8,6 +8,7 @@ export interface CartRowField {
 </script>
 
 <script setup lang="ts">
+import { imageSet } from '@/lib/assets'
 import { formatToman } from '@/lib/format'
 import Icon from './Icon.vue'
 import IconButton from './IconButton.vue'
@@ -35,7 +36,7 @@ const emit = defineEmits<{ edit: []; remove: [] }>()
 
 <template>
   <div :class="['bx-cartrow', priceChanged && 'is-changed', ($slots.error || error) && 'is-error']">
-    <span class="bx-cartrow__cover" :style="cover ? { backgroundImage: `url(${cover})` } : undefined" />
+    <span class="bx-cartrow__cover" :style="cover ? { backgroundImage: imageSet(cover) } : undefined" />
     <div class="bx-cartrow__main">
       <div class="bx-cartrow__title">
         <b><slot name="pkg">{{ pkg }}</slot></b>

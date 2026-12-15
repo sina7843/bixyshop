@@ -1,5 +1,6 @@
 <!-- s4-home: صفحه اصلی (P01). Boards: stage4/Main.dc.html (mobile), stage4/HomeDesktop.dc.html (desktop). -->
 <script setup lang="ts">
+import BxPicture from '@/ds/_Picture.vue'
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import PageState from '@/components/PageState.vue'
 import { ArticleCard, Button, CategoryTile, GameCard, HeroBanner, IconButton } from '@/ds'
@@ -131,7 +132,7 @@ const article = (articleSlug: string) => ({ name: 'article', params: { articleSl
       <h2 class="sec__title">پیشنهاد ویژه</h2>
       <div class="offers">
         <div v-for="o in view.offers" :key="o.title" class="offer">
-          <img :src="asset(o.image)" alt="" class="offer__img" />
+          <BxPicture :src="asset(o.image)" alt="" class="offer__img" />
           <div class="offer__text">
             <!-- a label, not a status (DS-03 icons are for statuses) -->
             <span class="bx-chip bx-chip--brand bx-chip--sm">{{ o.chip }}</span>
@@ -146,7 +147,7 @@ const article = (articleSlug: string) => ({ name: 'article', params: { articleSl
 
     <section class="feats" aria-label="مزیت‌ها">
       <div v-for="f in view.features" :key="f.title" class="feat">
-        <img :src="asset(f.image)" alt="" class="feat__img" />
+        <BxPicture :src="asset(f.image)" alt="" class="feat__img" />
         <div class="feat__text">
           <b class="feat__title">{{ f.title }}</b>
           <span v-if="f.text" class="feat__desc">{{ f.text }}</span>

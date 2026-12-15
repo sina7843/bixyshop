@@ -17,3 +17,9 @@ button.bx-tabbar__item { border: 0; margin: 0; padding: 0; background: none; fon
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 
+
+/* G-01: ds/_Picture.vue wraps an <img> in <picture>; the wrapper takes no box, so the <img> keeps its layout.
+   <source> is not display: none by default and would become an empty flex/grid item (adds gaps). */
+picture { display: contents; }
+picture > source { display: none; }
+:where(picture > img) { aspect-ratio: var(--bx-pic-ratio); }

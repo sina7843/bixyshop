@@ -157,5 +157,9 @@ Entry: `/admin/content/texts` → tab «متن صفحه‌ها» (no new sidebar
 - Never present the store as an official or authorised seller (`Requirements.md` line 73).
 - The home carousel reads the «فعال» banners in panel order, each with its 4 images, eyebrow, title, button and target
   (F-IMG-02).
+- Uploaded images go through the same weight rules as the design art (G-01, `scripts/optimize-images.mjs`): on upload,
+  store AVIF and WebP at 1x and 2x of the largest box plus one small PNG fallback, and the master's width/height.
+  Boxes: game icon 208/352 px, banners 1280/1920 (desktop) and 800/1200 (mobile), article covers 800/960, package
+  images 40/80. Serve them with long cache headers; the page renders them through `ds/_Picture.vue` / `imageSet()`.
 - Package images appear only in the admin, because the store's package picker is a list (V-07). `Currency/` holds the
   designer's set for each game, tiers 1 to 4. Admins upload them per package.
