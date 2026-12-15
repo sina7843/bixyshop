@@ -64,6 +64,8 @@ const envSchema = z.object({
   LIVE_SMS_ENABLED: bool('false'),
   LIVE_SUPPORT_ENABLED: bool('false'),
   PRODUCTION_CHECKOUT_ENABLED: bool('false'),
+  /** Checkout price quote lifetime (PRD §3.3: e.g. 10–15 minutes). */
+  QUOTE_TTL_SECONDS: z.coerce.number().int().min(60).max(1800).default(900),
 })
 
 export type Config = z.infer<typeof envSchema>

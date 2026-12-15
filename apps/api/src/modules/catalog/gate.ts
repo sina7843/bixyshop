@@ -4,7 +4,7 @@
 import { and, desc, eq, inArray, sql, type SQLWrapper } from 'drizzle-orm'
 import { COMPLIANCE_REASONS, type Availability, type FulfillmentType, type GateReason } from '@bixyshop/shared'
 import type { DbLike } from '../../db/client'
-import { orderFields, policyReviews, supplierBatches, suppliers } from '../../db/schema'
+import { fxSeries, orderFields, policyReviews, supplierBatches, suppliers } from '../../db/schema'
 
 export interface GateReview {
   id: string
@@ -22,6 +22,8 @@ export interface GateInput {
   pkg: { id: string; fulfillmentType: FulfillmentType; region: string; platform: string; listed: boolean; available: boolean; priceIrr: bigint | null }
   review: GateReview | null
   hasPlayerField: boolean
+  /** The rate this price depends on is stale and its dollar pauses sale (PRD §6.2, D2). */
+  pricePaused?: boolean
   stock: number
   checkoutOpen: boolean
   now: Date
@@ -45,6 +47,7 @@ export function gateReasons(i: GateInput): GateReason[] {
   if (!i.pkg.listed) r.push('NOT_LISTED')
   if (!i.pkg.available) r.push('SALE_OFF')
   if (i.pkg.priceIrr == null) r.push('NO_PRICE')
+  else if (i.pricePaused) r.push('PRICE_PAUSED')
   if (i.stock <= 0) r.push('OUT_OF_STOCK')
   if (!i.checkoutOpen) r.push('CHECKOUT_CLOSED')
   return r
@@ -62,14 +65,16 @@ export const approvedSupplierOf = (packageId: SQLWrapper | string) =>
   sql`(select pr.supplier_id from publisher_policy_reviews pr where pr.package_id = ${packageId} and pr.status = 'approved' order by pr.decided_at desc limit 1)`
 
 /** Current approved review (with its supplier's status), sellable stock and field facts per package. */
-export async function loadGateFacts(db: DbLike, pkgs: { id: string; gameId: string }[]) {
+export async function loadGateFacts(db: DbLike, pkgs: { id: string; gameId: string; fxSeriesId?: string | null }[]) {
   const ids = pkgs.map((p) => p.id)
   const gameIds = [...new Set(pkgs.map((p) => p.gameId))]
+  const seriesIds = [...new Set(pkgs.map((p) => p.fxSeriesId).filter((x): x is string => !!x))]
   const reviews = new Map<string, GateReview>()
   const stock = new Map<string, number>()
   const fields = new Map<string, (typeof orderFields.$inferSelect)[]>()
-  if (!ids.length) return { reviews, stock, fields }
-  const [rv, st, fl] = await Promise.all([
+  const pausedSeries = new Set<string>()
+  if (!ids.length) return { reviews, stock, fields, pausedSeries }
+  const [rv, st, fl, ps] = await Promise.all([
     db
       .selectDistinctOn([policyReviews.packageId], {
         packageId: policyReviews.packageId,
@@ -99,11 +104,25 @@ export async function loadGateFacts(db: DbLike, pkgs: { id: string; gameId: stri
       )
       .groupBy(supplierBatches.packageId),
     db.select().from(orderFields).where(inArray(orderFields.gameId, gameIds)).orderBy(orderFields.sort, orderFields.key),
+    // Dollars that pause their packages while stale (no published rate within stale_after_hours).
+    seriesIds.length
+      ? db
+          .select({ id: fxSeries.id })
+          .from(fxSeries)
+          .where(
+            and(
+              inArray(fxSeries.id, seriesIds),
+              eq(fxSeries.pauseWhenStale, true),
+              sql`coalesce((select max(v.published_at) from fx_rate_versions v where v.series_id = ${fxSeries.id} and v.status = 'published'), '-infinity'::timestamptz) < now() - make_interval(hours => ${fxSeries.staleAfterHours})`,
+            ),
+          )
+      : Promise.resolve([]),
   ])
   for (const r of rv) reviews.set(r.packageId, r)
   for (const s of st) stock.set(s.packageId, s.n)
   for (const f of fl) fields.set(f.gameId, [...(fields.get(f.gameId) ?? []), f])
-  return { reviews, stock, fields }
+  for (const x of ps) pausedSeries.add(x.id)
+  return { reviews, stock, fields, pausedSeries }
 }
 
 /** A required player identifier applies to the package (player-ID top-ups need one). */

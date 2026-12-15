@@ -23,6 +23,12 @@ export const ERROR_CODES = [
   'FIELD_TYPE_BLOCKED',
   'FIELDS_INVALID',
   'OUT_OF_STOCK',
+  'PRICING_INVALID',
+  'MARGIN_FLOOR',
+  'NOT_PURCHASABLE',
+  'QUOTE_EXPIRED',
+  'QUOTE_INVALID',
+  'QUOTE_CONFIRMATION_REQUIRED',
   'INTERNAL_ERROR',
 ] as const
 export type ErrorCode = (typeof ERROR_CODES)[number]
@@ -54,6 +60,12 @@ export const ERROR_MESSAGES_FA: Record<ErrorCode, string> = {
   FIELD_TYPE_BLOCKED: 'فیلد «رمز» فعلاً پذیرفته نمی‌شود؛ رمز اکانت بازی جمع‌آوری یا ذخیره نمی‌شود.',
   FIELDS_INVALID: 'اطلاعات اکانت را بررسی کنید.',
   OUT_OF_STOCK: 'موجودی کافی نیست.',
+  PRICING_INVALID: 'فرمول قیمت درست نیست؛ با این پارامترها قیمتی منتشر نمی‌شود.',
+  MARGIN_FLOOR: 'حاشیه‌ی سود از کف مجاز کمتر است. پارامترها را عوض کنید یا برای تأیید نفر دوم بفرستید.',
+  NOT_PURCHASABLE: 'این بسته الان قابل خرید نیست.',
+  QUOTE_EXPIRED: 'مهلت این قیمت تمام شده است. قیمت تازه را ببینید و تأیید کنید.',
+  QUOTE_INVALID: 'این پیش‌فاکتور معتبر نیست. دوباره قیمت بگیرید.',
+  QUOTE_CONFIRMATION_REQUIRED: 'قیمت عوض شده است. قیمت تازه را تأیید کنید.',
   INTERNAL_ERROR: 'خطایی رخ داد. کمی بعد دوباره امتحان کنید.',
 }
 

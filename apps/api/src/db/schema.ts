@@ -221,6 +221,9 @@ export const packages = pgTable(
     listed: boolean('listed').notNull().default(false),
     lowStockThreshold: integer('low_stock_threshold').notNull().default(5),
     sort: integer('sort').notNull().default(0),
+    /** BIXY-03: the sku_prices row behind price_irr, and the rate series that price depends on (null = no FX). */
+    skuPriceId: uuid('sku_price_id'),
+    fxSeriesId: uuid('fx_series_id'),
     createdAt: createdAt(),
     updatedAt: tz('updated_at').notNull().defaultNow(),
   },
@@ -371,4 +374,149 @@ export const inventoryHolds = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index('inventory_holds_hold_idx').on(t.holdId), check('inventory_holds_qty', sql`${t.quantity} > 0`)],
+)
+
+// ---- BIXY-03 pricing: named USD→IRR rate series, versioned rules, publications, SKU price history, quotes ----
+
+export const fxMethod = pgEnum('fx_method', ['manual', 'service'])
+export const rateStatus = pgEnum('fx_rate_status', ['pending_approval', 'scheduled', 'published', 'rejected'])
+export const pricingMode = pgEnum('pricing_mode', ['FX_BASED', 'BULK_COST', 'FIXED_IRR', 'CUSTOM_FORMULA'])
+export const ruleStatus = pgEnum('pricing_rule_status', ['active', 'pending_approval', 'rejected'])
+export const skuPriceStatus = pgEnum('sku_price_status', ['ok', 'blocked'])
+
+/** A named USD→IRR rate («دلار عمومی», «دلار پابجی» …; client voice V-01). PRD §6.2 rate = one series. */
+export const fxSeries = pgTable('fx_series', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  name: text('name').notNull().unique(),
+  method: fxMethod('method').notNull().default('manual'),
+  staleAfterHours: integer('stale_after_hours').notNull().default(24),
+  /** Stale rate pauses checkout of its packages (PRD §6.2 optional auto-pause; off by default, D2). */
+  pauseWhenStale: boolean('pause_when_stale').notNull().default(false),
+  /** A change at least this large (bp of the current rate) needs a second person. */
+  approvalThresholdBp: integer('approval_threshold_bp').notNull().default(1000),
+  createdBy: uuid('created_by').notNull(),
+  createdAt: createdAt(),
+})
+
+/** Immutable rate versions (value columns guarded by a trigger; only the status columns move). */
+export const fxRateVersions = pgTable(
+  'fx_rate_versions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    seriesId: uuid('series_id')
+      .notNull()
+      .references(() => fxSeries.id, { onDelete: 'restrict' }),
+    version: integer('version').notNull(),
+    /** IRR per 1 USD (unit is fixed: IRR/USD). */
+    rateIrr: numeric('rate_irr', { precision: 20, scale: 4 }).notNull(),
+    reason: text('reason').notNull(),
+    source: text('source'),
+    rollbackOf: uuid('rollback_of'),
+    status: rateStatus('status').notNull(),
+    effectiveAt: tz('effective_at'),
+    proposedBy: uuid('proposed_by').notNull(),
+    approvedBy: uuid('approved_by'),
+    decidedAt: tz('decided_at'),
+    decisionNote: text('decision_note'),
+    publishedAt: tz('published_at'),
+    publicationId: uuid('publication_id'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex('fx_rate_versions_series_version_uq').on(t.seriesId, t.version),
+    index('fx_rate_versions_published_idx').on(t.seriesId, t.publishedAt),
+    check('fx_rate_versions_positive', sql`${t.rateIrr} > 0`),
+  ],
+)
+
+/** Versioned pricing rules: a game default or a package override (PRD pricing_profiles / pricing_rules). Immutable. */
+export const pricingRules = pgTable(
+  'pricing_rules',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    gameId: uuid('game_id').references(() => games.id, { onDelete: 'restrict' }),
+    packageId: uuid('package_id').references(() => packages.id, { onDelete: 'restrict' }),
+    version: integer('version').notNull(),
+    mode: pricingMode('mode').notNull(),
+    fxSeriesId: uuid('fx_series_id').references(() => fxSeries.id, { onDelete: 'restrict' }),
+    params: jsonb('params').$type<Record<string, unknown>>().notNull(),
+    reason: text('reason').notNull(),
+    expiresAt: tz('expires_at'),
+    status: ruleStatus('status').notNull().default('active'),
+    /** Below-floor authorisation by a second person (`settings`). */
+    approvedBy: uuid('approved_by'),
+    decidedAt: tz('decided_at'),
+    createdBy: uuid('created_by'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('pricing_rules_package_idx').on(t.packageId, t.version),
+    index('pricing_rules_game_idx').on(t.gameId, t.version),
+    check('pricing_rules_scope', sql`(${t.gameId} is null) <> (${t.packageId} is null)`),
+  ],
+)
+
+/** One reprice run (rate publish, rule change, cost change, schedule): PRD price_publications + job status. */
+export const pricePublications = pgTable('price_publications', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  kind: text('kind').notNull(),
+  status: text('status').notNull().default('running'),
+  fxRateVersionId: uuid('fx_rate_version_id'),
+  ruleId: uuid('rule_id'),
+  reason: text('reason'),
+  changedCount: integer('changed_count').notNull().default(0),
+  unchangedCount: integer('unchanged_count').notNull().default(0),
+  blockedCount: integer('blocked_count').notNull().default(0),
+  actorUserId: uuid('actor_user_id'),
+  createdAt: createdAt(),
+  finishedAt: tz('finished_at'),
+})
+
+/** Immutable price history per package (PRD sku_prices): enough inputs to reconstruct every quoted price. */
+export const skuPrices = pgTable(
+  'sku_prices',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    publicationId: uuid('publication_id')
+      .notNull()
+      .references(() => pricePublications.id, { onDelete: 'restrict' }),
+    packageId: uuid('package_id')
+      .notNull()
+      .references(() => packages.id, { onDelete: 'restrict' }),
+    ruleId: uuid('rule_id'),
+    fxRateVersionId: uuid('fx_rate_version_id'),
+    status: skuPriceStatus('status').notNull(),
+    priceIrr: bigint('price_irr', { mode: 'bigint' }),
+    previousIrr: bigint('previous_irr', { mode: 'bigint' }),
+    error: text('error'),
+    marginBp: integer('margin_bp'),
+    inputs: jsonb('inputs').$type<Record<string, unknown>>().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('sku_prices_package_idx').on(t.packageId, t.createdAt), check('sku_prices_price_nonneg', sql`${t.priceIrr} is null or ${t.priceIrr} > 0`)],
+)
+
+/** Immutable checkout quote snapshot (PRD §3.3); only confirmed_at may be set later. */
+export const priceQuotes = pgTable(
+  'price_quotes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    currency: text('currency').notNull().default('IRR'),
+    lines: jsonb('lines').$type<Record<string, unknown>[]>().notNull(),
+    subtotalIrr: bigint('subtotal_irr', { mode: 'bigint' }).notNull(),
+    feesIrr: bigint('fees_irr', { mode: 'bigint' }).notNull(),
+    taxIrr: bigint('tax_irr', { mode: 'bigint' }).notNull(),
+    totalIrr: bigint('total_irr', { mode: 'bigint' }).notNull(),
+    expiresAt: tz('expires_at').notNull(),
+    previousQuoteId: uuid('previous_quote_id'),
+    requiresConfirmation: boolean('requires_confirmation').notNull().default(false),
+    confirmedAt: tz('confirmed_at'),
+    /** HMAC of the canonical content: a changed row no longer verifies. */
+    signature: text('signature').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('price_quotes_user_idx').on(t.userId, t.createdAt)],
 )
