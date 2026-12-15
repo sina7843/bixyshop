@@ -147,3 +147,15 @@ Entry: `/admin/content/texts` → tab «متن صفحه‌ها» (no new sidebar
   on the store. Scheduled banners join on their start date (server time, Asia/Tehran), leave on their end date.
 - The admin banner targets now include the pages of Call of Duty Mobile, Clash Royale, Brawl Stars, Steam and Google
   Play; a target of a hidden or unavailable game must not be selectable for an active banner.
+
+## Store images (F-IMG-03, owner decision 2026-12-13; file origins in `docs/site-images.md`)
+
+- The store's game image is the admin's «آیکون ۱:۱» upload. If it is empty, use «کاور ۲٫۵:۱», then
+  `Banners/game-placeholder.png`, then the initial letter.
+- Each game keeps an artwork-permission status (`Requirements.md` line 68, "logo/artwork permissions"). Publisher art
+  appears in production only when that status is recorded.
+- Never present the store as an official or authorised seller (`Requirements.md` line 73).
+- The home carousel reads the «فعال» banners in panel order, each with its 4 images, eyebrow, title, button and target
+  (F-IMG-02).
+- Package images appear only in the admin, because the store's package picker is a list (V-07). `Currency/` holds the
+  designer's set for each game, tiers 1 to 4. Admins upload them per package.
