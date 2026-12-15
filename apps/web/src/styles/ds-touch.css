@@ -1,0 +1,25 @@
+/* 44px hit areas for small DS controls on touch screens, same technique as the handoff bundle.css
+   (@media (pointer:coarse)): an invisible absolutely positioned ::after; the visual size is unchanged. */
+@media (pointer: coarse) {
+  .bx-header__logo,
+  .bx-footer__col a,
+  .bx-crumb a,
+  .bx-seg__opt,
+  .bx-select--sm .bx-select__btn {
+    position: relative;
+  }
+  .bx-header__logo::after,
+  .bx-seg__opt::after,
+  .bx-select--sm .bx-select__btn::after {
+    content: "";
+    position: absolute;
+    inset: -7px;
+  }
+  /* Text links are ~20px tall: grow them to 44px. */
+  .bx-footer__col a::after,
+  .bx-crumb a::after {
+    content: "";
+    position: absolute;
+    inset: -12px;
+  }
+}

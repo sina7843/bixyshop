@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>پنل مدیریت: کیف پول و تراکنش‌ها — موبایل</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="position: relative; width: 390px; min-height: 1500px; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<header style="position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 16px; background: var(--surface); border-bottom: 1px solid var(--line)">
+<img src="../../../design-system/assets/Logos/bixy-symbol-orange.svg" alt="بیکسی‌شاپ" style="width: 30px; height: 30px; flex: none">
+<div style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0">
+<b style="font-size: 14px; line-height: 22px; font-weight: 900">پنل مدیریت</b>
+<span style="font-size: 11.5px; line-height: 18px; color: var(--fg-3)">مریم، مدیر فروشگاه</span>
+</div>
+<x-import component-from-global-scope="Bixy.IconButton" icon="search" label="جست‌وجو" variant="ghost"></x-import>
+<x-import component-from-global-scope="Bixy.IconButton" icon="bell" label="اعلان‌ها" badge="{{three}}"></x-import>
+</header>
+<main style="display: flex; flex-direction: column; gap: 14px; padding: 14px 16px 28px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px">
+<h1 style="font-size: 20px; line-height: 32px; font-weight: 900">کیف پول و تراکنش‌ها</h1>
+<x-import component-from-global-scope="Bixy.IconButton" icon="edit" label="اصلاح دستی کیف پول"></x-import>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<x-import component-from-global-scope="Bixy.StatCard" icon="wallet" label="همه کیف پول‌ها" value="۱۸۴٫۲ میلیون"></x-import>
+<x-import component-from-global-scope="Bixy.StatCard" icon="alert" tone="warn" label="برگشت وجه منتظر" value="۲"></x-import>
+</div>
+
+<section style="display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--warn-soft); border-radius: 18px">
+<b style="font-size: 14px; font-weight: 800">برگشت وجه منتظر تأیید</b>
+<sc-for list="{{pending}}" as="p" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; background: var(--surface); border-radius: 14px">
+<div style="display: flex; align-items: baseline; gap: 8px">
+<b style="font-size: 13px; font-weight: 800; flex-grow: 1">{{p.title}}</b>
+<b style="font-size: 13px; font-weight: 900; white-space: nowrap">{{p.amount}}</b>
+</div>
+<small style="font-size: 11.5px; color: var(--fg-3)">{{p.meta}}</small>
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 8px">
+<x-import component-from-global-scope="Bixy.Button" variant="secondary" size="md" icon="check">تأیید برگشت وجه</x-import>
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" size="md">رد</x-import>
+</div>
+</div>
+</sc-for>
+</section>
+
+<x-import component-from-global-scope="Bixy.Tabs" items="{{kinds}}" active="{{zero}}"></x-import>
+<div style="display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden">
+<sc-for list="{{tx}}" as="t" hint-placeholder-count="7">
+<div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line)">
+<span style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1; min-width: 0">
+<span style="display: flex; align-items: center; gap: 6px"><x-import component-from-global-scope="Bixy.StatusChip" tone="{{t.tone}}" size="sm" icon="{{no}}">{{t.kind}}</x-import><bdi class="bx-id" style="font-size: 12px; color: var(--fg-3)">{{t.phone}}</bdi></span>
+<small style="font-size: 11.5px; color: var(--fg-3)">{{t.note}}، {{t.date}}، {{t.by}}</small>
+</span>
+<b dir="ltr" style="font-size: 13.5px; font-weight: 800; color: {{t.color}}; white-space: nowrap">{{t.amount}}</b>
+</div>
+</sc-for>
+</div>
+</main>
+<div style="flex-grow: 1"></div>
+<div style="position: sticky; bottom: 0">
+<x-import component-from-global-scope="Bixy.TabBar" items="{{tabs}}" active="{{tabActive}}"></x-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":390,"height":1500}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, yes: true, no: false, iconSm: 18, iconMd: 22,
+tabs: [
+{ icon: 'home', label: 'داشبورد' },
+{ icon: 'receipt', label: 'سفارش‌ها' },
+{ icon: 'layers', label: 'صف', badge: 9 },
+{ icon: 'chat', label: 'تیکت‌ها', badge: 4 },
+{ icon: 'menu', label: 'بیشتر' }
+],
+tabActive: 4,
+noChips: [],
+kinds: [{ label: 'همه' }, { label: 'شارژ' }, { label: 'پرداخت' }, { label: 'برگشت وجه' }, { label: 'اصلاح دستی' }],
+adjust: [{ value: 'add', label: 'افزایش' }, { value: 'sub', label: 'کاهش' }],
+pending: [
+{ title: 'سفارش 1037، ردیف ۱ (60 یوسی)', meta: 'آی‌دی اشتباه، رضا ثبت کرد، ۲۰ دقیقه پیش', amount: '۸۹٬۰۰۰' },
+{ title: 'سفارش 1039، ردیف ۳ (880 سی‌پی)', meta: 'انجام نشد، سارا ثبت کرد، ۸ دقیقه پیش', amount: '۹۰۱٬۳۳۳' }
+],
+tx: [
+{ ref: 'TX-88301', date: '۱۸:۵۸', phone: '0935 ••• 4410', note: 'سفارش 1046', kind: 'پرداخت', tone: 'neutral', amount: '−۴۸۰٬۰۰۰', color: 'var(--fg)', by: 'سیستم' },
+{ ref: 'TX-88299', date: '۱۸:۵۰', phone: '0901 ••• 2290', note: 'درگاه', kind: 'شارژ', tone: 'ok', amount: '+۱٬۰۰۰٬۰۰۰', color: 'var(--ok)', by: 'سیستم' },
+{ ref: 'TX-88290', date: '۱۸:۴۰', phone: '0912 ••• 6789', note: 'سفارش 1042', kind: 'پرداخت', tone: 'neutral', amount: '−۵۰۰٬۰۰۰', color: 'var(--fg)', by: 'سیستم' },
+{ ref: 'TX-88281', date: '۱۸:۲۲', phone: '0917 ••• 3305', note: 'سفارش 1037، ردیف ۱', kind: 'برگشت وجه', tone: 'info', amount: '+۸۹٬۰۰۰', color: 'var(--ok)', by: 'رضا، تأیید مریم' },
+{ ref: 'TX-88270', date: '۱۷:۵۵', phone: '0938 ••• 5512', note: 'جبران تأخیر سفارش 1039', kind: 'اصلاح دستی', tone: 'warn', amount: '+۵۰٬۰۰۰', color: 'var(--ok)', by: 'مریم' },
+{ ref: 'TX-88262', date: '۱۷:۴۰', phone: '0936 ••• 8820', note: 'درگاه', kind: 'شارژ', tone: 'ok', amount: '+۲٬۰۰۰٬۰۰۰', color: 'var(--ok)', by: 'سیستم' },
+{ ref: 'TX-88250', date: '۱۷:۱۲', phone: '0919 ••• 0071', note: 'سفارش 1035', kind: 'پرداخت', tone: 'neutral', amount: '−۱۸۹٬۰۰۰', color: 'var(--fg)', by: 'سیستم' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

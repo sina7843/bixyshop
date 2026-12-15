@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>پنل مشتری: احراز هویت — دسکتاپ</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="display: flex; flex-direction: column; min-height: 1200px; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<x-import component-from-global-scope="Bixy.SiteHeader" layout="desktop" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg" cart-count="{{zero}}" links="{{links}}" user="حساب من"></x-import>
+<main style="width: 100%; max-width: 1200px; box-sizing: border-box; margin: 0 auto; padding: 32px 32px 64px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<aside style="flex: 0 0 264px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 24px">
+<div style="display: flex; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--line)">
+<span style="width: 44px; height: 44px; border-radius: 50%; background: var(--brand-soft); color: var(--brand-fg); display: grid; place-items: center; flex: none"><x-import component-from-global-scope="Bixy.Icon" name="user" size="{{iconMd}}"></x-import></span>
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+<bdi class="bx-id" style="font-size: 14px; font-weight: 800; text-align: right">0912 345 6789</bdi>
+<x-import component-from-global-scope="Bixy.VerificationChip" status="l1" size="sm"></x-import>
+</div>
+</div>
+<nav style="display: flex; flex-direction: column; gap: 4px">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+<sc-if value="{{n.active}}" hint-placeholder-val="{{false}}">
+<a href="{{n.href}}" style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px; border-radius: 14px; background: var(--brand-soft); color: var(--brand-fg); font-size: 14px; font-weight: 800; text-decoration: none"><x-import component-from-global-scope="Bixy.Icon" name="{{n.icon}}" size="{{iconSm}}"></x-import>{{n.label}}</a>
+</sc-if>
+<sc-if value="{{n.idle}}" hint-placeholder-val="{{true}}">
+<a href="{{n.href}}" style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px; border-radius: 14px; color: var(--fg-2); font-size: 14px; font-weight: 700; text-decoration: none"><x-import component-from-global-scope="Bixy.Icon" name="{{n.icon}}" size="{{iconSm}}"></x-import>{{n.label}}</a>
+</sc-if>
+</sc-for>
+</nav>
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" size="sm" icon="logout">خروج</x-import>
+</aside>
+
+<section style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="font-size: 24px; line-height: 36px; font-weight: 900">احراز هویت</h1>
+<p style="font-size: 13px; line-height: 22px; color: var(--fg-2)">ورود فقط با کد یک‌بارمصرف است. احراز فقط وقتی لازم می‌شود که خریدی از سقف‌های تعیین‌شده بگذرد.</p>
+</div>
+<x-import component-from-global-scope="Bixy.VerificationChip" status="l1"></x-import>
+</div>
+
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px">
+<h2 style="font-size: 18px; line-height: 28px; font-weight: 800">سقف‌های فعلی شما</h2>
+<span style="font-size: 12px; color: var(--fg-3)">ارقام نمونه‌اند و مدیریت تعیین می‌کند</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<div style="display: flex; align-items: center; gap: 10px">
+<span style="width: 40px; height: 40px; border-radius: 12px; background: var(--brand-soft); color: var(--brand-fg); display: grid; place-items: center; flex: none"><x-import component-from-global-scope="Bixy.Icon" name="receipt" size="{{iconSm}}"></x-import></span>
+<div style="display: flex; flex-direction: column; flex-grow: 1"><b style="font-size: 15px; line-height: 24px; font-weight: 800">سقف یک خرید</b><span style="font-size: 12px; line-height: 18px; color: var(--fg-3)">بیشترین مبلغ هر سبد</span></div>
+</div>
+<b style="font-size: 22px; line-height: 34px; font-weight: 900">۵٬۰۰۰٬۰۰۰ <span style="font-size: 12px; font-weight: 500; color: var(--fg-3)">تومان</span></b>
+<span style="font-size: 12px; line-height: 20px; color: var(--fg-3)">سبدهای بزرگ‌تر پیش از پرداخت، احراز سطح ۲ می‌خواهند.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<div style="display: flex; align-items: center; gap: 10px">
+<span style="width: 40px; height: 40px; border-radius: 12px; background: var(--brand-soft); color: var(--brand-fg); display: grid; place-items: center; flex: none"><x-import component-from-global-scope="Bixy.Icon" name="layers" size="{{iconSm}}"></x-import></span>
+<div style="display: flex; flex-direction: column; flex-grow: 1"><b style="font-size: 15px; line-height: 24px; font-weight: 800">سقف مجموع خرید حساب</b><span style="font-size: 12px; line-height: 18px; color: var(--fg-3)">جمع همه خریدهای این حساب</span></div>
+<b style="font-size: 16px; font-weight: 900">۵۰٬۰۰۰٬۰۰۰ <span style="font-size: 11px; font-weight: 500; color: var(--fg-3)">تومان</span></b>
+</div>
+<div style="display: flex; height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden"><div style="width: 38%; background: var(--brand)"></div></div>
+<div style="display: flex; justify-content: space-between; font-size: 12px; line-height: 18px; color: var(--fg-2)"><span>خریدشده: <b style="color: var(--fg)">۱۸٬۹۴۰٬۰۰۰</b></span><span>باقی‌مانده: <b style="color: var(--fg)">۳۱٬۰۶۰٬۰۰۰</b></span></div>
+</div>
+</div>
+
+<h2 style="font-size: 18px; line-height: 28px; font-weight: 800">سطح‌ها</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<sc-for list="{{levels}}" as="lv" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 16px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<b style="font-size: 16px; line-height: 26px; font-weight: 800">{{lv.title}}</b>
+<x-import component-from-global-scope="Bixy.StatusChip" tone="{{lv.tone}}" icon="{{lv.icon}}" size="sm">{{lv.state}}</x-import>
+</div>
+<span style="font-size: 13px; line-height: 22px; color: var(--fg-2)">{{lv.needs}}</span>
+<span style="font-size: 12px; line-height: 20px; color: var(--fg-3)">{{lv.limits}}</span>
+</div>
+</sc-for>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start">
+<x-import component-from-global-scope="Bixy.LevelCard" current="سطح ۱" required="سطح ۲" reason="برای سبدهای بالاتر از ۵٬۰۰۰٬۰۰۰ تومان یا وقتی مجموع خرید به سقف حساب برسد (نمونه)." steps="{{levelSteps}}"></x-import>
+<section style="display: flex; flex-direction: column; gap: 14px; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap">
+<h2 style="font-size: 18px; line-height: 28px; font-weight: 800">ارتقا به سطح ۲</h2>
+<x-import component-from-global-scope="Bixy.StatusChip" tone="neutral" icon="clock" size="sm">فیلدها نمونه‌اند: منتظر تأیید فنی</x-import>
+</div>
+<x-import component-from-global-scope="Bixy.TextField" label="نام و نام خانوادگی" value="سارا محمدی" read-only="{{yes}}" locked-reason="در سطح ۱ تأیید شده"></x-import>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; line-height: 20px; font-weight: 700">عکس چهره همراه کارت ملی</span>
+<button type="button" style="display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px; border: 1.5px dashed var(--line-strong); border-radius: 14px; background: var(--surface-2); color: var(--fg-2); font: inherit; font-size: 13px; cursor: pointer">
+<x-import component-from-global-scope="Bixy.Icon" name="upload" size="{{iconMd}}"></x-import>
+<span style="font-weight: 700; color: var(--brand-fg)">انتخاب تصویر</span>
+<span style="font-size: 12px; color: var(--fg-3)">JPG یا PNG، تا ۵ مگابایت (نمونه)</span>
+</button>
+</div>
+<x-import component-from-global-scope="Bixy.Button" variant="primary" size="lg" block="{{yes}}" icon="shield">ارسال برای بررسی</x-import>
+<p style="font-size: 12px; line-height: 20px; color: var(--fg-3)">بررسی معمولاً در ساعات کاری انجام می‌شود (نمونه). نتیجه را با پیامک خبر می‌دهیم.</p>
+</section>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+renderVals() {
+const active = 1;
+const items = [
+{ icon: 'receipt', label: 'سفارش‌ها', href: 'PanelOrdersDesktop.dc.html' },
+{ icon: 'shield', label: 'احراز هویت', href: 'PanelVerifyDesktop.dc.html' },
+{ icon: 'wallet', label: 'کیف پول', href: 'PanelWalletDesktop.dc.html' },
+{ icon: 'chat', label: 'پشتیبانی', href: 'PanelSupportDesktop.dc.html' },
+{ icon: 'user', label: 'اطلاعات حساب', href: 'PanelAccountDesktop.dc.html' }
+];
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, two: 2, three: 3, yes: true, iconSm: 18, iconMd: 22,
+links: ['خانه', 'بازی‌ها', 'گیفت‌کارت', 'بلاگ', 'تماس با ما'],
+nav: items.map((x, i) => ({ ...x, active: i === active, idle: i !== active })),
+levels: [
+{ title: 'سطح ۱', state: 'تأییدشده', tone: 'ok', icon: 'check-circle', needs: 'نام، کد ملی و تصویر کارت ملی', limits: 'سقف یک خرید ۵ میلیون، مجموع ۵۰ میلیون تومان (نمونه)' },
+{ title: 'سطح ۲', state: 'در دسترس', tone: 'neutral', icon: 'lock', needs: 'عکس چهره همراه کارت ملی', limits: 'سقف‌های بالاتر، به تعیین مدیریت (نمونه)' }
+],
+levelSteps: [
+{ title: 'عکس چهره', state: 'current', note: 'فیلدها را مدیر برای هر سطح تعیین می‌کند' },
+{ title: 'بررسی', state: 'todo', note: 'روش بررسی: منتظر تأیید فنی' },
+{ title: 'فعال شدن سقف‌های جدید', state: 'todo' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

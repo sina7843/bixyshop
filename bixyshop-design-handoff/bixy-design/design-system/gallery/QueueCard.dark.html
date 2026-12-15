@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fa" dir="rtl" data-theme="dark">
+<head><link rel=stylesheet href="../tokens/tokens.css"><link rel=stylesheet href="../tokens/fonts.css"><link rel=stylesheet href="../components/bundle.css"><script src="react.production.min.js"></script><script src="react-dom.production.min.js"></script><script src="../components/bundle.js"></script><meta charset="utf-8"><title>QueueCard</title><style>
+body{margin:0;background:var(--bg)}
+.pv{padding:16px;display:flex;flex-direction:column;gap:12px}
+.pv.np{padding:0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.wrap{flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;align-items:start}
+.cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:420px}
+.games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:380px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.chat{display:flex;flex-direction:column;gap:8px;max-width:440px}
+.phone-end{max-width:380px;border:1px solid var(--line);border-top:0;border-radius:0 0 28px 28px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
+.phone-end__content{display:flex;flex-direction:column;gap:8px;padding:16px;min-height:96px}
+.phone-end__content small{color:var(--fg-3);font-size:11px}
+.specs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.spec{display:flex;flex-direction:column;gap:6px;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;min-width:0}
+.spec small{font-size:11px;color:var(--fg-3);font-weight:700}
+.ic{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:var(--surface);border:1px solid var(--line);color:var(--fg)}
+</style></head>
+<body>
+<div id="root" class="bx-root pv" data-theme="dark" dir="rtl"></div>
+<script>
+var B = window.Bixy, h = React.createElement;
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{className:'grid2'}, h(B.QueueCard,{orderId:'1042',row:2,of:2,game:'PUBG Mobile',service:'یوسی',pkg:'325 یوسی',account:'5198700112',payment:'confirmed',verification:'l1',fulfillment:'queue',ago:'۴ دقیقه پیش',state:'free'}), h(B.QueueCard,{orderId:'1042',row:1,of:2,game:'PUBG Mobile',service:'یوسی',pkg:'325 یوسی',account:'5123456789',payment:'confirmed',verification:'l1',fulfillment:'progress',owner:'شما',ago:'۱۲ دقیقه پیش',state:'mine'}), h(B.QueueCard,{orderId:'1040',row:1,of:1,game:'Free Fire',pkg:'520 الماس',account:'884120931',payment:'confirmed',verification:'none',fulfillment:'progress',owner:'رضا',ago:'همین الان',state:'taken'})));
+</script>
+</body>
+</html>

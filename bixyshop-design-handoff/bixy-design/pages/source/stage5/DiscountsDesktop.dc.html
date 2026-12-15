@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>پنل مدیریت: تخفیف‌ها — دسکتاپ</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="display: flex; flex-wrap: wrap; align-items: stretch; min-height: 1150px; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<div style="flex: 0 0 264px; display: flex; flex-direction: column; padding: 12px 0 12px 0">
+<x-import component-from-global-scope="Bixy.PanelSidebar" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg" title="پنل مدیریت" user="مریم" role="مدیر فروشگاه" sections="{{sections}}" style="flex-grow: 1"></x-import>
+</div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 28px 48px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h1 style="font-size: 24px; line-height: 36px; font-weight: 900">تخفیف‌ها</h1>
+<p style="font-size: 13px; line-height: 22px; color: var(--fg-2)">کد تخفیف برای سبد، یا تخفیف مستقیم روی یک بسته. ارقام نمونه‌اند.</p>
+</div>
+<x-import component-from-global-scope="Bixy.Tabs" items="{{tabsTop}}" active="{{zero}}"></x-import>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 16px; align-items: start">
+<section style="display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<x-import component-from-global-scope="Bixy.FilterBar" search="جست‌وجوی کد" chips="{{chips}}"></x-import>
+<div tabindex="0" role="region" aria-label="جدول، با اسکرول افقی" style="overflow-x: auto">
+<table style="width: 100%; min-width: 640px; border-collapse: separate; border-spacing: 0; font-size: 13px; line-height: 20px">
+<thead>
+<tr>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800; border-radius: 0 10px 10px 0">کد</th>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800">مقدار</th>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800">شرط</th>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800">استفاده</th>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800; border-radius: 10px 0 0 10px">وضعیت</th>
+</tr>
+</thead>
+<tbody>
+<sc-for list="{{codes}}" as="c" hint-placeholder-count="5">
+<tr style="background: {{c.bg}}">
+<td style="padding: 10px 12px; border-bottom: 1px solid var(--line)"><bdi class="bx-id" style="font-weight: 800">{{c.code}}</bdi><div style="font-size: 11.5px; color: var(--fg-3)">{{c.range}}</div></td>
+<td style="padding: 10px 12px; border-bottom: 1px solid var(--line); font-weight: 800">{{c.value}}</td>
+<td style="padding: 10px 12px; border-bottom: 1px solid var(--line); color: var(--fg-2)">{{c.rule}}</td>
+<td style="padding: 10px 12px; border-bottom: 1px solid var(--line); color: var(--fg-2)">{{c.used}}</td>
+<td style="padding: 10px 12px; border-bottom: 1px solid var(--line)"><x-import component-from-global-scope="Bixy.StatusChip" tone="{{c.tone}}" size="sm" icon="{{no}}">{{c.state}}</x-import></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<h2 style="font-size: 16px; line-height: 26px; font-weight: 800">کد جدید</h2>
+<x-import component-from-global-scope="Bixy.Switch" label="فعال" checked="{{yes}}"></x-import>
+</div>
+<x-import component-from-global-scope="Bixy.TextField" label="کد" value="PAEEZ10" dir="ltr" help="حروف لاتین و عدد"></x-import>
+<x-import component-from-global-scope="Bixy.SegmentedControl" label="نوع تخفیف" options="{{kinds}}" value="percent"></x-import>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<x-import component-from-global-scope="Bixy.TextField" label="مقدار" value="۱۰" suffix="٪"></x-import>
+<x-import component-from-global-scope="Bixy.TextField" label="سقف تخفیف" value="۱۰۰٬۰۰۰" suffix="تومان"></x-import>
+</div>
+<x-import component-from-global-scope="Bixy.TextField" label="حداقل مبلغ سبد" value="۳۰۰٬۰۰۰" suffix="تومان"></x-import>
+<x-import component-from-global-scope="Bixy.Select" label="فقط برای" options="{{scopes}}" value="all"></x-import>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<x-import component-from-global-scope="Bixy.TextField" label="شروع" value="۱ آبان"></x-import>
+<x-import component-from-global-scope="Bixy.TextField" label="پایان" value="۳۰ آبان"></x-import>
+</div>
+<x-import component-from-global-scope="Bixy.Checkbox" label="هر مشتری فقط یک بار" checked="{{yes}}"></x-import>
+<x-import component-from-global-scope="Bixy.TextField" label="سقف کل استفاده" value="۵۰۰" suffix="بار"></x-import>
+<span style="font-size: 11.5px; line-height: 18px; color: var(--fg-3)">سقف‌های احراز با مبلغ بعد از تخفیف سنجیده می‌شوند. منتظر تأیید فنی.</span>
+<x-import component-from-global-scope="Bixy.Button" variant="primary" block="{{yes}}" icon="check">ساخت کد تخفیف</x-import>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1150}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, yes: true, no: false, iconSm: 18, iconMd: 22,
+sections: [
+{ items: [{ icon: 'home', label: 'داشبورد' }] },
+{ title: 'سفارش‌ها', items: [{ icon: 'receipt', label: 'سفارش‌ها' }, { icon: 'layers', label: 'صف مشترک', badge: 9 }] },
+{ title: 'فروشگاه', items: [{ icon: 'grid', label: 'بازی‌ها و بسته‌ها' }, { icon: 'dollar', label: 'نرخ و سود' }, { icon: 'percent', label: 'تخفیف‌ها', active: true }] },
+{ title: 'مشتریان', items: [{ icon: 'users', label: 'مشتریان' }, { icon: 'shield', label: 'بررسی احراز', badge: 3 }, { icon: 'wallet', label: 'کیف پول و تراکنش‌ها' }, { icon: 'upload', label: 'ورود پروفایل قدیمی' }] },
+{ title: 'پشتیبانی و محتوا', items: [{ icon: 'chat', label: 'تیکت‌ها', badge: 4 }, { icon: 'image', label: 'بنرها و صفحه اصلی' }, { icon: 'file', label: 'متن‌ها و پیامک‌ها' }, { icon: 'article', label: 'بلاگ' }] },
+{ title: 'تنظیمات', items: [{ icon: 'lock', label: 'سقف‌ها و سطح احراز' }, { icon: 'settings', label: 'همکاران و دسترسی' }, { icon: 'gift', label: 'ماژول‌ها' }] }
+],
+tabsTop: [{ label: 'کدهای تخفیف', count: 5 }, { label: 'تخفیف بسته‌ها', count: 2 }],
+chips: [{ label: 'فعال', count: 2, on: true }, { label: 'زمان‌بندی‌شده', count: 1 }, { label: 'تمام‌شده', count: 2 }],
+kinds: [{ value: 'percent', label: 'درصد' }, { value: 'fixed', label: 'مبلغ ثابت' }],
+scopes: [{ value: 'all', label: 'همه بازی‌ها' }, { value: 'pubg', label: 'PUBG Mobile' }, { value: 'ff', label: 'Free Fire' }, { value: 'gift', label: 'گیفت‌کارت‌ها' }],
+codes: [
+{ code: 'PAEEZ10', range: '۱ تا ۳۰ آبان', value: '۱۰٪ تا ۱۰۰ هزار', rule: 'سبد بالای ۳۰۰ هزار، یک بار', used: '۸۴ از ۵۰۰', state: 'فعال', tone: 'ok', bg: 'var(--brand-soft)' },
+{ code: 'FIRST50', range: 'بدون پایان', value: '۵۰ هزار تومان', rule: 'فقط اولین خرید', used: '۴۱۲', state: 'فعال', tone: 'ok', bg: 'transparent' },
+{ code: 'YALDA', range: '۲۵ تا ۳۰ آذر', value: '۱۵٪ تا ۲۰۰ هزار', rule: 'همه بازی‌ها', used: '۰ از ۱۰۰۰', state: 'زمان‌بندی‌شده', tone: 'info', bg: 'transparent' },
+{ code: 'FF20', range: '۱ تا ۱۰ مهر', value: '۲۰٪ تا ۵۰ هزار', rule: 'فقط Free Fire', used: '۳۰۰ از ۳۰۰', state: 'تمام‌شده', tone: 'neutral', bg: 'transparent' },
+{ code: 'MEHR5', range: '۱ تا ۳۰ مهر', value: '۵٪', rule: 'همه بازی‌ها', used: '۱٬۲۰۴', state: 'تمام‌شده', tone: 'neutral', bg: 'transparent' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>جزئیات سفارش — موبایل</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="width: 390px; min-height: 1700px; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<x-import component-from-global-scope="Bixy.SiteHeader" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg" cart-count="{{zero}}"></x-import>
+<main style="display: flex; flex-direction: column; gap: 20px; padding: 16px 16px 32px">
+<x-import component-from-global-scope="Bixy.Breadcrumb" items="{{crumbs}}"></x-import>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<h1 style="font-size: 24px; line-height: 36px; font-weight: 900">سفارش <bdi class="bx-id">#1042</bdi></h1>
+<x-import component-from-global-scope="Bixy.PaymentChip" status="confirmed"></x-import>
+</div>
+<p style="font-size: 13px; line-height: 22px; color: var(--fg-2)">۲۸ مهر، ۱۸:۴۰، ۳ ردیف، ۱ ردیف واریز شد</p>
+</div>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="font-size: 18px; line-height: 28px; font-weight: 800">ردیف‌ها</h2>
+<x-import component-from-global-scope="Bixy.DeliveryRow" index="{{one}}" of="{{three}}" pkg="325 یوسی" game="PUBG Mobile" account="{{a1}}" payment="confirmed" fulfillment="done" updated="واریز شد، ۲۸ مهر، ۱۹:۰۲"></x-import>
+<x-import component-from-global-scope="Bixy.DeliveryRow" index="{{two}}" of="{{three}}" pkg="325 یوسی" game="PUBG Mobile" account="{{a2}}" payment="confirmed" fulfillment="progress" updated="در حال انجام، ۴ دقیقه پیش"></x-import>
+<x-import component-from-global-scope="Bixy.DeliveryRow" index="{{three}}" of="{{three}}" pkg="520 الماس" game="Free Fire" account="{{a3}}" payment="confirmed" fulfillment="queue" updated="در صف انجام"></x-import>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<h2 style="font-size: 16px; line-height: 26px; font-weight: 800">پرداخت</h2>
+<x-import component-from-global-scope="Bixy.KeyValueList" items="{{pay}}"></x-import>
+</section>
+
+<x-import component-from-global-scope="Bixy.Notice" tone="info" title="اصلاح یا لغو">سفارش ثبت‌شده را خودتان ویرایش یا لغو نمی‌کنید. برای اصلاح آی‌دی یا لغو یک ردیف، از پشتیبانی درخواست بدهید.</x-import>
+<x-import component-from-global-scope="Bixy.Button" variant="secondary" size="lg" block="{{yes}}" icon="chat">درخواست از پشتیبانی برای این سفارش</x-import>
+</main>
+<div style="flex-grow: 1"></div>
+<div style="position: sticky; bottom: 0">
+<x-import component-from-global-scope="Bixy.TabBar" items="{{tabs}}" active="{{three}}"></x-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":390,"height":1700}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+yes: true, zero: 0, one: 1, two: 2, three: 3,
+crumbs: ['حساب من', 'سفارش‌ها', '#1042'],
+a1: [{ label: 'آی‌دی بازی', value: '5123456789', ltr: true }],
+a2: [{ label: 'آی‌دی بازی', value: '5198700112', ltr: true }],
+a3: [{ label: 'آی‌دی بازی', value: '884120931', ltr: true }],
+pay: [
+{ label: 'مبلغ کل', value: '۱٬۶۵۲٬۸۸۰ تومان' },
+{ label: 'از کیف پول', value: '۵۰۰٬۰۰۰ تومان' },
+{ label: 'از درگاه', value: '۱٬۱۵۲٬۸۸۰ تومان' },
+{ label: 'کد تخفیف', value: 'BIXY50', ltr: true },
+{ label: 'کد پیگیری درگاه', value: 'AB12-99821', ltr: true, copy: true }
+],
+tabs: [
+{ icon: 'home', label: 'خانه' },
+{ icon: 'grid', label: 'بازی‌ها' },
+{ icon: 'cart', label: 'سبد' },
+{ icon: 'receipt', label: 'سفارش‌ها' },
+{ icon: 'user', label: 'حساب' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

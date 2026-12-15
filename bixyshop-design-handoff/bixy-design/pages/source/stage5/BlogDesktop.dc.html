@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ویرایش مقاله — دسکتاپ</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="display: flex; flex-wrap: wrap; align-items: stretch; min-height: 1450px; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<div style="flex: 0 0 264px; display: flex; flex-direction: column; padding: 12px 0 12px 0">
+<x-import component-from-global-scope="Bixy.PanelSidebar" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg" title="پنل مدیریت" user="مریم" role="مدیر فروشگاه" sections="{{sections}}" style="flex-grow: 1"></x-import>
+</div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 28px 48px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<x-import component-from-global-scope="Bixy.Breadcrumb" items="{{crumbs}}"></x-import>
+<h1 style="font-size: 24px; line-height: 36px; font-weight: 900">ویرایش مقاله</h1>
+<span style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--fg-3)"><x-import component-from-global-scope="Bixy.StatusChip" tone="neutral" size="sm" icon="edit">پیش‌نویس</x-import>آخرین ذخیره ۲ دقیقه پیش، مریم</span>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" size="sm" icon="eye">پیش‌نمایش</x-import>
+<x-import component-from-global-scope="Bixy.Button" variant="secondary" size="sm" icon="check">ذخیره پیش‌نویس</x-import>
+<x-import component-from-global-scope="Bixy.Button" variant="primary" size="sm" icon="send">انتشار</x-import>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); gap: 16px; align-items: start">
+<section style="display: flex; flex-direction: column; gap: 14px; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; min-width: 0">
+<x-import component-from-global-scope="Bixy.TextField" label="عنوان مقاله" value="آی‌دی پابجی را از کجا پیدا کنیم؟" help="۳۳ نویسه"></x-import>
+<div style="position: relative; border-radius: 18px; overflow: hidden; border: 1px solid var(--line)">
+<img src="../../../design-system/assets/Articles/article-topup-wide.png" alt="کاور مقاله" style="display: block; width: 100%; aspect-ratio: 16 / 7; object-fit: cover">
+<div style="position: absolute; inset-inline-start: 12px; bottom: 12px; display: flex; gap: 8px">
+<x-import component-from-global-scope="Bixy.Button" variant="secondary" size="sm" icon="image">تغییر کاور</x-import>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-radius: 14px; background: var(--surface-2)">
+<sc-for list="{{tools}}" as="t" hint-placeholder-count="6">
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" size="sm" icon="{{t.icon}}">{{t.label}}</x-import>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 4px 4px 8px; font-size: 15px; line-height: 28px">
+<p style="margin: 0">آی‌دی پابجی همان شماره‌ای است که یوسی به آن واریز می‌شود. اگر یک رقم اشتباه باشد، بسته به اکانت دیگری می‌رسد؛ برای همین پیش از خرید آن را از داخل بازی کپی کنید.</p>
+<h2 style="font-size: 18px; line-height: 30px; font-weight: 800; margin: 0">مرحله ۱: پروفایل را باز کنید</h2>
+<p style="margin: 0">در صفحه اصلی بازی روی عکس پروفایل بزنید. آی‌دی زیر نام شما و کنار نماد کپی نوشته شده است.</p>
+<div style="display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px dashed var(--line-strong); border-radius: 14px; color: var(--fg-3); font-size: 13px"><x-import component-from-global-scope="Bixy.Icon" name="image" size="{{iconMd}}"></x-import>تصویر: صفحه پروفایل بازی (برای افزودن بزنید)</div>
+<h2 style="font-size: 18px; line-height: 30px; font-weight: 800; margin: 0">مرحله ۲: آی‌دی را کپی کنید</h2>
+<p style="margin: 0; color: var(--fg-3)">متن این مرحله را اینجا بنویسید.</p>
+</div>
+</section>
+
+<div style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<section style="display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<h2 style="font-size: 16px; line-height: 26px; font-weight: 800">انتشار</h2>
+<x-import component-from-global-scope="Bixy.Select" label="وضعیت" options="{{states}}" value="draft"></x-import>
+<x-import component-from-global-scope="Bixy.TextField" label="زمان انتشار" value="۵ آبان، ۱۰:۰۰" help="خالی بماند تا همان لحظه منتشر شود"></x-import>
+<x-import component-from-global-scope="Bixy.Select" label="دسته" options="{{cats}}" value="guide"></x-import>
+<x-import component-from-global-scope="Bixy.Checkbox" label="در بخش بلاگ صفحه اصلی نشان داده شود" checked="{{yes}}"></x-import>
+</section>
+<section style="display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<h2 style="font-size: 16px; line-height: 26px; font-weight: 800">سئو</h2>
+<x-import component-from-global-scope="Bixy.TextField" label="نامک" value="find-pubg-id" dir="ltr" prefix="bixyshop.ir/blog/"></x-import>
+<x-import component-from-global-scope="Bixy.TextField" label="عنوان در نتایج جست‌وجو" value="آی‌دی پابجی را از کجا پیدا کنیم؟ | بیکسی‌شاپ" help="۴۶ از ۶۰ نویسه"></x-import>
+<x-import component-from-global-scope="Bixy.TextField" label="توضیح متا" value="آی‌دی بازی را در سه مرحله از پروفایل پابجی پیدا و کپی کنید تا یوسی به اکانت درست برسد." multiline="{{yes}}" rows="{{three}}" help="۸۷ از ۱۶۰ نویسه"></x-import>
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 14px; background: var(--surface-2)">
+<span style="font-size: 11.5px; color: var(--fg-3)">پیش‌نمایش در گوگل</span>
+<bdi dir="ltr" style="font-size: 12px; color: var(--ok); text-align: left">bixyshop.ir › blog › find-pubg-id</bdi>
+<b style="font-size: 15px; line-height: 24px; color: var(--brand-fg)">آی‌دی پابجی را از کجا پیدا کنیم؟ | بیکسی‌شاپ</b>
+<span style="font-size: 12.5px; line-height: 20px; color: var(--fg-2)">آی‌دی بازی را در سه مرحله از پروفایل پابجی پیدا و کپی کنید تا یوسی به اکانت درست برسد.</span>
+</div>
+</section>
+<section style="display: flex; flex-direction: column; gap: 8px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<h2 style="font-size: 16px; line-height: 26px; font-weight: 800">بازی و مقاله‌های مرتبط</h2>
+<x-import component-from-global-scope="Bixy.Select" label="بازی مرتبط" options="{{games}}" value="pubg" help="دکمه خرید همین بازی پایین مقاله می‌آید"></x-import>
+<sc-for list="{{related}}" as="r" hint-placeholder-count="3">
+<x-import component-from-global-scope="Bixy.Checkbox" label="{{r.t}}" checked="{{r.on}}"></x-import>
+</sc-for>
+</section>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1450}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, yes: true, no: false, iconSm: 18, iconMd: 22,
+sections: [
+{ items: [{ icon: 'home', label: 'داشبورد' }] },
+{ title: 'سفارش‌ها', items: [{ icon: 'receipt', label: 'سفارش‌ها' }, { icon: 'layers', label: 'صف مشترک', badge: 9 }] },
+{ title: 'فروشگاه', items: [{ icon: 'grid', label: 'بازی‌ها و بسته‌ها' }, { icon: 'dollar', label: 'نرخ و سود' }, { icon: 'percent', label: 'تخفیف‌ها' }] },
+{ title: 'مشتریان', items: [{ icon: 'users', label: 'مشتریان' }, { icon: 'shield', label: 'بررسی احراز', badge: 3 }, { icon: 'wallet', label: 'کیف پول و تراکنش‌ها' }, { icon: 'upload', label: 'ورود پروفایل قدیمی' }] },
+{ title: 'پشتیبانی و محتوا', items: [{ icon: 'chat', label: 'تیکت‌ها', badge: 4 }, { icon: 'image', label: 'بنرها و صفحه اصلی' }, { icon: 'file', label: 'متن‌ها و پیامک‌ها' }, { icon: 'article', label: 'بلاگ', active: true }] },
+{ title: 'تنظیمات', items: [{ icon: 'lock', label: 'سقف‌ها و سطح احراز' }, { icon: 'settings', label: 'همکاران و دسترسی' }, { icon: 'gift', label: 'ماژول‌ها' }] }
+],
+crumbs: ['بلاگ', 'آی‌دی پابجی را از کجا پیدا کنیم؟'],
+tools: [{ icon: 'file', label: 'تیتر' }, { icon: 'menu', label: 'فهرست' }, { icon: 'external', label: 'پیوند' }, { icon: 'image', label: 'تصویر' }, { icon: 'info', label: 'نکته' }, { icon: 'grid', label: 'جدول' }],
+states: [{ value: 'draft', label: 'پیش‌نویس' }, { value: 'scheduled', label: 'زمان‌بندی‌شده' }, { value: 'published', label: 'منتشرشده' }],
+cats: [{ value: 'guide', label: 'راهنمای خرید' }, { value: 'kyc', label: 'احراز و پرداخت' }, { value: 'tips', label: 'ترفند بازی' }],
+games: [{ value: 'pubg', label: 'PUBG Mobile' }, { value: 'ff', label: 'Free Fire' }, { value: 'none', label: 'بدون بازی' }],
+related: [{ t: 'فرق رویال پس و یوسی', on: true }, { t: 'خرید برای چند اکانت در یک سبد', on: true }, { t: 'چرا برای بعضی خریدها احراز لازم است؟', on: false }]
+};
+}
+}
+</script>
+</body>
+</html>

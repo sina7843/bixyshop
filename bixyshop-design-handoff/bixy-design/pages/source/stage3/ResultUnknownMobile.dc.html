@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>نتیجه پرداخت: نامشخص — موبایل</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="width: 390px; min-height: 1000px; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<x-import component-from-global-scope="Bixy.SiteHeader" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg" cart-count="{{three}}"></x-import>
+<main style="display: flex; flex-direction: column; gap: 16px; padding: 16px 16px 32px">
+<h1 class="bx-sr">نتیجه پرداخت</h1>
+<x-import component-from-global-scope="Bixy.ResultState" status="unknown" image="../../../design-system/assets/States/payment-pending.png" title="در انتظار پاسخ درگاه" description="پاسخ بانک هنوز نرسیده است. تا روشن شدن نتیجه دوباره پرداخت نکنید. این صفحه خودش به‌روز می‌شود و نتیجه را پیامک هم می‌کنیم." details="{{details}}"></x-import>
+<div style="display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; line-height: 22px; color: var(--fg-3)">
+<x-import component-from-global-scope="Bixy.Spinner" size="{{spin}}"></x-import>
+<span>بررسی خودکار هر ۱۵ ثانیه (نمونه)</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="Bixy.Button" variant="secondary" size="lg" block="{{yes}}" icon="refresh">بررسی دوباره</x-import>
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" block="{{yes}}" icon="chat">تماس با پشتیبانی</x-import>
+</div>
+</main>
+<div style="flex-grow: 1"></div>
+<div style="position: sticky; bottom: 0">
+<x-import component-from-global-scope="Bixy.TabBar" items="{{tabs}}" active="{{three}}"></x-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":390,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+yes: true, three: 3, spin: 16,
+details: [
+{ label: 'شماره سفارش', value: '#1042', ltr: true, copy: true },
+{ label: 'مبلغ', value: '۱٬۶۵۲٬۸۸۰ تومان' }
+],
+tabs: [
+{ icon: 'home', label: 'خانه' },
+{ icon: 'grid', label: 'بازی‌ها' },
+{ icon: 'cart', label: 'سبد' },
+{ icon: 'receipt', label: 'سفارش‌ها' },
+{ icon: 'user', label: 'حساب' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

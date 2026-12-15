@@ -1,0 +1,120 @@
+# BixyShop local stack: db + one-shot migrate + api + web (nginx). See docs/RUNNING.md.
+#
+# Values come from the shell or the project-root .env that the developer creates (compose reads it
+# for ${...} interpolation; pass another file with --env-file). Every default below is a mock-safe
+# placeholder; the api refuses NODE_ENV=production with them. The database has NO host port here;
+# compose.dev.yml publishes it on 127.0.0.1:55440 for local development only.
+name: bixyshop
+
+x-api-env: &api-env
+  NODE_ENV: ${NODE_ENV:-development}
+  TZ: ${TZ:-Asia/Tehran}
+  APP_LOCALE: ${APP_LOCALE:-fa-IR}
+  HOST: 0.0.0.0
+  PORT: "4100"
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  # nginx overwrites X-Forwarded-For with the real client address, so trusting it is safe here.
+  TRUST_PROXY: "true"
+  # Built from the POSTGRES_* values; the dev DATABASE_URL in .env (127.0.0.1:55440) is ignored on purpose.
+  # Keep POSTGRES_PASSWORD and APP_DB_PASSWORD URL-safe (letters, digits, - _). This is the owner (migrate);
+  # the api service overrides it with the non-owner role bixy_app (F-07).
+  DATABASE_URL: postgres://${POSTGRES_USER:-bixy}:${POSTGRES_PASSWORD:-bixy}@db:5432/${POSTGRES_DB:-bixy}
+  SESSION_SECRET: ${SESSION_SECRET:-insecure-dev-only-session-secret-change-me-0000}
+  OTP_PEPPER: ${OTP_PEPPER:-insecure-dev-only-otp-pepper-change-me-00000000}
+  MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:-aW5zZWN1cmUtZGV2LW9ubHktbWZhLWtleS0wMDAwMDA=}
+  COOKIE_SECURE: ${COOKIE_SECURE:-false}
+  # The browser origin of the web service below (not the 5180 Vite dev server).
+  PUBLIC_ORIGIN: ${COMPOSE_PUBLIC_ORIGIN:-http://localhost:${WEB_PORT:-8180}}
+  SMS_PROVIDER: ${SMS_PROVIDER:-mock}
+  DEV_INBOX_ENABLED: ${DEV_INBOX_ENABLED:-false}
+  MOCK_INBOX_PIN: ${MOCK_INBOX_PIN:-insecure-dev-inbox-pin}
+  DEV_INBOX_ALLOW_STAFF: ${DEV_INBOX_ALLOW_STAFF:-false}
+  OTP_LENGTH: ${OTP_LENGTH:-6}
+  OTP_TTL_SECONDS: ${OTP_TTL_SECONDS:-120}
+  OTP_RESEND_SECONDS: ${OTP_RESEND_SECONDS:-60}
+  SMS_HOURLY_BUDGET: ${SMS_HOURLY_BUDGET:-300}
+  LIVE_PAYMENT_ENABLED: ${LIVE_PAYMENT_ENABLED:-false}
+  LIVE_KYC_ENABLED: ${LIVE_KYC_ENABLED:-false}
+  LIVE_SMS_ENABLED: ${LIVE_SMS_ENABLED:-false}
+  LIVE_SUPPORT_ENABLED: ${LIVE_SUPPORT_ENABLED:-false}
+  PRODUCTION_CHECKOUT_ENABLED: ${PRODUCTION_CHECKOUT_ENABLED:-false}
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-bixy}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bixy}
+      POSTGRES_DB: ${POSTGRES_DB:-bixy}
+      TZ: Asia/Tehran
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks: [data]
+    healthcheck:
+      # -h 127.0.0.1: wait for the TCP listener, not the init-time unix socket
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    image: bixyshop-api:local
+    command: ["node", "--import", "tsx", "src/db/migrate.ts"]
+    environment:
+      <<: *api-env
+      # migrate gives bixy_app LOGIN with this password; the api connects with it.
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-bixy_app_local}
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [data]
+    restart: "no"
+
+  api:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    image: bixyshop-api:local
+    environment:
+      <<: *api-env
+      # Not the owner: no TRUNCATE, no DDL, only SELECT + INSERT on audit_events (migration 0003).
+      DATABASE_URL: postgres://bixy_app:${APP_DB_PASSWORD:-bixy_app_local}@db:5432/${POSTGRES_DB:-bixy}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    # Internal networks only: web is the only other member of `app`, so nothing else can reach the api (F-15).
+    networks: [app, data]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4100/api/health/live"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 10s
+    restart: unless-stopped
+
+  web:
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    image: bixyshop-web:local
+    ports:
+      # Loopback-only. nginx ignores X-Forwarded-For unless the peer is REAL_IP_FROM (default: nobody), so a
+      # forged header can't reset the per-IP limits. Behind your own proxy, set REAL_IP_FROM to its address.
+      - "127.0.0.1:${WEB_PORT:-8180}:8080"
+    environment:
+      REAL_IP_FROM: ${REAL_IP_FROM:-127.0.0.1/32}
+    networks: [edge, app]
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    restart: unless-stopped
+
+networks:
+  # web's published port. ponytail: `app`/`data` are internal (no egress); give the api an egress network
+  # when a live SMS/payment provider is wired.
+  edge: {}
+  app: { internal: true }
+  data: { internal: true }
+
+volumes:
+  db-data:

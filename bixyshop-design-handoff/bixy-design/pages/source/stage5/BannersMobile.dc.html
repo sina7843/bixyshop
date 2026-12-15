@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>پنل مدیریت: بنرها — موبایل</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="position: relative; width: 390px; min-height: 1700px; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<header style="position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 16px; background: var(--surface); border-bottom: 1px solid var(--line)">
+<img src="../../../design-system/assets/Logos/bixy-symbol-orange.svg" alt="بیکسی‌شاپ" style="width: 30px; height: 30px; flex: none">
+<div style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0">
+<b style="font-size: 14px; line-height: 22px; font-weight: 900">پنل مدیریت</b>
+<span style="font-size: 11.5px; line-height: 18px; color: var(--fg-3)">مریم، مدیر فروشگاه</span>
+</div>
+<x-import component-from-global-scope="Bixy.IconButton" icon="search" label="جست‌وجو" variant="ghost"></x-import>
+<x-import component-from-global-scope="Bixy.IconButton" icon="bell" label="اعلان‌ها" badge="{{three}}"></x-import>
+</header>
+<main style="display: flex; flex-direction: column; gap: 14px; padding: 14px 16px 28px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px">
+<h1 style="font-size: 20px; line-height: 32px; font-weight: 900">بنرهای صفحه اصلی</h1>
+<x-import component-from-global-scope="Bixy.IconButton" icon="plus" label="بنر جدید"></x-import>
+</div>
+<sc-for list="{{banners}}" as="b" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--surface); border: 1.5px solid {{b.border}}; border-radius: 16px">
+<div style="display: flex; align-items: center; gap: 8px">
+<b style="font-size: 14px; line-height: 22px; font-weight: 800; flex-grow: 1">{{b.title}}</b>
+<x-import component-from-global-scope="Bixy.StatusChip" tone="{{b.tone}}" size="sm" icon="{{no}}">{{b.state}}</x-import>
+</div>
+<sc-if value="{{b.hasImg}}" hint-placeholder-val="{{true}}">
+<img src="{{b.light}}" alt="نسخه روشن بنر" style="width: 100%; aspect-ratio: 3 / 1; object-fit: cover; border-radius: 10px; border: 1px solid var(--line)">
+</sc-if>
+<sc-if value="{{b.noImg}}" hint-placeholder-val="{{false}}">
+<div style="display: grid; place-items: center; aspect-ratio: 3 / 1; border-radius: 10px; background: var(--surface-2); color: var(--fg-3); font-size: 12px">تصویر بارگذاری نشده</div>
+</sc-if>
+<span style="font-size: 12px; color: var(--fg-3)">{{b.meta}}</span>
+</div>
+</sc-for>
+
+<section style="display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<h2 style="font-size: 15px; line-height: 24px; font-weight: 800">ویرایش: شارژ سریع بازی</h2>
+<x-import component-from-global-scope="Bixy.Switch" label="فعال" checked="{{yes}}"></x-import>
+</div>
+<x-import component-from-global-scope="Bixy.TextField" label="عنوان" value="یوسی و الماس، با قیمت لحظه‌ای"></x-import>
+<x-import component-from-global-scope="Bixy.TextField" label="متن دکمه" value="خرید یوسی"></x-import>
+<x-import component-from-global-scope="Bixy.Select" label="مقصد دکمه" options="{{targets}}" value="pubg"></x-import>
+<sc-for list="{{slots}}" as="s" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: var(--surface-2)">
+<x-import component-from-global-scope="Bixy.Icon" name="image" size="{{iconSm}}"></x-import>
+<span style="display: flex; flex-direction: column; flex-grow: 1"><b style="font-size: 12.5px; font-weight: 800">{{s.name}}</b><small style="font-size: 11px; color: var(--fg-3)">{{s.size}}</small></span>
+<x-import component-from-global-scope="Bixy.StatusChip" tone="{{s.tone}}" size="sm" icon="{{no}}">{{s.check}}</x-import>
+</div>
+</sc-for>
+<x-import component-from-global-scope="Bixy.Notice" tone="info" title="بررسی رنگ پس‌زمینه">اگر لبه تصویر هم‌رنگ صفحه باشد، هشدار «کم‌کنتراست» می‌آید.</x-import>
+<x-import component-from-global-scope="Bixy.Button" variant="primary" size="lg" block="{{yes}}" icon="check">ذخیره بنر</x-import>
+</section>
+</main>
+<div style="flex-grow: 1"></div>
+<div style="position: sticky; bottom: 0">
+<x-import component-from-global-scope="Bixy.TabBar" items="{{tabs}}" active="{{tabActive}}"></x-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":390,"height":1700}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, yes: true, no: false, iconSm: 18, iconMd: 22,
+tabs: [
+{ icon: 'home', label: 'داشبورد' },
+{ icon: 'receipt', label: 'سفارش‌ها' },
+{ icon: 'layers', label: 'صف', badge: 9 },
+{ icon: 'chat', label: 'تیکت‌ها', badge: 4 },
+{ icon: 'menu', label: 'بیشتر' }
+],
+tabActive: 4,
+banners: [
+{ title: 'شارژ سریع بازی', state: 'فعال', tone: 'ok', border: 'var(--brand)', hasImg: true, noImg: false, light: '../../../design-system/assets/Banners/hero-topup-desktop.png', dark: '../../../design-system/assets/Banners/hero-topup-desktop-dark.png', meta: 'مقصد: PUBG Mobile، از ۱ آبان، بدون پایان' },
+{ title: 'گیفت‌کارت‌ها', state: 'زمان‌بندی‌شده', tone: 'info', border: 'var(--line)', hasImg: true, noImg: false, light: '../../../design-system/assets/Banners/hero-giftcards-desktop.png', dark: '../../../design-system/assets/Banners/hero-giftcards-desktop-dark.png', meta: 'مقصد: گیفت‌کارت‌ها، از ۵ آبان تا ۲۰ آبان' },
+{ title: 'پیشنهاد ویژه', state: 'پیش‌نویس', tone: 'neutral', border: 'var(--line)', hasImg: true, noImg: false, light: '../../../design-system/assets/Banners/hero-offer-desktop.png', dark: '../../../design-system/assets/Banners/hero-offer-desktop-dark.png', meta: 'مقصد: تعیین نشده' }
+],
+targets: [{ value: 'pubg', label: 'صفحه PUBG Mobile' }, { value: 'ff', label: 'صفحه Free Fire' }, { value: 'gift', label: 'گیفت‌کارت‌ها' }, { value: 'url', label: 'آدرس دلخواه' }],
+slots: [
+{ name: 'دسکتاپ، روشن', size: '۱۹۲۰×۶۴۰', check: 'کنتراست مناسب', tone: 'ok' },
+{ name: 'دسکتاپ، تیره', size: '۱۹۲۰×۶۴۰', check: 'کنتراست مناسب', tone: 'ok' },
+{ name: 'موبایل، روشن', size: '۱۲۰۰×۶۰۰', check: 'کنتراست مناسب', tone: 'ok' },
+{ name: 'موبایل، تیره', size: '۱۲۰۰×۶۰۰', check: 'کنتراست مناسب', tone: 'ok' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>پنل مدیریت: مشتریان — موبایل</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="position: relative; width: 390px; min-height: 1600px; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<header style="position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 16px; background: var(--surface); border-bottom: 1px solid var(--line)">
+<img src="../../../design-system/assets/Logos/bixy-symbol-orange.svg" alt="بیکسی‌شاپ" style="width: 30px; height: 30px; flex: none">
+<div style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0">
+<b style="font-size: 14px; line-height: 22px; font-weight: 900">پنل مدیریت</b>
+<span style="font-size: 11.5px; line-height: 18px; color: var(--fg-3)">مریم، مدیر فروشگاه</span>
+</div>
+<x-import component-from-global-scope="Bixy.IconButton" icon="search" label="جست‌وجو" variant="ghost"></x-import>
+<x-import component-from-global-scope="Bixy.IconButton" icon="bell" label="اعلان‌ها" badge="{{three}}"></x-import>
+</header>
+<main style="display: flex; flex-direction: column; gap: 14px; padding: 14px 16px 28px">
+<h1 style="font-size: 20px; line-height: 32px; font-weight: 900">مشتریان</h1>
+<x-import component-from-global-scope="Bixy.FilterBar" search="موبایل، نام یا سفارش" chips="{{chipsM}}"></x-import>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+<a href="#" style="display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; color: var(--fg); text-decoration: none">
+<div style="display: flex; align-items: center; gap: 8px">
+<span style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0"><b style="font-size: 14px; line-height: 22px; font-weight: 800">{{r.name}}</b><bdi class="bx-id" style="font-size: 12px; color: var(--fg-3); text-align: right">{{r.phone}}</bdi></span>
+<x-import component-from-global-scope="Bixy.VerificationChip" status="{{r.ver}}" size="sm"></x-import>
+</div>
+<div style="display: flex; height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden"><div style="width: {{r.pct}}; background: {{r.barColor}}"></div></div>
+<div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--fg-2)"><span>خرید: {{r.spent}}</span><span>کیف پول: {{r.wallet}}</span></div>
+</a>
+</sc-for>
+
+<div style="position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: flex-end; background: var(--overlay)">
+<x-import component-from-global-scope="Bixy.BottomSheet" title="سارا محمدی">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; gap: 8px">
+<bdi class="bx-id" style="font-size: 13px; color: var(--fg-2); flex-grow: 1; text-align: right">0912 345 6789</bdi>
+<x-import component-from-global-scope="Bixy.VerificationChip" status="l1" size="sm"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 12px; background: var(--surface-2); border-radius: 14px">
+<div style="display: flex; justify-content: space-between; font-size: 12.5px"><span style="color: var(--fg-2)">مجموع خرید حساب</span><b>۱۸٫۹ از ۵۰ میلیون</b></div>
+<div style="display: flex; height: 8px; border-radius: 999px; background: var(--surface); overflow: hidden"><div style="width: 38%; background: var(--brand)"></div></div>
+</div>
+<x-import component-from-global-scope="Bixy.KeyValueList" items="{{detail}}"></x-import>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<x-import component-from-global-scope="Bixy.Button" variant="secondary" size="md" icon="receipt">سفارش‌ها</x-import>
+<x-import component-from-global-scope="Bixy.Button" variant="secondary" size="md" icon="wallet">اصلاح کیف پول</x-import>
+<x-import component-from-global-scope="Bixy.Button" variant="secondary" size="md" icon="shield">تغییر سطح</x-import>
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" size="md" icon="lock">مسدود کردن</x-import>
+</div>
+<span style="font-size: 11.5px; line-height: 18px; color: var(--fg-3)">هر اصلاح دستی با دلیل و نام شما ثبت می‌شود.</span>
+</div>
+</x-import>
+</div>
+</main>
+<div style="flex-grow: 1"></div>
+<div style="position: sticky; bottom: 0">
+<x-import component-from-global-scope="Bixy.TabBar" items="{{tabs}}" active="{{tabActive}}"></x-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":390,"height":1600}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, yes: true, no: false, iconSm: 18, iconMd: 22,
+tabs: [
+{ icon: 'home', label: 'داشبورد' },
+{ icon: 'receipt', label: 'سفارش‌ها' },
+{ icon: 'layers', label: 'صف', badge: 9 },
+{ icon: 'chat', label: 'تیکت‌ها', badge: 4 },
+{ icon: 'menu', label: 'بیشتر' }
+],
+tabActive: 4,
+chipsM: [{ label: 'همه', count: 2840, on: true }, { label: 'نزدیک سقف', count: 12 }, { label: 'سطح ۲', count: 38 }],
+chips: [{ label: 'همه', count: 2840, on: true }, { label: 'نزدیک سقف', count: 12 }, { label: 'سطح ۱', count: 410 }, { label: 'سطح ۲', count: 38 }, { label: 'مسدود', count: 3 }],
+rows: [
+{ name: 'سارا محمدی', phone: '0912 345 6789', ver: 'l1', pct: '38%', barColor: 'var(--brand)', spent: '۱۸٫۹ از ۵۰ میلیون', wallet: '۵۰۰٬۰۰۰', last: 'امروز', bg: 'var(--brand-soft)' },
+{ name: 'بدون نام', phone: '0935 120 4410', ver: 'unverified', pct: '82%', barColor: 'var(--warn)', spent: '۸٫۲ از ۱۰ میلیون', wallet: '۰', last: 'امروز', bg: 'transparent' },
+{ name: 'امیر رضایی', phone: '0901 778 2290', ver: 'l1', pct: '61%', barColor: 'var(--brand)', spent: '۳۰٫۵ از ۵۰ میلیون', wallet: '۱۲۰٬۰۰۰', last: 'امروز', bg: 'transparent' },
+{ name: 'نگار احمدی', phone: '0938 410 5512', ver: 'l2', pct: '22%', barColor: 'var(--brand)', spent: '۴۴ از ۲۰۰ میلیون', wallet: '۲٬۴۰۰٬۰۰۰', last: 'امروز', bg: 'transparent' },
+{ name: 'بدون نام', phone: '0919 300 0071', ver: 'unverified', pct: '9%', barColor: 'var(--brand)', spent: '۰٫۹ از ۱۰ میلیون', wallet: '۰', last: 'امروز', bg: 'transparent' },
+{ name: 'محمد کریمی', phone: '0917 882 3305', ver: 'pending', pct: '97%', barColor: 'var(--warn)', spent: '۹٫۷ از ۱۰ میلیون', wallet: '۸۹٬۰۰۰', last: 'دیروز', bg: 'transparent' },
+{ name: 'زهرا موسوی', phone: '0936 551 8820', ver: 'l2', pct: '48%', barColor: 'var(--brand)', spent: '۹۶ از ۲۰۰ میلیون', wallet: '۰', last: '۳ روز پیش', bg: 'transparent' }
+],
+detail: [
+{ label: 'عضویت', value: '۱۲ فروردین ۱۴۰۵' },
+{ label: 'سفارش‌ها', value: '۷ سفارش، ۱ برگشت وجه' },
+{ label: 'کیف پول', value: '۵۰۰٬۰۰۰ تومان' },
+{ label: 'سقف یک خرید', value: '۵٬۰۰۰٬۰۰۰ تومان' }
+],
+orders: [
+{ id: '1045', date: 'امروز ۱۸:۵۵', ful: 'queue' },
+{ id: '1042', date: 'امروز ۱۸:۴۰', ful: 'partial' },
+{ id: '1038', date: '۲۵ مهر', ful: 'done' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

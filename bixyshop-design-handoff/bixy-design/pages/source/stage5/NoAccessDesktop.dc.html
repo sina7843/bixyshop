@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>پنل همکاران: بدون دسترسی — دسکتاپ</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="display: flex; flex-wrap: wrap; align-items: stretch; min-height: 900px; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<div style="flex: 0 0 264px; display: flex; flex-direction: column; padding: 12px 0 12px 0">
+<x-import component-from-global-scope="Bixy.PanelSidebar" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg" title="پنل همکاران" user="سارا" role="همکار انجام سفارش" sections="{{sections}}" style="flex-grow: 1"></x-import>
+</div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 28px 48px; display: flex; flex-direction: column; gap: 16px">
+<h1 class="bx-sr">بدون دسترسی</h1>
+<div style="flex-grow: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 16px; min-height: 640px">
+<div style="width: 100%; max-width: 520px">
+<x-import component-from-global-scope="Bixy.EmptyState" size="lg" image="../../../design-system/assets/States/no-access.png" title="به «نرخ و سود» دسترسی ندارید" description="نقش شما «انجام سفارش» است. دسترسی هر نقش را مدیر فروشگاه در «همکاران و دسترسی» تعیین می‌کند."></x-import>
+</div>
+<div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center">
+<x-import component-from-global-scope="Bixy.Button" variant="secondary" icon="layers">رفتن به صف مشترک</x-import>
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" icon="send">درخواست دسترسی از مدیر</x-import>
+</div>
+<span style="font-size: 12px; color: var(--fg-3)">درخواست شما با نام و زمان برای مدیر فرستاده می‌شود.</span>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, yes: true, no: false, iconSm: 18, iconMd: 22,
+sections: [
+{ title: 'سفارش‌ها', items: [{ icon: 'layers', label: 'صف مشترک', badge: 9 }, { icon: 'receipt', label: 'سفارش‌ها' }] },
+{ title: 'فروشگاه', items: [{ icon: 'grid', label: 'بازی‌ها و بسته‌ها', locked: true }, { icon: 'dollar', label: 'نرخ و سود', active: true, locked: true }, { icon: 'percent', label: 'تخفیف‌ها', locked: true }] },
+{ title: 'مشتریان', items: [{ icon: 'users', label: 'مشتریان', locked: true }, { icon: 'shield', label: 'بررسی احراز', locked: true }] },
+{ title: 'پشتیبانی', items: [{ icon: 'chat', label: 'تیکت‌ها', badge: 4 }] }
+]
+};
+}
+}
+</script>
+</body>
+</html>

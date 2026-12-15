@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>پنل مشتری: سفارش‌ها — دسکتاپ</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="display: flex; flex-direction: column; min-height: 1200px; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<x-import component-from-global-scope="Bixy.SiteHeader" layout="desktop" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg" cart-count="{{zero}}" links="{{links}}" user="حساب من"></x-import>
+<main style="width: 100%; max-width: 1200px; box-sizing: border-box; margin: 0 auto; padding: 32px 32px 64px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<aside style="flex: 0 0 264px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 24px">
+<div style="display: flex; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--line)">
+<span style="width: 44px; height: 44px; border-radius: 50%; background: var(--brand-soft); color: var(--brand-fg); display: grid; place-items: center; flex: none"><x-import component-from-global-scope="Bixy.Icon" name="user" size="{{iconMd}}"></x-import></span>
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+<bdi class="bx-id" style="font-size: 14px; font-weight: 800; text-align: right">0912 345 6789</bdi>
+<x-import component-from-global-scope="Bixy.VerificationChip" status="l1" size="sm"></x-import>
+</div>
+</div>
+<nav style="display: flex; flex-direction: column; gap: 4px">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+<sc-if value="{{n.active}}" hint-placeholder-val="{{false}}">
+<a href="{{n.href}}" style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px; border-radius: 14px; background: var(--brand-soft); color: var(--brand-fg); font-size: 14px; font-weight: 800; text-decoration: none"><x-import component-from-global-scope="Bixy.Icon" name="{{n.icon}}" size="{{iconSm}}"></x-import>{{n.label}}</a>
+</sc-if>
+<sc-if value="{{n.idle}}" hint-placeholder-val="{{true}}">
+<a href="{{n.href}}" style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px; border-radius: 14px; color: var(--fg-2); font-size: 14px; font-weight: 700; text-decoration: none"><x-import component-from-global-scope="Bixy.Icon" name="{{n.icon}}" size="{{iconSm}}"></x-import>{{n.label}}</a>
+</sc-if>
+</sc-for>
+</nav>
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" size="sm" icon="logout">خروج</x-import>
+</aside>
+
+<section style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; line-height: 18px; color: var(--fg-3)">موجودی کیف پول</span><b style="font-size: 20px; line-height: 30px; font-weight: 900">۵۰۰٬۰۰۰ <span style="font-size: 12px; font-weight: 500; color: var(--fg-3)">تومان</span></b></div>
+<x-import component-from-global-scope="Bixy.Button" variant="secondary" size="sm" icon="plus">شارژ</x-import>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; line-height: 18px; color: var(--fg-3)">احراز هویت</span><x-import component-from-global-scope="Bixy.VerificationChip" status="l1"></x-import></div>
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" size="sm" icon-end="chevron-left">سقف‌ها</x-import>
+</div>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap">
+<h1 style="font-size: 24px; line-height: 36px; font-weight: 900">سفارش‌ها</h1>
+<x-import component-from-global-scope="Bixy.Tabs" items="{{filters}}" active="{{zero}}"></x-import>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start">
+<x-import component-from-global-scope="Bixy.OrderCard" id="1042" date="۲۸ مهر، ۱۸:۴۰" total="{{t1}}" payment="confirmed" done="{{one}}" rows="{{three}}" items="{{i1}}"></x-import>
+<x-import component-from-global-scope="Bixy.OrderCard" id="1038" date="۲۵ مهر" total="{{t2}}" payment="confirmed" done="{{one}}" rows="{{one}}" items="{{i2}}"></x-import>
+<x-import component-from-global-scope="Bixy.OrderCard" id="1031" date="۱۹ مهر" total="{{t3}}" payment="confirmed" done="{{two}}" rows="{{two}}" items="{{i3}}"></x-import>
+<x-import component-from-global-scope="Bixy.OrderCard" id="1024" date="۱۰ مهر" total="{{t4}}" payment="refunded" done="{{zero}}" rows="{{one}}" items="{{i4}}"></x-import>
+</div>
+<div style="display: flex; justify-content: center">
+<x-import component-from-global-scope="Bixy.Pagination" page="{{one}}" pages="{{two}}"></x-import>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+renderVals() {
+const active = 0;
+const items = [
+{ icon: 'receipt', label: 'سفارش‌ها', href: 'PanelOrdersDesktop.dc.html' },
+{ icon: 'shield', label: 'احراز هویت', href: 'PanelVerifyDesktop.dc.html' },
+{ icon: 'wallet', label: 'کیف پول', href: 'PanelWalletDesktop.dc.html' },
+{ icon: 'chat', label: 'پشتیبانی', href: 'PanelSupportDesktop.dc.html' },
+{ icon: 'user', label: 'اطلاعات حساب', href: 'PanelAccountDesktop.dc.html' }
+];
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, two: 2, three: 3, iconSm: 18, iconMd: 22,
+links: ['خانه', 'بازی‌ها', 'گیفت‌کارت', 'بلاگ', 'تماس با ما'],
+nav: items.map((x, i) => ({ ...x, active: i === active, idle: i !== active })),
+filters: [{ label: 'همه', count: 7 }, { label: 'در حال انجام', count: 1 }, { label: 'انجام‌شده', count: 6 }],
+t1: 1652880, t2: 412300, t3: 1278240, t4: 639120,
+i1: ['325 یوسی × ۲ اکانت', '520 الماس Free Fire'],
+i2: ['520 الماس Free Fire'],
+i3: ['325 یوسی × ۲ اکانت'],
+i4: ['325 یوسی، برگشت به کیف پول']
+};
+}
+}
+</script>
+</body>
+</html>

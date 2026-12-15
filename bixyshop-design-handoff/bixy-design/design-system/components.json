@@ -1,0 +1,959 @@
+{
+ "note": "Every DS component, its docs, live preview and reference renders (900px wide, light and dark).",
+ "components": [
+  {
+   "name": "Accordion",
+   "readme": "design-system/components/Accordion/README.md",
+   "preview": "design-system/components/Accordion/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/Accordion.light.html",
+    "dark": "design-system/gallery/Accordion.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/Accordion.light.png",
+    "dark": "design-system/reference/Accordion.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "پرسش‌های پرتکرار و راهنمای اطلاعات، زیر بخش خرید در صفحه بازی. محتوای آن از پنل (A13) می‌آید. پرسش باز قاب یاسی دارد. پیش‌فرض این است که فقط پرسش اول باز باشد."
+  },
+  {
+   "name": "ArticleCard",
+   "readme": "design-system/components/ArticleCard/README.md",
+   "preview": "design-system/components/ArticleCard/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/ArticleCard.light.html",
+    "dark": "design-system/gallery/ArticleCard.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/ArticleCard.light.png",
+    "dark": "design-system/reference/ArticleCard.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "کارت مقاله در بلاگ (P06) و بخش بلاگ پایین خانه."
+  },
+  {
+   "name": "BottomSheet",
+   "readme": "design-system/components/BottomSheet/README.md",
+   "preview": "design-system/components/BottomSheet/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/BottomSheet.light.html",
+    "dark": "design-system/gallery/BottomSheet.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/BottomSheet.light.png",
+    "dark": "design-system/reference/BottomSheet.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "برگه‌ای که از پایین صفحه موبایل بالا می‌آید. کاربردهایش:"
+  },
+  {
+   "name": "Breadcrumb",
+   "readme": "design-system/components/Breadcrumb/README.md",
+   "preview": "design-system/components/Breadcrumb/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/Breadcrumb.light.html",
+    "dark": "design-system/gallery/Breadcrumb.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/Breadcrumb.light.png",
+    "dark": "design-system/reference/Breadcrumb.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "مسیر صفحه، بالای عنوان صفحه بازی، مقاله و صفحه‌های پنل. آخرین مورد پیوند نیست. در موبایل اگر طولانی شد فقط دو مورد آخر نمایش داده شوند."
+  },
+  {
+   "name": "Button",
+   "readme": "design-system/components/Button/README.md",
+   "preview": "design-system/components/Button/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/Button.light.html",
+    "dark": "design-system/gallery/Button.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/Button.light.png",
+    "dark": "design-system/reference/Button.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "دکمه‌ها همیشه قرصی‌اند و برچسبشان با فعل شروع می‌شود: «افزودن به سبد»، «پرداخت»، «برداشتن»."
+  },
+  {
+   "name": "BuyBar",
+   "readme": "design-system/components/BuyBar/README.md",
+   "preview": "design-system/components/BuyBar/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/BuyBar.light.html",
+    "dark": "design-system/gallery/BuyBar.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/BuyBar.light.png",
+    "dark": "design-system/reference/BuyBar.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "نوار چسبان پایین صفحه بازی و سبد در موبایل. جمع مبلغ در راست است و تنها دکمه `primary` در چپ."
+  },
+  {
+   "name": "CartRow",
+   "readme": "design-system/components/CartRow/README.md",
+   "preview": "design-system/components/CartRow/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/CartRow.light.html",
+    "dark": "design-system/gallery/CartRow.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/CartRow.light.png",
+    "dark": "design-system/reference/CartRow.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "ردیف سبد خرید (P03). **هر ترکیب «بسته + اکانت مقصد» یک ردیف جداست.** دو بسته یکسان برای دو آی‌دی هرگز یک ردیف با تعداد دو نمی‌شوند."
+  },
+  {
+   "name": "CategoryTile",
+   "readme": "design-system/components/CategoryTile/README.md",
+   "preview": "design-system/components/CategoryTile/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/CategoryTile.light.html",
+    "dark": "design-system/gallery/CategoryTile.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/CategoryTile.light.png",
+    "dark": "design-system/reference/CategoryTile.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "کاشی دسته‌های خانه. **تنها جای آیکن‌های سه‌بعدی در ناوبری** همین‌جاست."
+  },
+  {
+   "name": "ChatBubble",
+   "readme": "design-system/components/ChatBubble/README.md",
+   "preview": "design-system/components/ChatBubble/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/ChatBubble.light.html",
+    "dark": "design-system/gallery/ChatBubble.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/ChatBubble.light.png",
+    "dark": "design-system/reference/ChatBubble.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "پیام‌های چت پشتیبانی (برای مهمان و عضو) و تیکت (C05 و A12)."
+  },
+  {
+   "name": "ChatComposer",
+   "readme": "design-system/components/ChatComposer/README.md",
+   "preview": "design-system/components/ChatComposer/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/ChatComposer.light.html",
+    "dark": "design-system/gallery/ChatComposer.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/ChatComposer.light.png",
+    "dark": "design-system/reference/ChatComposer.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "نوار نوشتن پیام در چت و تیکت. راهنمای آن را `ChatBubble` ببین."
+  },
+  {
+   "name": "Checkbox",
+   "readme": "design-system/components/Checkbox/README.md",
+   "preview": "design-system/components/Checkbox/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/Checkbox.light.html",
+    "dark": "design-system/gallery/Checkbox.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/Checkbox.light.png",
+    "dark": "design-system/reference/Checkbox.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "انتخاب مستقل بله یا خیر در فرم‌ها و انتخاب ردیف‌های جدول مدیر."
+  },
+  {
+   "name": "CouponField",
+   "readme": "design-system/components/CouponField/README.md",
+   "preview": "design-system/components/CouponField/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/CouponField.light.html",
+    "dark": "design-system/gallery/CouponField.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/CouponField.light.png",
+    "dark": "design-system/reference/CouponField.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "ورود کد تخفیف در سبد خرید."
+  },
+  {
+   "name": "DataTable",
+   "readme": "design-system/components/DataTable/README.md",
+   "preview": "design-system/components/DataTable/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/DataTable.light.html",
+    "dark": "design-system/gallery/DataTable.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/DataTable.light.png",
+    "dark": "design-system/reference/DataTable.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "جدول پنل مدیر برای صف، سفارش‌ها، مشتریان و تراکنش‌ها."
+  },
+  {
+   "name": "DeliveryRow",
+   "readme": "design-system/components/DeliveryRow/README.md",
+   "preview": "design-system/components/DeliveryRow/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/DeliveryRow.light.html",
+    "dark": "design-system/gallery/DeliveryRow.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/DeliveryRow.light.png",
+    "dark": "design-system/reference/DeliveryRow.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "ردیف تحویل در جزئیات سفارش مشتری (C02) و مدیر (A02). هر ردیف یعنی یک بسته برای یک اکانت."
+  },
+  {
+   "name": "EmptyState",
+   "readme": "design-system/components/EmptyState/README.md",
+   "preview": "design-system/components/EmptyState/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/EmptyState.light.html",
+    "dark": "design-system/gallery/EmptyState.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/EmptyState.light.png",
+    "dark": "design-system/reference/EmptyState.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "حالت خالی یک بخش، با تصویر سه‌بعدی، عنوان، یک جمله توضیح و یک اقدام."
+  },
+  {
+   "name": "FilterBar",
+   "readme": "design-system/components/FilterBar/README.md",
+   "preview": "design-system/components/FilterBar/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/FilterBar.light.html",
+    "dark": "design-system/gallery/FilterBar.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/FilterBar.light.png",
+    "dark": "design-system/reference/FilterBar.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "جست‌وجو و فیلترهای سریع بالای صف و فهرست‌های پنل. چیپ فعال تیره است تا با وضعیت‌ها اشتباه نشود."
+  },
+  {
+   "name": "FulfillmentChip",
+   "readme": "design-system/components/FulfillmentChip/README.md",
+   "preview": "design-system/components/FulfillmentChip/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/FulfillmentChip.light.html",
+    "dark": "design-system/gallery/FulfillmentChip.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/FulfillmentChip.light.png",
+    "dark": "design-system/reference/FulfillmentChip.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "وضعیت **انجام** یک ردیف تحویل، یعنی یک بسته برای یک اکانت."
+  },
+  {
+   "name": "GameCard",
+   "readme": "design-system/components/GameCard/README.md",
+   "preview": "design-system/components/GameCard/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/GameCard.light.html",
+    "dark": "design-system/gallery/GameCard.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/GameCard.light.png",
+    "dark": "design-system/reference/GameCard.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "کارت بازی در خانه، فهرست بازی‌ها و نتایج جست‌وجو."
+  },
+  {
+   "name": "HeroBanner",
+   "readme": "design-system/components/HeroBanner/README.md",
+   "preview": "design-system/components/HeroBanner/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/HeroBanner.light.html",
+    "dark": "design-system/gallery/HeroBanner.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/HeroBanner.light.png",
+    "dark": "design-system/reference/HeroBanner.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "بنر چرخشی بالای خانه (P01). تصویر، متن و دکمه هر بنر از پنل محتوا (A13) می‌آیند."
+  },
+  {
+   "name": "Icon",
+   "readme": "design-system/components/Icon/README.md",
+   "preview": "design-system/components/Icon/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/Icon.light.html",
+    "dark": "design-system/gallery/Icon.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/Icon.light.png",
+    "dark": "design-system/reference/Icon.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "آیکن‌های رابط، خطی و یکدست‌اند: شبکه ۲۴ پیکسلی، خط ۱٫۹، سر و گوشه گرد، و رنگ از `currentColor`."
+  },
+  {
+   "name": "IconButton",
+   "readme": "design-system/components/IconButton/README.md",
+   "preview": "design-system/components/IconButton/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/IconButton.light.html",
+    "dark": "design-system/gallery/IconButton.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/IconButton.light.png",
+    "dark": "design-system/reference/IconButton.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "دکمه دایره‌ای فقط با آیکن برای اقدام‌های آشنا: سبد، منو، اعلان، کپی، ویرایش و حذف ردیف. `label` اجباری است و هم متن صفحه‌خوان و هم tooltip را می‌سازد."
+  },
+  {
+   "name": "KeyValueList",
+   "readme": "design-system/components/KeyValueList/README.md",
+   "preview": "design-system/components/KeyValueList/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/KeyValueList.light.html",
+    "dark": "design-system/gallery/KeyValueList.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/KeyValueList.light.png",
+    "dark": "design-system/reference/KeyValueList.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "فهرست اطلاعات «عنوان: مقدار» در جزئیات سفارش، پرداخت، پروفایل مشتری و نتیجه پرداخت."
+  },
+  {
+   "name": "LevelCard",
+   "readme": "design-system/components/LevelCard/README.md",
+   "preview": "design-system/components/LevelCard/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/LevelCard.light.html",
+    "dark": "design-system/gallery/LevelCard.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/LevelCard.light.png",
+    "dark": "design-system/reference/LevelCard.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "توضیح احراز لازم در مسیر خرید و صفحه احراز (C03)."
+  },
+  {
+   "name": "Modal",
+   "readme": "design-system/components/Modal/README.md",
+   "preview": "design-system/components/Modal/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/Modal.light.html",
+    "dark": "design-system/gallery/Modal.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/Modal.light.png",
+    "dark": "design-system/reference/Modal.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "پنجره تأیید برای اقدام‌های حساس و برگشت‌ناپذیر: برگشت وجه، انتقال مسئول، بازگرداندن به صف و حذف."
+  },
+  {
+   "name": "Notice",
+   "readme": "design-system/components/Notice/README.md",
+   "preview": "design-system/components/Notice/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/Notice.light.html",
+    "dark": "design-system/gallery/Notice.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/Notice.light.png",
+    "dark": "design-system/reference/Notice.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "پیام درون‌صفحه‌ای که اطلاعات می‌دهد یا اقدامی می‌خواهد."
+  },
+  {
+   "name": "OrderCard",
+   "readme": "design-system/components/OrderCard/README.md",
+   "preview": "design-system/components/OrderCard/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/OrderCard.light.html",
+    "dark": "design-system/gallery/OrderCard.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/OrderCard.light.png",
+    "dark": "design-system/reference/OrderCard.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "کارت یک سفارش در فهرست سفارش‌های مشتری (C01): شماره، تاریخ، خلاصه اقلام، وضعیت مالی، پیشرفت انجام («۱ از ۲ ردیف انجام شده») و مبلغ."
+  },
+  {
+   "name": "OrderSummary",
+   "readme": "design-system/components/OrderSummary/README.md",
+   "preview": "design-system/components/OrderSummary/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/OrderSummary.light.html",
+    "dark": "design-system/gallery/OrderSummary.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/OrderSummary.light.png",
+    "dark": "design-system/reference/OrderSummary.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "خلاصه مبلغ در سبد، پرداخت و جزئیات سفارش."
+  },
+  {
+   "name": "OtpInput",
+   "readme": "design-system/components/OtpInput/README.md",
+   "preview": "design-system/components/OtpInput/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/OtpInput.light.html",
+    "dark": "design-system/gallery/OtpInput.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/OtpInput.light.png",
+    "dark": "design-system/reference/OtpInput.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "ورود کد پیامکی در صفحه ورود (P04)، به‌صورت خانه‌های جدا و چپ‌به‌راست."
+  },
+  {
+   "name": "PackagePicker",
+   "readme": "design-system/components/PackagePicker/README.md",
+   "preview": "design-system/components/PackagePicker/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/PackagePicker.light.html",
+    "dark": "design-system/gallery/PackagePicker.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/PackagePicker.light.png",
+    "dark": "design-system/reference/PackagePicker.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "انتخاب بسته در صفحه بازی (P02): **فهرست جمع‌وجور**، نه منوی کشویی و نه کارت‌های بزرگ. با انتخاب بسته، فقط فرم اطلاعات همان بسته زیر فهرست باز می‌شود."
+  },
+  {
+   "name": "Pagination",
+   "readme": "design-system/components/Pagination/README.md",
+   "preview": "design-system/components/Pagination/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/Pagination.light.html",
+    "dark": "design-system/gallery/Pagination.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/Pagination.light.png",
+    "dark": "design-system/reference/Pagination.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "صفحه‌بندی جدول‌های پنل و فهرست بلاگ. در RTL «صفحه قبل» در راست است. در موبایل، به‌جای این جزء از «نمایش بیشتر» استفاده کن."
+  },
+  {
+   "name": "PanelSidebar",
+   "readme": "design-system/components/PanelSidebar/README.md",
+   "preview": "design-system/components/PanelSidebar/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/PanelSidebar.light.html",
+    "dark": "design-system/gallery/PanelSidebar.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/PanelSidebar.light.png",
+    "dark": "design-system/reference/PanelSidebar.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "منوی کناری پنل مشترک مدیر و همکار، با بخش‌های سفارش‌ها، فروشگاه و قیمت، مشتریان و احراز، پرداخت و کیف پول، پشتیبانی، محتوا، و تنظیمات و دسترسی."
+  },
+  {
+   "name": "PaymentChip",
+   "readme": "design-system/components/PaymentChip/README.md",
+   "preview": "design-system/components/PaymentChip/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/PaymentChip.light.html",
+    "dark": "design-system/gallery/PaymentChip.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/PaymentChip.light.png",
+    "dark": "design-system/reference/PaymentChip.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "وضعیت **مالی** سفارش یا ردیف."
+  },
+  {
+   "name": "PaymentMethod",
+   "readme": "design-system/components/PaymentMethod/README.md",
+   "preview": "design-system/components/PaymentMethod/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/PaymentMethod.light.html",
+    "dark": "design-system/gallery/PaymentMethod.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/PaymentMethod.light.png",
+    "dark": "design-system/reference/PaymentMethod.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "انتخاب روش پرداخت: درگاه، کیف پول، یا کیف پول به‌همراه درگاه."
+  },
+  {
+   "name": "PriceTag",
+   "readme": "design-system/components/PriceTag/README.md",
+   "preview": "design-system/components/PriceTag/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/PriceTag.light.html",
+    "dark": "design-system/gallery/PriceTag.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/PriceTag.light.png",
+    "dark": "design-system/reference/PriceTag.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "نمایش مبلغ به تومان، با ارقام فارسی، جداکننده «٬» و ارقام جدول‌وار."
+  },
+  {
+   "name": "ProgressSteps",
+   "readme": "design-system/components/ProgressSteps/README.md",
+   "preview": "design-system/components/ProgressSteps/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/ProgressSteps.light.html",
+    "dark": "design-system/gallery/ProgressSteps.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/ProgressSteps.light.png",
+    "dark": "design-system/reference/ProgressSteps.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "نمایش مراحل یک فرایند. حالت عمودی برای احراز (C03) است و حالت فشرده (`compact`) برای سربرگ مسیر پرداخت."
+  },
+  {
+   "name": "QueueCard",
+   "readme": "design-system/components/QueueCard/README.md",
+   "preview": "design-system/components/QueueCard/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/QueueCard.light.html",
+    "dark": "design-system/gallery/QueueCard.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/QueueCard.light.png",
+    "dark": "design-system/reference/QueueCard.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "یک ردیف از صف مشترک همکاران (A01). یعنی یک بسته برای یک اکانت."
+  },
+  {
+   "name": "RadioGroup",
+   "readme": "design-system/components/RadioGroup/README.md",
+   "preview": "design-system/components/RadioGroup/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/RadioGroup.light.html",
+    "dark": "design-system/gallery/RadioGroup.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/RadioGroup.light.png",
+    "dark": "design-system/reference/RadioGroup.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "انتخاب یک گزینه از چند گزینه که همه باید دیده شوند."
+  },
+  {
+   "name": "ResultState",
+   "readme": "design-system/components/ResultState/README.md",
+   "preview": "design-system/components/ResultState/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/ResultState.light.html",
+    "dark": "design-system/gallery/ResultState.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/ResultState.light.png",
+    "dark": "design-system/reference/ResultState.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "صفحه نتیجه پرداخت (P05) و نتیجه شارژ کیف پول."
+  },
+  {
+   "name": "SegmentedControl",
+   "readme": "design-system/components/SegmentedControl/README.md",
+   "preview": "design-system/components/SegmentedControl/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/SegmentedControl.light.html",
+    "dark": "design-system/gallery/SegmentedControl.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/SegmentedControl.light.png",
+    "dark": "design-system/reference/SegmentedControl.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "انتخاب بین ۲ تا ۴ گزینه هم‌ارز. در صفحه بازی، **انتخاب خدمت** فقط برای بازی‌هایی نمایش داده می‌شود که چند خدمت دارند."
+  },
+  {
+   "name": "Select",
+   "readme": "design-system/components/Select/README.md",
+   "preview": "design-system/components/Select/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/Select.light.html",
+    "dark": "design-system/gallery/Select.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/Select.light.png",
+    "dark": "design-system/reference/Select.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "فهرست کشویی برای انتخاب از بین چند گزینه، مثل سرور بازی، گروه نرخ و نقش همکار."
+  },
+  {
+   "name": "SiteFooter",
+   "readme": "design-system/components/SiteFooter/README.md",
+   "preview": "design-system/components/SiteFooter/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/SiteFooter.light.html",
+    "dark": "design-system/gallery/SiteFooter.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/SiteFooter.light.png",
+    "dark": "design-system/reference/SiteFooter.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "فوتر همه صفحه‌های عمومی: معرفی کوتاه، راه‌های تماس، ساعت پاسخ‌گویی، دکمه گفت‌وگو و ستون‌های پیوند."
+  },
+  {
+   "name": "SiteHeader",
+   "readme": "design-system/components/SiteHeader/README.md",
+   "preview": "design-system/components/SiteHeader/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/SiteHeader.light.html",
+    "dark": "design-system/gallery/SiteHeader.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/SiteHeader.light.png",
+    "dark": "design-system/reference/SiteHeader.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "هدر سایت عمومی: لوگو در راست، و در چپ جست‌وجو، سبد با شمارنده و منو یا حساب."
+  },
+  {
+   "name": "Skeleton",
+   "readme": "design-system/components/Skeleton/README.md",
+   "preview": "design-system/components/Skeleton/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/Skeleton.light.html",
+    "dark": "design-system/gallery/Skeleton.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/Skeleton.light.png",
+    "dark": "design-system/reference/Skeleton.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "جای‌نگهدار خاکستری‌یاسی در زمان بارگذاری فهرست‌ها و کارت‌ها. شکل آن شبیه محتوای نهایی است، مثلاً کاور ۵۲ پیکسلی و دو خط متن. با `prefers-reduced-motion` ثابت می‌ماند."
+  },
+  {
+   "name": "Spinner",
+   "readme": "design-system/components/Spinner/README.md",
+   "preview": "design-system/components/Spinner/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/Spinner.light.html",
+    "dark": "design-system/gallery/Spinner.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/Spinner.light.png",
+    "dark": "design-system/reference/Spinner.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "نشانگر انتظار کوتاه، داخل دکمه (`Button loading`) یا کنار یک وضعیت. برای انتظار طولانی‌تر از `Skeleton` یا `ResultState` با وضعیت `pending` استفاده کن. با `prefers-reduced-motion` کندتر می‌چرخد."
+  },
+  {
+   "name": "StatCard",
+   "readme": "design-system/components/StatCard/README.md",
+   "preview": "design-system/components/StatCard/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/StatCard.light.html",
+    "dark": "design-system/gallery/StatCard.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/StatCard.light.png",
+    "dark": "design-system/reference/StatCard.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "عدد خلاصه در بالای صف یا پیشخوان پنل. فقط وقتی استفاده شود که عدد واقعاً کار بعدی را مشخص کند. آمار نمایشی بی‌کاربرد ساخته نشود."
+  },
+  {
+   "name": "StatusChip",
+   "readme": "design-system/components/StatusChip/README.md",
+   "preview": "design-system/components/StatusChip/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/StatusChip.light.html",
+    "dark": "design-system/gallery/StatusChip.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/StatusChip.light.png",
+    "dark": "design-system/reference/StatusChip.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "برچسب کوچک وضعیت، که همیشه **متن و آیکن** دارد و رنگ به‌تنهایی معنا را منتقل نمی‌کند."
+  },
+  {
+   "name": "Switch",
+   "readme": "design-system/components/Switch/README.md",
+   "preview": "design-system/components/Switch/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/Switch.light.html",
+    "dark": "design-system/gallery/Switch.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/Switch.light.png",
+    "dark": "design-system/reference/Switch.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "کلید روشن و خاموش با اثر فوری، در تنظیمات اطلاع‌رسانی (A16) و کلید ماژول‌ها."
+  },
+  {
+   "name": "TabBar",
+   "readme": "design-system/components/TabBar/README.md",
+   "preview": "design-system/components/TabBar/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/TabBar.light.html",
+    "dark": "design-system/gallery/TabBar.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/TabBar.light.png",
+    "dark": "design-system/reference/TabBar.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "ناوبری پایین موبایل در سایت و پنل مشتری، با پنج مقصد: خانه، بازی‌ها، سبد (با شمارنده)، سفارش‌ها و حساب."
+  },
+  {
+   "name": "Tabs",
+   "readme": "design-system/components/Tabs/README.md",
+   "preview": "design-system/components/Tabs/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/Tabs.light.html",
+    "dark": "design-system/gallery/Tabs.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/Tabs.light.png",
+    "dark": "design-system/reference/Tabs.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "جابه‌جایی بین نماهای هم‌سطح."
+  },
+  {
+   "name": "TextField",
+   "readme": "design-system/components/TextField/README.md",
+   "preview": "design-system/components/TextField/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/TextField.light.html",
+    "dark": "design-system/gallery/TextField.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/TextField.light.png",
+    "dark": "design-system/reference/TextField.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "فیلد متنی با برچسب بالای کادر و راهنما یا خطا زیر آن. همه فرم‌های محصول، احراز و پشتیبانی از همین ساخته می‌شوند."
+  },
+  {
+   "name": "TicketItem",
+   "readme": "design-system/components/TicketItem/README.md",
+   "preview": "design-system/components/TicketItem/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/TicketItem.light.html",
+    "dark": "design-system/gallery/TicketItem.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/TicketItem.light.png",
+    "dark": "design-system/reference/TicketItem.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "ردیف فهرست تیکت‌ها: موضوع، ارجاع سفارش، زمان و وضعیت («باز»، «پاسخ داده شد»، «در انتظار پاسخ»، «بسته شد»). نقطه نارنجی یعنی پاسخ خوانده‌نشده."
+  },
+  {
+   "name": "Toast",
+   "readme": "design-system/components/Toast/README.md",
+   "preview": "design-system/components/Toast/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/Toast.light.html",
+    "dark": "design-system/gallery/Toast.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/Toast.light.png",
+    "dark": "design-system/reference/Toast.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "پیام گذرا در پایین صفحه، بالای نوار تب، بعد از یک اقدام: «به سبد اضافه شد»، «آی‌دی کپی شد»."
+  },
+  {
+   "name": "VerificationChip",
+   "readme": "design-system/components/VerificationChip/README.md",
+   "preview": "design-system/components/VerificationChip/preview.html",
+   "gallery": {
+    "light": "design-system/gallery/VerificationChip.light.html",
+    "dark": "design-system/gallery/VerificationChip.dark.html"
+   },
+   "reference": {
+    "light": "design-system/reference/VerificationChip.light.png",
+    "dark": "design-system/reference/VerificationChip.dark.png"
+   },
+   "viewport": {
+    "width": 900,
+    "height": 600
+   },
+   "summary": "وضعیت **احراز خریدار** در صف و جزئیات مدیر."
+  }
+ ]
+}

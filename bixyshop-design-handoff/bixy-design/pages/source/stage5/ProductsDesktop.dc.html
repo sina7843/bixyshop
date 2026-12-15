@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>پنل مدیریت: بازی‌ها و بسته‌ها — دسکتاپ</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="display: flex; flex-wrap: wrap; align-items: stretch; min-height: 1250px; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<div style="flex: 0 0 264px; display: flex; flex-direction: column; padding: 12px 0 12px 0">
+<x-import component-from-global-scope="Bixy.PanelSidebar" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg" title="پنل مدیریت" user="مریم" role="مدیر فروشگاه" sections="{{sections}}" style="flex-grow: 1"></x-import>
+</div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 28px 48px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h1 style="font-size: 24px; line-height: 36px; font-weight: 900">بازی‌ها و بسته‌ها</h1>
+<p style="font-size: 13px; line-height: 22px; color: var(--fg-2)">قیمت‌ها، فیلدهای فرم سفارش و تصویر هر بازی. ارقام نمونه‌اند.</p>
+</div>
+<x-import component-from-global-scope="Bixy.Button" variant="secondary" size="sm" icon="plus">بازی یا خدمت جدید</x-import>
+</div>
+
+<div style="display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; align-items: start">
+<section style="display: flex; flex-direction: column; gap: 6px; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<x-import component-from-global-scope="Bixy.FilterBar" search="جست‌وجوی بازی" chips="{{noChips}}"></x-import>
+<sc-for list="{{games}}" as="g" hint-placeholder-count="6">
+<a href="#" style="display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 10px; border-radius: 12px; text-decoration: none; color: var(--fg); background: {{g.bg}}">
+<span style="width: 34px; height: 34px; border-radius: 10px; background: var(--surface-2); color: var(--fg-2); display: grid; place-items: center; flex: none"><x-import component-from-global-scope="Bixy.Icon" name="{{g.icon}}" size="{{iconSm}}"></x-import></span>
+<span style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0"><b style="font-size: 13.5px; line-height: 20px; font-weight: 800">{{g.name}}</b><small style="font-size: 11.5px; color: var(--fg-3)">{{g.meta}}</small></span>
+<x-import component-from-global-scope="Bixy.StatusChip" tone="{{g.tone}}" size="sm" icon="{{no}}">{{g.state}}</x-import>
+</a>
+</sc-for>
+</section>
+
+<div style="display: flex; flex-direction: column; gap: 14px">
+<section style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<div style="display: flex; flex-direction: column; flex-grow: 1">
+<b style="font-size: 18px; line-height: 28px; font-weight: 900">PUBG Mobile</b>
+<span style="font-size: 12px; color: var(--fg-3)">خدمت: یوسی، ۶ بسته، آخرین تغییر: مریم، دیروز</span>
+</div>
+<x-import component-from-global-scope="Bixy.Switch" label="نمایش در فروشگاه" checked="{{yes}}"></x-import>
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" size="sm" icon="eye">پیش‌نمایش</x-import>
+<x-import component-from-global-scope="Bixy.Button" variant="primary" size="sm" icon="check">ذخیره تغییرات</x-import>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap">
+<h2 style="font-size: 16px; line-height: 26px; font-weight: 800">بسته‌ها</h2>
+<div style="display: flex; align-items: center; gap: 8px">
+<x-import component-from-global-scope="Bixy.StatusChip" tone="neutral" icon="clock" size="sm">فرمول نرخ و سود: منتظر تأیید فنی</x-import>
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" size="sm" icon="plus">افزودن بسته</x-import>
+</div>
+</div>
+<div tabindex="0" role="region" aria-label="جدول، با اسکرول افقی" style="overflow-x: auto">
+<table style="width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 0; font-size: 13px; line-height: 20px">
+<thead>
+<tr>
+<th style="width: 52px; text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800; border-radius: 0 10px 10px 0">تصویر</th>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800">بسته</th>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800">قیمت‌گذاری</th>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800">گروه سود</th>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800">قیمت فروش (تومان)</th>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800">برچسب</th>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800; border-radius: 10px 0 0 10px">فروش</th>
+</tr>
+</thead>
+<tbody>
+<sc-for list="{{packs}}" as="p" hint-placeholder-count="6">
+<tr>
+<td style="padding: 8px 12px; border-bottom: 1px solid var(--line)"><button type="button" aria-label="بارگذاری تصویر بسته" style="width: 36px; height: 36px; border-radius: 10px; border: 1.5px dashed var(--line-strong); background: var(--surface-2); color: var(--fg-3); display: grid; place-items: center; cursor: pointer"><x-import component-from-global-scope="Bixy.Icon" name="image" size="{{iconSm}}"></x-import></button></td>
+<td style="padding: 8px 12px; border-bottom: 1px solid var(--line); font-weight: 800">{{p.name}}</td>
+<td style="padding: 8px 12px; border-bottom: 1px solid var(--line); color: var(--fg-2)">{{p.mode}}</td>
+<td style="padding: 8px 12px; border-bottom: 1px solid var(--line); color: var(--fg-2)">{{p.group}}</td>
+<td style="padding: 8px 12px; border-bottom: 1px solid var(--line); font-weight: 800">{{p.price}}</td>
+<td style="padding: 8px 12px; border-bottom: 1px solid var(--line)"><sc-if value="{{p.hasTag}}" hint-placeholder-val="{{false}}"><x-import component-from-global-scope="Bixy.StatusChip" tone="brand" size="sm" icon="{{no}}">{{p.tag}}</x-import></sc-if></td>
+<td style="padding: 8px 12px; border-bottom: 1px solid var(--line)"><x-import component-from-global-scope="Bixy.Switch" label="{{p.onLabel}}" checked="{{p.on}}"></x-import></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<span style="font-size: 11.5px; line-height: 18px; color: var(--fg-3)">تصویر بسته اختیاری است. بدون تصویر، کاشی بسته فقط عدد و واحد را نشان می‌دهد؛ مدیریت هر وقت بخواهد تصویر را بارگذاری یا عوض می‌کند.</span>
+</section>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start">
+<section style="display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<h2 style="font-size: 16px; line-height: 26px; font-weight: 800">فیلدهای فرم سفارش</h2>
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" size="sm" icon="plus">افزودن فیلد</x-import>
+</div>
+<sc-for list="{{fields}}" as="f" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--surface-2); border-radius: 12px">
+<x-import component-from-global-scope="Bixy.Icon" name="dots" size="{{iconSm}}"></x-import>
+<span style="display: flex; flex-direction: column; flex-grow: 1"><b style="font-size: 13.5px; line-height: 20px; font-weight: 800">{{f.label}}</b><small style="font-size: 11.5px; color: var(--fg-3)">{{f.meta}}</small></span>
+<x-import component-from-global-scope="Bixy.IconButton" icon="edit" label="ویرایش فیلد" variant="ghost" size="sm"></x-import>
+</div>
+</sc-for>
+<span style="font-size: 11.5px; line-height: 18px; color: var(--fg-3)">نوع فیلدها: منتظر تأیید فنی. مشتری این فیلدها را برای هر اکانت جدا پر می‌کند.</span>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<h2 style="font-size: 16px; line-height: 26px; font-weight: 800">تصویر بازی</h2>
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 10px">
+<button type="button" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 104px; padding: 12px; border: 1.5px dashed var(--line-strong); border-radius: 14px; background: var(--surface-2); color: var(--fg-2); font: inherit; font-size: 12px; cursor: pointer"><x-import component-from-global-scope="Bixy.Icon" name="image" size="{{iconMd}}"></x-import><b style="color: var(--brand-fg)">کاور</b><span style="color: var(--fg-3)">۲٫۵:۱</span></button>
+<button type="button" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 104px; padding: 12px; border: 1.5px dashed var(--line-strong); border-radius: 14px; background: var(--surface-2); color: var(--fg-2); font: inherit; font-size: 12px; cursor: pointer"><x-import component-from-global-scope="Bixy.Icon" name="upload" size="{{iconMd}}"></x-import><b style="color: var(--brand-fg)">آیکون</b><span style="color: var(--fg-3)">۱:۱</span></button>
+</div>
+<x-import component-from-global-scope="Bixy.Notice" tone="info">بدون تصویر، پس‌زمینه جایگزین فروشگاه نمایش داده می‌شود. تصویر یا آیکون رسمی بازی را فقط با مجوز ناشر بارگذاری کنید.</x-import>
+</section>
+</div>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1250}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, yes: true, no: false, iconSm: 18, iconMd: 22,
+sections: [
+{ items: [{ icon: 'home', label: 'داشبورد' }] },
+{ title: 'سفارش‌ها', items: [{ icon: 'receipt', label: 'سفارش‌ها' }, { icon: 'layers', label: 'صف مشترک', badge: 9 }] },
+{ title: 'فروشگاه', items: [{ icon: 'grid', label: 'بازی‌ها و بسته‌ها', active: true }, { icon: 'dollar', label: 'نرخ و سود' }, { icon: 'percent', label: 'تخفیف‌ها' }] },
+{ title: 'مشتریان', items: [{ icon: 'users', label: 'مشتریان' }, { icon: 'shield', label: 'بررسی احراز', badge: 3 }, { icon: 'wallet', label: 'کیف پول و تراکنش‌ها' }, { icon: 'upload', label: 'ورود پروفایل قدیمی' }] },
+{ title: 'پشتیبانی و محتوا', items: [{ icon: 'chat', label: 'تیکت‌ها', badge: 4 }, { icon: 'image', label: 'بنرها و صفحه اصلی' }, { icon: 'file', label: 'متن‌ها و پیامک‌ها' }, { icon: 'article', label: 'بلاگ' }] },
+{ title: 'تنظیمات', items: [{ icon: 'lock', label: 'سقف‌ها و سطح احراز' }, { icon: 'settings', label: 'همکاران و دسترسی' }, { icon: 'gift', label: 'ماژول‌ها' }] }
+],
+noChips: [],
+games: [
+{ icon: 'mobile', name: 'PUBG Mobile', meta: 'یوسی، ۶ بسته', state: 'فعال', tone: 'ok', bg: 'var(--brand-soft)' },
+{ icon: 'mobile', name: 'Free Fire', meta: 'الماس، ۵ بسته', state: 'فعال', tone: 'ok', bg: 'transparent' },
+{ icon: 'mobile', name: 'Call of Duty Mobile', meta: 'سی‌پی، ۴ بسته', state: 'فعال', tone: 'ok', bg: 'transparent' },
+{ icon: 'computer', name: 'Steam', meta: 'گیفت‌کارت، ۴ بسته', state: 'فعال', tone: 'ok', bg: 'transparent' },
+{ icon: 'gift', name: 'Google Play', meta: 'گیفت‌کارت، ۳ بسته', state: 'پیش‌نویس', tone: 'neutral', bg: 'transparent' },
+{ icon: 'mobile', name: 'Clash Royale', meta: 'جم، ۰ بسته', state: 'پنهان', tone: 'neutral', bg: 'transparent' }
+],
+packs: [
+{ name: '60 یوسی', mode: 'از نرخ', group: 'پایه', price: '۸۹٬۰۰۰', hasTag: false, tag: '', on: true, onLabel: 'فعال' },
+{ name: '325 یوسی', mode: 'از نرخ', group: 'پایه', price: '۴۱۲٬۴۲۵', hasTag: true, tag: 'پرفروش', on: true, onLabel: 'فعال' },
+{ name: '660 یوسی', mode: 'از نرخ', group: 'پایه', price: '۸۱۵٬۰۰۰', hasTag: false, tag: '', on: true, onLabel: 'فعال' },
+{ name: '1800 یوسی', mode: 'از نرخ', group: 'عمده', price: '۲٬۰۱۰٬۰۰۰', hasTag: false, tag: '', on: true, onLabel: 'فعال' },
+{ name: '3850 یوسی', mode: 'ثابت', group: 'عمده', price: '۴٬۱۹۰٬۰۰۰', hasTag: false, tag: '', on: false, onLabel: 'ناموجود' },
+{ name: 'Royale Pass', mode: 'ثابت', group: 'پایه', price: '۴۹۸٬۰۰۰', hasTag: true, tag: 'جدید', on: true, onLabel: 'فعال' }
+],
+fields: [
+{ label: 'آی‌دی بازیکن', meta: 'عدد، اجباری، ۸ تا ۱۲ رقم' },
+{ label: 'نام کاربری در بازی', meta: 'متن، اختیاری، برای کنترل همکار' },
+{ label: 'روش تحویل', meta: 'انتخابی: با آی‌دی' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

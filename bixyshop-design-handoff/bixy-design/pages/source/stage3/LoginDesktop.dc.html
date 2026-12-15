@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ورود — دسکتاپ</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="display: flex; flex-direction: column; min-height: 900px; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<x-import component-from-global-scope="Bixy.SiteHeader" layout="desktop" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg" cart-count="{{three}}" links="{{links}}"></x-import>
+<main style="flex-grow: 1; display: flex; align-items: center; justify-content: center; padding: 48px 32px">
+<section style="width: 100%; max-width: 920px; display: flex; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--line); border-radius: 28px; overflow: hidden; box-shadow: var(--shadow-card)">
+<div style="flex: 1 1 380px; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px; padding: 40px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="font-size: 28px; line-height: 42px; font-weight: 900">کد تأیید را وارد کنید</h1>
+<p style="font-size: 14px; line-height: 24px; color: var(--fg-2)">کد ۵ رقمی به <bdi class="bx-id" style="font-weight: 700; color: var(--fg)">0912 345 6789</bdi> فرستاده شد. <a href="#" style="font-weight: 700; color: var(--brand-fg); text-decoration: none">تغییر شماره</a></p>
+</div>
+<x-import component-from-global-scope="Bixy.OtpInput" length="{{five}}" value="482"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 22px; color: var(--fg-3)">
+<x-import component-from-global-scope="Bixy.Icon" name="clock" size="{{iconSm}}"></x-import>
+<span>ارسال دوباره کد تا <bdi class="bx-id">01:45</bdi></span>
+</div>
+<x-import component-from-global-scope="Bixy.Button" variant="primary" size="lg" block="{{yes}}" icon-end="arrow-left">ورود</x-import>
+<p style="font-size: 12px; line-height: 20px; color: var(--fg-3)">ورود فقط با شماره موبایل و کد یک‌بارمصرف است. این شماره، شماره ثابت حساب شما می‌شود و بعداً قابل تغییر نیست.</p>
+</div>
+<div style="flex: 1 1 320px; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 40px; background: var(--surface-2)">
+<img src="../../../design-system/assets/States/login-otp.png" alt="" style="width: 240px; height: 240px; object-fit: contain">
+<sc-if value="{{hasCart}}" hint-placeholder-val="{{true}}">
+<x-import component-from-global-scope="Bixy.Notice" tone="info">سبد شما (۳ ردیف) حفظ می‌شود.</x-import>
+</sc-if>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"hasCart":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+yes: true, three: 3, five: 5, iconSm: 16,
+links: ['خانه', 'بازی‌ها', 'گیفت‌کارت', 'بلاگ', 'تماس با ما'],
+hasCart: this.props.hasCart ?? true
+};
+}
+}
+</script>
+</body>
+</html>

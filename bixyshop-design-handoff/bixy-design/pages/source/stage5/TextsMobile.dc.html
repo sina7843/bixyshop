@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>پنل مدیریت: متن‌ها و پیامک‌ها — موبایل</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="position: relative; width: 390px; min-height: 1950px; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<header style="position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 16px; background: var(--surface); border-bottom: 1px solid var(--line)">
+<img src="../../../design-system/assets/Logos/bixy-symbol-orange.svg" alt="بیکسی‌شاپ" style="width: 30px; height: 30px; flex: none">
+<div style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0">
+<b style="font-size: 14px; line-height: 22px; font-weight: 900">پنل مدیریت</b>
+<span style="font-size: 11.5px; line-height: 18px; color: var(--fg-3)">مریم، مدیر فروشگاه</span>
+</div>
+<x-import component-from-global-scope="Bixy.IconButton" icon="search" label="جست‌وجو" variant="ghost"></x-import>
+<x-import component-from-global-scope="Bixy.IconButton" icon="bell" label="اعلان‌ها" badge="{{three}}"></x-import>
+</header>
+<main style="display: flex; flex-direction: column; gap: 14px; padding: 14px 16px 28px">
+<div style="display: flex; flex-direction: column">
+<h1 style="font-size: 20px; line-height: 32px; font-weight: 900">متن‌ها و پیامک‌ها</h1>
+<span style="font-size: 12px; line-height: 18px; color: var(--fg-3)">فقط متن‌های تأییدشده به مشتری می‌رسند.</span>
+</div>
+<x-import component-from-global-scope="Bixy.Tabs" items="{{tabsTop}}" active="{{zero}}"></x-import>
+
+<section style="display: flex; flex-direction: column; gap: 4px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px">
+<h2 style="font-size: 15px; line-height: 24px; font-weight: 800; margin-bottom: 6px">رویدادهایی که پیامک می‌فرستند</h2>
+<sc-for list="{{events}}" as="e" hint-placeholder-count="8">
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--line)">
+<div style="display: flex; align-items: center; gap: 8px">
+<span style="display: flex; flex-direction: column; flex-grow: 1"><b style="font-size: 13.5px; font-weight: 800">{{e.name}}</b><small style="font-size: 11.5px; color: var(--fg-3)">{{e.note}}</small></span>
+<x-import component-from-global-scope="Bixy.Switch" label="" aria-label="ارسال پیامک: {{e.name}}" checked="{{e.send}}" disabled="{{e.locked}}"></x-import>
+</div>
+<span style="font-size: 11.5px; color: var(--fg-2)">مشتری می‌تواند خاموش کند: <b>{{e.optLabel}}</b></span>
+</div>
+</sc-for>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<h2 style="font-size: 15px; line-height: 24px; font-weight: 800">قالب: انجام هر ردیف</h2>
+<x-import component-from-global-scope="Bixy.StatusChip" tone="ok" size="sm" icon="check-circle">تأییدشده</x-import>
+</div>
+<x-import component-from-global-scope="Bixy.TextField" label="متن پیامک" value="{{tpl}}" multiline="{{yes}}" rows="{{four}}" help="۶۸ نویسه، ۱ پیامک"></x-import>
+<div style="display: flex; gap: 6px; overflow-x: auto">
+<sc-for list="{{vars}}" as="v" hint-placeholder-count="4">
+<button type="button" style="flex: none; height: 30px; padding: 0 10px; border-radius: 999px; border: 1px dashed var(--line-strong); background: var(--surface-2); color: var(--brand-fg); font: inherit; font-size: 12px; font-weight: 800">{{v}}</button>
+</sc-for>
+</div>
+<x-import component-from-global-scope="Bixy.Button" variant="primary" block="{{yes}}" icon="check">ذخیره و تأیید</x-import>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<h2 style="font-size: 15px; line-height: 24px; font-weight: 800">متن‌های آماده پشتیبانی</h2>
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" size="md" icon="plus">متن جدید</x-import>
+</div>
+<sc-for list="{{canned}}" as="c" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line)">
+<div style="display: flex; align-items: center; gap: 6px">
+<b style="font-size: 13px; font-weight: 800; flex-grow: 1">{{c.title}}</b>
+<x-import component-from-global-scope="Bixy.StatusChip" tone="{{c.tone}}" size="sm" icon="{{no}}">{{c.state}}</x-import>
+</div>
+<p style="font-size: 12.5px; line-height: 21px; color: var(--fg-2)">{{c.body}}</p>
+</div>
+</sc-for>
+</section>
+</main>
+<div style="flex-grow: 1"></div>
+<div style="position: sticky; bottom: 0">
+<x-import component-from-global-scope="Bixy.TabBar" items="{{tabs}}" active="{{tabActive}}"></x-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":390,"height":1950}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, yes: true, no: false, iconSm: 18, iconMd: 22,
+tabs: [
+{ icon: 'home', label: 'داشبورد' },
+{ icon: 'receipt', label: 'سفارش‌ها' },
+{ icon: 'layers', label: 'صف', badge: 9 },
+{ icon: 'chat', label: 'تیکت‌ها', badge: 4 },
+{ icon: 'menu', label: 'بیشتر' }
+],
+tabActive: 4,
+tabsTop: ['پیامک‌ها', 'متن‌های آماده', 'پرسش‌های رایج', 'متن صفحه‌ها'],
+events: [
+{ name: 'کد ورود', note: 'همیشه فرستاده می‌شود', send: true, opt: false, locked: true, sendLabel: 'روشن', optLabel: 'خیر', bg: 'transparent' },
+{ name: 'ثبت و پرداخت سفارش', note: 'بعد از تأیید پرداخت', send: true, opt: false, locked: false, sendLabel: 'روشن', optLabel: 'خیر', bg: 'transparent' },
+{ name: 'انجام هر ردیف', note: 'برای هر اکانت جدا', send: true, opt: false, locked: false, sendLabel: 'روشن', optLabel: 'خیر', bg: 'var(--brand-soft)' },
+{ name: 'نیازمند پیگیری یا تأخیر', note: '', send: true, opt: false, locked: false, sendLabel: 'روشن', optLabel: 'خیر', bg: 'transparent' },
+{ name: 'برگشت وجه به کیف پول', note: '', send: true, opt: false, locked: false, sendLabel: 'روشن', optLabel: 'خیر', bg: 'transparent' },
+{ name: 'نتیجه احراز', note: 'تأیید، اصلاح یا رد', send: true, opt: false, locked: false, sendLabel: 'روشن', optLabel: 'خیر', bg: 'transparent' },
+{ name: 'پاسخ تیکت', note: '', send: true, opt: true, locked: false, sendLabel: 'روشن', optLabel: 'بله', bg: 'transparent' },
+{ name: 'پیشنهادها و تخفیف‌ها', note: 'تبلیغاتی', send: false, opt: true, locked: false, sendLabel: 'خاموش', optLabel: 'بله', bg: 'transparent' }
+],
+tpl: 'بیکسی‌شاپ: ردیف {ردیف} سفارش {شماره سفارش} ({بسته}) انجام شد. جزئیات در حساب شما.',
+vars: ['{شماره سفارش}', '{ردیف}', '{بسته}', '{مبلغ}'],
+canned: [
+{ title: 'ردیف در صف است', state: 'تأییدشده', tone: 'ok', body: 'ردیف شما در صف انجام است؛ وضعیتش را در جزئیات سفارش هم می‌بینید.', meta: 'مریم، ۲ هفته پیش' },
+{ title: 'برگشت وجه انجام شد', state: 'تأییدشده', tone: 'ok', body: 'مبلغ این ردیف به کیف پول شما برگشت و در خرید بعدی قابل استفاده است.', meta: 'مریم، ۲ هفته پیش' },
+{ title: 'آی‌دی را بررسی کنید', state: 'منتظر تأیید', tone: 'warn', body: 'آی‌دی واردشده در بازی پیدا نشد. آی‌دی درست را در همین تیکت بفرستید.', meta: 'سارا، دیروز' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

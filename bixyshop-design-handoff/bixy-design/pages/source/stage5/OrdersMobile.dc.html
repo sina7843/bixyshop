@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>پنل مدیریت: سفارش‌ها — موبایل</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="width: 390px; min-height: 1500px; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<header style="position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 16px; background: var(--surface); border-bottom: 1px solid var(--line)">
+<img src="../../../design-system/assets/Logos/bixy-symbol-orange.svg" alt="بیکسی‌شاپ" style="width: 30px; height: 30px; flex: none">
+<div style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0">
+<b style="font-size: 14px; line-height: 22px; font-weight: 900">پنل مدیریت</b>
+<span style="font-size: 11.5px; line-height: 18px; color: var(--fg-3)">مریم، مدیر فروشگاه</span>
+</div>
+<x-import component-from-global-scope="Bixy.IconButton" icon="search" label="جست‌وجو" variant="ghost"></x-import>
+<x-import component-from-global-scope="Bixy.IconButton" icon="bell" label="اعلان‌ها" badge="{{three}}"></x-import>
+</header>
+<main style="display: flex; flex-direction: column; gap: 14px; padding: 14px 16px 28px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px">
+<h1 style="font-size: 20px; line-height: 32px; font-weight: 900">سفارش‌ها</h1>
+<x-import component-from-global-scope="Bixy.IconButton" icon="filter" label="فیلترها" badge="{{one}}"></x-import>
+</div>
+<x-import component-from-global-scope="Bixy.FilterBar" search="شماره سفارش یا موبایل" chips="{{chips}}"></x-import>
+<x-import component-from-global-scope="Bixy.Tabs" items="{{tabsTop}}" active="{{zero}}"></x-import>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+<a href="OrderMobile.dc.html" style="display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; color: var(--fg); text-decoration: none">
+<div style="display: flex; align-items: center; gap: 8px">
+<b style="font-size: 14px; font-weight: 800; flex-grow: 1"><bdi class="bx-id">#{{r.id}}</bdi> <span style="font-size: 11.5px; font-weight: 500; color: var(--fg-3)">{{r.date}}</span></b>
+<x-import component-from-global-scope="Bixy.PaymentChip" status="{{r.payment}}" size="sm"></x-import>
+</div>
+<span style="font-size: 12.5px; line-height: 20px; color: var(--fg-2)">{{r.items}}</span>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--fg-3)">
+<bdi class="bx-id" style="flex-grow: 1">{{r.phone}}</bdi>
+<span>مسئول: {{r.owner}}</span>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line)">
+<x-import component-from-global-scope="Bixy.FulfillmentChip" status="{{r.ful}}" size="sm"></x-import>
+<span style="font-size: 11.5px; color: var(--fg-3); flex-grow: 1">{{r.rows}}</span>
+<b style="font-size: 13px; font-weight: 800">{{r.total}} <span style="font-size: 11px; font-weight: 500; color: var(--fg-3)">تومان</span></b>
+</div>
+</a>
+</sc-for>
+<div style="display: flex; justify-content: center">
+<x-import component-from-global-scope="Bixy.Pagination" page="{{one}}" pages="{{five}}"></x-import>
+</div>
+</main>
+<div style="flex-grow: 1"></div>
+<div style="position: sticky; bottom: 0">
+<x-import component-from-global-scope="Bixy.TabBar" items="{{tabs}}" active="{{tabActive}}"></x-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":390,"height":1500}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, yes: true, no: false, iconSm: 18, iconMd: 22,
+tabs: [
+{ icon: 'home', label: 'داشبورد' },
+{ icon: 'receipt', label: 'سفارش‌ها' },
+{ icon: 'layers', label: 'صف', badge: 9 },
+{ icon: 'chat', label: 'تیکت‌ها', badge: 4 },
+{ icon: 'menu', label: 'بیشتر' }
+],
+tabActive: 1,
+tabsTop: [{ label: 'همه', count: 62 }, { label: 'در انتظار پرداخت', count: 3 }, { label: 'در صف', count: 9 }, { label: 'نیازمند پیگیری', count: 1 }, { label: 'برگشت وجه', count: 2 }, { label: 'انجام‌شده', count: 47 }],
+chips: [{ label: 'امروز', on: true }, { label: 'PUBG Mobile', count: 31 }, { label: 'Free Fire', count: 19 }],
+rows: [
+{ id: '1046', date: '۱۸:۵۸', phone: '0935 ••• 4410', ver: 'none', items: '660 یوسی', total: '۹۸۴٬۰۰۰', payment: 'confirmed', ful: 'queue', rows: '۰ از ۱ انجام شد', owner: 'بدون مسئول', sel: true, bg: 'var(--brand-soft)' },
+{ id: '1045', date: '۱۸:۵۵', phone: '0912 ••• 6789', ver: 'l1', items: '520 الماس Free Fire', total: '۴۱۲٬۳۰۰', payment: 'pending', ful: 'queue', rows: 'منتظر پرداخت', owner: '—', sel: false, bg: 'transparent' },
+{ id: '1044', date: '۱۸:۵۲', phone: '0901 ••• 2290', ver: 'l1', items: '660 یوسی × ۲ اکانت', total: '۱٬۹۶۸٬۰۰۰', payment: 'confirmed', ful: 'partial', rows: '۱ از ۲ انجام شد', owner: 'رضا', sel: true, bg: 'var(--brand-soft)' },
+{ id: '1043', date: '۱۸:۵۱', phone: '0919 ••• 0071', ver: 'none', items: '520 الماس Free Fire', total: '۴۱۲٬۳۰۰', payment: 'confirmed', ful: 'progress', rows: '۰ از ۱ انجام شد', owner: 'سارا', sel: false, bg: 'transparent' },
+{ id: '1042', date: '۱۸:۴۰', phone: '0912 ••• 6789', ver: 'l1', items: '325 یوسی × ۲ اکانت، 520 الماس', total: '۱٬۶۵۲٬۸۸۰', payment: 'confirmed', ful: 'partial', rows: '۱ از ۳ انجام شد', owner: 'سارا', sel: false, bg: 'transparent' },
+{ id: '1039', date: '۱۸:۰۴', phone: '0938 ••• 5512', ver: 'l2', items: '880 سی‌پی × ۳ اکانت', total: '۲٬۷۰۴٬۰۰۰', payment: 'confirmed', ful: 'followup', rows: '۲ از ۳ انجام شد', owner: 'سارا', sel: false, bg: 'transparent' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

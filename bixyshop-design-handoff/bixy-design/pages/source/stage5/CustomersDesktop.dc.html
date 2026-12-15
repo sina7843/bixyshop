@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>پنل مدیریت: مشتریان — دسکتاپ</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="display: flex; flex-wrap: wrap; align-items: stretch; min-height: 1150px; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<div style="flex: 0 0 264px; display: flex; flex-direction: column; padding: 12px 0 12px 0">
+<x-import component-from-global-scope="Bixy.PanelSidebar" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg" title="پنل مدیریت" user="مریم" role="مدیر فروشگاه" sections="{{sections}}" style="flex-grow: 1"></x-import>
+</div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 28px 48px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h1 style="font-size: 24px; line-height: 36px; font-weight: 900">مشتریان</h1>
+<p style="font-size: 13px; line-height: 22px; color: var(--fg-2)">ورود فقط با موبایل و کد یک‌بارمصرف است؛ سطح احراز فقط برای سقف خرید مهم است.</p>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); gap: 16px; align-items: start">
+<section style="display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<x-import component-from-global-scope="Bixy.FilterBar" search="موبایل، نام یا شماره سفارش" chips="{{chips}}"></x-import>
+<div tabindex="0" role="region" aria-label="جدول، با اسکرول افقی" style="overflow-x: auto">
+<table style="width: 100%; min-width: 640px; border-collapse: separate; border-spacing: 0; font-size: 13px; line-height: 20px">
+<thead>
+<tr>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800; border-radius: 0 10px 10px 0">مشتری</th>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800">احراز</th>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800">مجموع خرید از سقف حساب</th>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800">کیف پول</th>
+<th style="text-align: start; padding: 8px 12px; background: var(--surface-2); color: var(--fg-2); font-size: 12px; font-weight: 800; border-radius: 10px 0 0 10px">آخرین خرید</th>
+</tr>
+</thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+<tr style="background: {{r.bg}}">
+<td style="padding: 10px 12px; border-bottom: 1px solid var(--line)"><b style="font-weight: 800">{{r.name}}</b><div><bdi class="bx-id" style="font-size: 12px; color: var(--fg-3)">{{r.phone}}</bdi></div></td>
+<td style="padding: 10px 12px; border-bottom: 1px solid var(--line)"><x-import component-from-global-scope="Bixy.VerificationChip" status="{{r.ver}}" size="sm"></x-import></td>
+<td style="padding: 10px 12px; border-bottom: 1px solid var(--line); min-width: 170px"><div style="display: flex; height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; margin-bottom: 4px"><div style="width: {{r.pct}}; background: {{r.barColor}}"></div></div><span style="font-size: 12px; color: var(--fg-2)">{{r.spent}}</span></td>
+<td style="padding: 10px 12px; border-bottom: 1px solid var(--line); font-weight: 700">{{r.wallet}}</td>
+<td style="padding: 10px 12px; border-bottom: 1px solid var(--line); color: var(--fg-2)">{{r.last}}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<div style="display: flex; justify-content: center">
+<x-import component-from-global-scope="Bixy.Pagination" page="{{one}}" pages="{{five}}"></x-import>
+</div>
+</section>
+
+<aside aria-label="جزئیات مشتری" style="display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<div style="display: flex; align-items: center; gap: 10px">
+<span style="width: 44px; height: 44px; border-radius: 50%; background: var(--brand-soft); color: var(--brand-fg); display: grid; place-items: center; flex: none; font-weight: 900">س</span>
+<div style="display: flex; flex-direction: column; flex-grow: 1">
+<b style="font-size: 15px; line-height: 24px; font-weight: 900">سارا محمدی</b>
+<bdi class="bx-id" style="font-size: 12.5px; color: var(--fg-3); text-align: right">0912 345 6789</bdi>
+</div>
+<x-import component-from-global-scope="Bixy.VerificationChip" status="l1" size="sm"></x-import>
+</div>
+<x-import component-from-global-scope="Bixy.KeyValueList" items="{{detail}}"></x-import>
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 12px; background: var(--surface-2); border-radius: 14px">
+<div style="display: flex; justify-content: space-between; font-size: 12.5px"><span style="color: var(--fg-2)">مجموع خرید حساب</span><b>۱۸٬۹۴۰٬۰۰۰ از ۵۰٬۰۰۰٬۰۰۰</b></div>
+<div style="display: flex; height: 8px; border-radius: 999px; background: var(--surface); overflow: hidden"><div style="width: 38%; background: var(--brand)"></div></div>
+<span style="font-size: 11.5px; color: var(--fg-3)">سقف سطح ۱، تعیین‌شده در تنظیمات (نمونه)</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<b style="font-size: 13px; font-weight: 800">سفارش‌های اخیر</b>
+<sc-for list="{{orders}}" as="o" hint-placeholder-count="3">
+<a href="OrderDesktop.dc.html" style="display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); color: var(--fg); text-decoration: none; font-size: 12.5px">
+<bdi class="bx-id" style="font-weight: 800; color: var(--brand-fg)">#{{o.id}}</bdi>
+<span style="flex-grow: 1; color: var(--fg-3)">{{o.date}}</span>
+<x-import component-from-global-scope="Bixy.FulfillmentChip" status="{{o.ful}}" size="sm"></x-import>
+</a>
+</sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<x-import component-from-global-scope="Bixy.Button" variant="secondary" size="sm" icon="wallet">اصلاح کیف پول</x-import>
+<x-import component-from-global-scope="Bixy.Button" variant="secondary" size="sm" icon="shield">تغییر سطح</x-import>
+</div>
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" size="sm" icon="lock">مسدود کردن حساب</x-import>
+<span style="font-size: 11.5px; line-height: 18px; color: var(--fg-3)">هر اصلاح دستی با دلیل و نام شما در تاریخچه حساب ثبت می‌شود.</span>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1150}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, yes: true, no: false, iconSm: 18, iconMd: 22,
+sections: [
+{ items: [{ icon: 'home', label: 'داشبورد' }] },
+{ title: 'سفارش‌ها', items: [{ icon: 'receipt', label: 'سفارش‌ها' }, { icon: 'layers', label: 'صف مشترک', badge: 9 }] },
+{ title: 'فروشگاه', items: [{ icon: 'grid', label: 'بازی‌ها و بسته‌ها' }, { icon: 'dollar', label: 'نرخ و سود' }, { icon: 'percent', label: 'تخفیف‌ها' }] },
+{ title: 'مشتریان', items: [{ icon: 'users', label: 'مشتریان', active: true }, { icon: 'shield', label: 'بررسی احراز', badge: 3 }, { icon: 'wallet', label: 'کیف پول و تراکنش‌ها' }, { icon: 'upload', label: 'ورود پروفایل قدیمی' }] },
+{ title: 'پشتیبانی و محتوا', items: [{ icon: 'chat', label: 'تیکت‌ها', badge: 4 }, { icon: 'image', label: 'بنرها و صفحه اصلی' }, { icon: 'file', label: 'متن‌ها و پیامک‌ها' }, { icon: 'article', label: 'بلاگ' }] },
+{ title: 'تنظیمات', items: [{ icon: 'lock', label: 'سقف‌ها و سطح احراز' }, { icon: 'settings', label: 'همکاران و دسترسی' }, { icon: 'gift', label: 'ماژول‌ها' }] }
+],
+chips: [{ label: 'همه', count: 2840, on: true }, { label: 'نزدیک سقف', count: 12 }, { label: 'سطح ۱', count: 410 }, { label: 'سطح ۲', count: 38 }, { label: 'مسدود', count: 3 }],
+rows: [
+{ name: 'سارا محمدی', phone: '0912 345 6789', ver: 'l1', pct: '38%', barColor: 'var(--brand)', spent: '۱۸٫۹ از ۵۰ میلیون', wallet: '۵۰۰٬۰۰۰', last: 'امروز', bg: 'var(--brand-soft)' },
+{ name: 'بدون نام', phone: '0935 120 4410', ver: 'unverified', pct: '82%', barColor: 'var(--warn)', spent: '۸٫۲ از ۱۰ میلیون', wallet: '۰', last: 'امروز', bg: 'transparent' },
+{ name: 'امیر رضایی', phone: '0901 778 2290', ver: 'l1', pct: '61%', barColor: 'var(--brand)', spent: '۳۰٫۵ از ۵۰ میلیون', wallet: '۱۲۰٬۰۰۰', last: 'امروز', bg: 'transparent' },
+{ name: 'نگار احمدی', phone: '0938 410 5512', ver: 'l2', pct: '22%', barColor: 'var(--brand)', spent: '۴۴ از ۲۰۰ میلیون', wallet: '۲٬۴۰۰٬۰۰۰', last: 'امروز', bg: 'transparent' },
+{ name: 'بدون نام', phone: '0919 300 0071', ver: 'unverified', pct: '9%', barColor: 'var(--brand)', spent: '۰٫۹ از ۱۰ میلیون', wallet: '۰', last: 'امروز', bg: 'transparent' },
+{ name: 'محمد کریمی', phone: '0917 882 3305', ver: 'pending', pct: '97%', barColor: 'var(--warn)', spent: '۹٫۷ از ۱۰ میلیون', wallet: '۸۹٬۰۰۰', last: 'دیروز', bg: 'transparent' },
+{ name: 'زهرا موسوی', phone: '0936 551 8820', ver: 'l2', pct: '48%', barColor: 'var(--brand)', spent: '۹۶ از ۲۰۰ میلیون', wallet: '۰', last: '۳ روز پیش', bg: 'transparent' }
+],
+detail: [
+{ label: 'عضویت', value: '۱۲ فروردین ۱۴۰۵' },
+{ label: 'سفارش‌ها', value: '۷ سفارش، ۱ برگشت وجه' },
+{ label: 'کیف پول', value: '۵۰۰٬۰۰۰ تومان' },
+{ label: 'سقف یک خرید', value: '۵٬۰۰۰٬۰۰۰ تومان' }
+],
+orders: [
+{ id: '1045', date: 'امروز ۱۸:۵۵', ful: 'queue' },
+{ id: '1042', date: 'امروز ۱۸:۴۰', ful: 'partial' },
+{ id: '1038', date: '۲۵ مهر', ful: 'done' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

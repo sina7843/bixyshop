@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ویرایش مقاله — موبایل</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="position: relative; width: 390px; min-height: 1700px; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<header style="position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 16px; background: var(--surface); border-bottom: 1px solid var(--line)">
+<img src="../../../design-system/assets/Logos/bixy-symbol-orange.svg" alt="بیکسی‌شاپ" style="width: 30px; height: 30px; flex: none">
+<div style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0">
+<b style="font-size: 14px; line-height: 22px; font-weight: 900">پنل مدیریت</b>
+<span style="font-size: 11.5px; line-height: 18px; color: var(--fg-3)">مریم، مدیر فروشگاه</span>
+</div>
+<x-import component-from-global-scope="Bixy.IconButton" icon="search" label="جست‌وجو" variant="ghost"></x-import>
+<x-import component-from-global-scope="Bixy.IconButton" icon="bell" label="اعلان‌ها" badge="{{three}}"></x-import>
+</header>
+<main style="display: flex; flex-direction: column; gap: 14px; padding: 14px 16px 28px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<x-import component-from-global-scope="Bixy.Breadcrumb" items="{{crumbs}}"></x-import>
+<h1 style="font-size: 20px; line-height: 32px; font-weight: 900">ویرایش مقاله</h1>
+<span style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--fg-3)"><x-import component-from-global-scope="Bixy.StatusChip" tone="neutral" size="sm" icon="edit">پیش‌نویس</x-import>ذخیره ۲ دقیقه پیش</span>
+</div>
+<x-import component-from-global-scope="Bixy.Tabs" items="{{editTabs}}" active="{{zero}}" variant="pill"></x-import>
+<section style="display: flex; flex-direction: column; gap: 12px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px">
+<x-import component-from-global-scope="Bixy.TextField" label="عنوان مقاله" value="آی‌دی پابجی را از کجا پیدا کنیم؟"></x-import>
+<div style="position: relative; border-radius: 16px; overflow: hidden; border: 1px solid var(--line)">
+<img src="../../../design-system/assets/Articles/article-topup-wide.png" alt="کاور مقاله" style="display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover">
+<div style="position: absolute; inset-inline-start: 10px; bottom: 10px"><x-import component-from-global-scope="Bixy.Button" variant="secondary" size="sm" icon="image">تغییر کاور</x-import></div>
+</div>
+<div style="display: flex; gap: 6px; overflow-x: auto; padding: 6px; border-radius: 14px; background: var(--surface-2)">
+<sc-for list="{{tools}}" as="t" hint-placeholder-count="5">
+<x-import component-from-global-scope="Bixy.IconButton" icon="{{t.icon}}" label="{{t.label}}" variant="ghost"></x-import>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; font-size: 14.5px; line-height: 27px">
+<p style="margin: 0">آی‌دی پابجی همان شماره‌ای است که یوسی به آن واریز می‌شود. اگر یک رقم اشتباه باشد، بسته به اکانت دیگری می‌رسد.</p>
+<h2 style="font-size: 17px; line-height: 28px; font-weight: 800; margin: 0">مرحله ۱: پروفایل را باز کنید</h2>
+<p style="margin: 0">در صفحه اصلی بازی روی عکس پروفایل بزنید. آی‌دی زیر نام شما نوشته شده است.</p>
+<p style="margin: 0; color: var(--fg-3)">متن این مرحله را اینجا بنویسید.</p>
+</div>
+</section>
+<section style="display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px">
+<h2 style="font-size: 15px; line-height: 24px; font-weight: 800">انتشار و سئو</h2>
+<x-import component-from-global-scope="Bixy.Select" label="دسته" options="{{cats}}" value="guide"></x-import>
+<x-import component-from-global-scope="Bixy.TextField" label="نامک" value="find-pubg-id" dir="ltr"></x-import>
+<x-import component-from-global-scope="Bixy.TextField" label="توضیح متا" value="آی‌دی بازی را در سه مرحله از پروفایل پابجی پیدا و کپی کنید تا یوسی به اکانت درست برسد." multiline="{{yes}}" rows="{{three}}" help="۸۷ از ۱۶۰ نویسه"></x-import>
+</section>
+<x-import component-from-global-scope="Bixy.Button" variant="primary" size="lg" block="{{yes}}" icon="send">انتشار</x-import>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<x-import component-from-global-scope="Bixy.Button" variant="secondary" block="{{yes}}" icon="check">ذخیره پیش‌نویس</x-import>
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" block="{{yes}}" icon="eye">پیش‌نمایش</x-import>
+</div>
+</main>
+<div style="flex-grow: 1"></div>
+<div style="position: sticky; bottom: 0">
+<x-import component-from-global-scope="Bixy.TabBar" items="{{tabs}}" active="{{tabActive}}"></x-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":390,"height":1700}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, yes: true, no: false, iconSm: 18, iconMd: 22,
+tabs: [
+{ icon: 'home', label: 'داشبورد' },
+{ icon: 'receipt', label: 'سفارش‌ها' },
+{ icon: 'layers', label: 'صف', badge: 9 },
+{ icon: 'chat', label: 'تیکت‌ها', badge: 4 },
+{ icon: 'menu', label: 'بیشتر' }
+],
+tabActive: 4,
+crumbs: ['بلاگ', 'آی‌دی پابجی'],
+editTabs: ['متن', 'انتشار', 'سئو', 'مرتبط'],
+tools: [{ icon: 'file', label: 'تیتر' }, { icon: 'menu', label: 'فهرست' }, { icon: 'external', label: 'پیوند' }, { icon: 'image', label: 'تصویر' }, { icon: 'info', label: 'نکته' }],
+cats: [{ value: 'guide', label: 'راهنمای خرید' }, { value: 'kyc', label: 'احراز و پرداخت' }, { value: 'tips', label: 'ترفند بازی' }]
+};
+}
+}
+</script>
+</body>
+</html>

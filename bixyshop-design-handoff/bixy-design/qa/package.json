@@ -1,0 +1,19 @@
+{
+  "name": "bixy-design-qa",
+  "private": true,
+  "type": "module",
+  "description": "Design-conformance QA for BixyShop: compares the implemented site with the approved design references until every variant passes.",
+  "scripts": {
+    "qa": "node run.mjs",
+    "qa:pages": "node run.mjs --pages",
+    "qa:components": "node run.mjs --components",
+    "qa:one": "node run.mjs --only",
+    "routes": "node lib/make-routes.mjs"
+  },
+  "dependencies": {
+    "axe-core": "4.10.2",
+    "pixelmatch": "6.0.0",
+    "playwright": "1.56.0",
+    "pngjs": "7.0.0"
+  }
+}

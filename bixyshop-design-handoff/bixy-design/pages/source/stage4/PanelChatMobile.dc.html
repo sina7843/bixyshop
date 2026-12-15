@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>پنل مشتری: گفت‌وگوی تیکت — موبایل</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="width: 390px; height: 844px; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<header style="display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 8px 12px; background: var(--surface); border-bottom: 1px solid var(--line)">
+<a href="PanelSupportMobile.dc.html" style="color: inherit"><x-import component-from-global-scope="Bixy.IconButton" icon="chevron-right" label="بازگشت" variant="ghost"></x-import></a>
+<div style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0">
+<b style="font-size: 15px; line-height: 24px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">یوسی اکانت دوم هنوز نرسیده</b>
+<span style="font-size: 12px; line-height: 18px; color: var(--fg-3)">سفارش <bdi class="bx-id">#1042</bdi></span>
+</div>
+<x-import component-from-global-scope="Bixy.StatusChip" tone="ok" size="sm" icon="{{no}}">پاسخ داده شد</x-import>
+</header>
+<main style="flex-grow: 1; overflow: hidden; display: flex; flex-direction: column; gap: 12px; padding: 16px">
+<h1 class="bx-sr">گفت‌وگو با پشتیبانی</h1>
+<x-import component-from-global-scope="Bixy.ChatBubble" sender="system">تیکت ساخته شد، ۲۸ مهر ۱۸:۵۵</x-import>
+<x-import component-from-global-scope="Bixy.ChatBubble" sender="me" time="۱۸:۵۵">سلام. یوسی اکانت اول رسید ولی اکانت دوم هنوز نه.</x-import>
+<x-import component-from-global-scope="Bixy.ChatBubble" sender="agent" name="نیلوفر، پشتیبانی" time="۱۹:۰۲">سلام سارا جان. ردیف دوم در صف انجام است؛ وضعیتش را در جزئیات سفارش هم می‌بینید.</x-import>
+<x-import component-from-global-scope="Bixy.ChatBubble" sender="agent" name="نیلوفر، پشتیبانی" time="۱۹:۰۳">اگر انجام نشد، مبلغ همان ردیف به کیف پولتان برمی‌گردد.</x-import>
+<x-import component-from-global-scope="Bixy.ChatBubble" sender="me" time="۱۹:۰۴">ممنون، منتظر می‌مانم.</x-import>
+</main>
+<div style="padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line)">
+<x-import component-from-global-scope="Bixy.ChatComposer" note="تیکت پیوست ندارد؛ مشکل را در پیام بنویسید."></x-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return { theme: this.props.theme ?? 'light', no: false };
+}
+}
+</script>
+</body>
+</html>

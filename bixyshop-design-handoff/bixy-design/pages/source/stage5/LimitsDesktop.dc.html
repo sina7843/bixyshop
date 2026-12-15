@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>پنل مدیریت: سقف‌ها و سطح احراز — دسکتاپ</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="display: flex; flex-wrap: wrap; align-items: stretch; min-height: 1650px; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<div style="flex: 0 0 264px; display: flex; flex-direction: column; padding: 12px 0 12px 0">
+<x-import component-from-global-scope="Bixy.PanelSidebar" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg" title="پنل مدیریت" user="مریم" role="مدیر فروشگاه" sections="{{sections}}" style="flex-grow: 1"></x-import>
+</div>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 28px 48px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h1 style="font-size: 24px; line-height: 36px; font-weight: 900">سقف‌ها و سطح احراز</h1>
+<p style="font-size: 13px; line-height: 22px; color: var(--fg-2)">ورود همیشه فقط با کد یک‌بارمصرف است. احراز فقط پیش از پرداختی خواسته می‌شود که از یکی از این سقف‌ها بگذرد.</p>
+</div>
+<div style="display: flex; gap: 8px">
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" size="sm">انصراف</x-import>
+<x-import component-from-global-scope="Bixy.Button" variant="primary" size="sm" icon="check">ذخیره تنظیمات</x-import>
+</div>
+</div>
+
+<x-import component-from-global-scope="Bixy.Notice" tone="info" title="دو قانون مستقل">هر دو قانون می‌توانند هم‌زمان فعال باشند. سبدی که از هرکدام بگذرد، پیش از پرداخت احراز سطح بعد را لازم دارد. همه مبلغ‌ها نمونه‌اند.</x-import>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start">
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="2">
+<section style="display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<div style="display: flex; align-items: flex-start; gap: 10px">
+<span style="width: 40px; height: 40px; border-radius: 12px; background: var(--brand-soft); color: var(--brand-fg); display: grid; place-items: center; flex: none"><x-import component-from-global-scope="Bixy.Icon" name="{{r.icon}}" size="{{iconSm}}"></x-import></span>
+<div style="display: flex; flex-direction: column; flex-grow: 1">
+<b style="font-size: 16px; line-height: 26px; font-weight: 800">{{r.title}}</b>
+<span style="font-size: 12px; line-height: 20px; color: var(--fg-3)">{{r.desc}}</span>
+</div>
+<x-import component-from-global-scope="Bixy.Switch" label="فعال" checked="{{yes}}"></x-import>
+</div>
+<sc-for list="{{r.levels}}" as="l" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 10px">
+<span style="flex: 0 0 110px"><x-import component-from-global-scope="Bixy.VerificationChip" status="{{l.status}}" size="sm"></x-import></span>
+<div style="flex-grow: 1"><x-import component-from-global-scope="Bixy.TextField" label="{{l.label}}" value="{{l.value}}" suffix="تومان"></x-import></div>
+</div>
+</sc-for>
+<sc-if value="{{r.hasWindow}}" hint-placeholder-val="{{false}}">
+<x-import component-from-global-scope="Bixy.Select" label="بازه محاسبه مجموع" options="{{windows}}" value="all"></x-import>
+</sc-if>
+<span style="font-size: 11.5px; line-height: 18px; color: var(--fg-3)">{{r.foot}}</span>
+</section>
+</sc-for>
+</div>
+
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<div style="display: flex; flex-direction: column">
+<h2 style="font-size: 18px; line-height: 28px; font-weight: 800">سطح‌ها و مدارک</h2>
+<span style="font-size: 12px; color: var(--fg-3)">مدارک فعلی فرض اولیه‌اند؛ مدیریت آن‌ها را نهایی می‌کند.</span>
+</div>
+<x-import component-from-global-scope="Bixy.Button" variant="secondary" size="sm" icon="plus">افزودن سطح</x-import>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start">
+<sc-for list="{{levels}}" as="lv" hint-placeholder-count="2">
+<section style="display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<x-import component-from-global-scope="Bixy.VerificationChip" status="{{lv.status}}"></x-import>
+<span style="font-size: 12px; color: var(--fg-3)">{{lv.count}}</span>
+</div>
+<x-import component-from-global-scope="Bixy.TextField" label="نام سطح" value="{{lv.name}}"></x-import>
+<b style="font-size: 13px; font-weight: 800">مدارک لازم</b>
+<sc-for list="{{lv.docs}}" as="d" hint-placeholder-count="4">
+<x-import component-from-global-scope="Bixy.Checkbox" label="{{d.label}}" description="{{d.note}}" checked="{{d.on}}"></x-import>
+</sc-for>
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" size="sm" icon="plus">افزودن مدرک یا فیلد</x-import>
+<x-import component-from-global-scope="Bixy.Select" label="روش بررسی" options="{{methods}}" value="manual" help="سرویس خودکار: منتظر تأیید فنی"></x-import>
+</section>
+</sc-for>
+</div>
+
+<section style="display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<h2 style="font-size: 16px; line-height: 26px; font-weight: 800">اگر سرویس احراز در دسترس نبود</h2>
+<x-import component-from-global-scope="Bixy.RadioGroup" name="outage" variant="card" options="{{outage}}" value="manual"></x-import>
+<span style="font-size: 11.5px; color: var(--fg-3)">قطعی سرویس هیچ‌وقت به معنی رد هویت مشتری نیست. روش نهایی: منتظر تأیید فنی.</span>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1650}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, yes: true, no: false, iconSm: 18, iconMd: 22,
+sections: [
+{ items: [{ icon: 'home', label: 'داشبورد' }] },
+{ title: 'سفارش‌ها', items: [{ icon: 'receipt', label: 'سفارش‌ها' }, { icon: 'layers', label: 'صف مشترک', badge: 9 }] },
+{ title: 'فروشگاه', items: [{ icon: 'grid', label: 'بازی‌ها و بسته‌ها' }, { icon: 'dollar', label: 'نرخ و سود' }, { icon: 'percent', label: 'تخفیف‌ها' }] },
+{ title: 'مشتریان', items: [{ icon: 'users', label: 'مشتریان' }, { icon: 'shield', label: 'بررسی احراز', badge: 3 }, { icon: 'wallet', label: 'کیف پول و تراکنش‌ها' }, { icon: 'upload', label: 'ورود پروفایل قدیمی' }] },
+{ title: 'پشتیبانی و محتوا', items: [{ icon: 'chat', label: 'تیکت‌ها', badge: 4 }, { icon: 'image', label: 'بنرها و صفحه اصلی' }, { icon: 'file', label: 'متن‌ها و پیامک‌ها' }, { icon: 'article', label: 'بلاگ' }] },
+{ title: 'تنظیمات', items: [{ icon: 'lock', label: 'سقف‌ها و سطح احراز', active: true }, { icon: 'settings', label: 'همکاران و دسترسی' }, { icon: 'gift', label: 'ماژول‌ها' }] }
+],
+rules: [
+{ icon: 'receipt', title: 'سقف یک خرید', desc: 'بیشترین مبلغ هر سبد برای هر سطح', hasWindow: false, foot: 'سبد بالاتر از سقف سطح فعلی، پیش از پرداخت احراز سطح بعد را می‌خواهد.', levels: [
+{ status: 'unverified', label: 'احرازنشده', value: '۱٬۰۰۰٬۰۰۰' },
+{ status: 'l1', label: 'سطح ۱', value: '۵٬۰۰۰٬۰۰۰' },
+{ status: 'l2', label: 'سطح ۲', value: '۲۰٬۰۰۰٬۰۰۰' }
+] },
+{ icon: 'layers', title: 'سقف مجموع خرید حساب', desc: 'جمع همه خریدهای یک حساب', hasWindow: true, foot: 'وقتی مجموع با یک سبد از سقف بگذرد، همان سبد پیش از پرداخت احراز می‌خواهد.', levels: [
+{ status: 'unverified', label: 'احرازنشده', value: '۱۰٬۰۰۰٬۰۰۰' },
+{ status: 'l1', label: 'سطح ۱', value: '۵۰٬۰۰۰٬۰۰۰' },
+{ status: 'l2', label: 'سطح ۲', value: '۲۰۰٬۰۰۰٬۰۰۰' }
+] }
+],
+windows: [{ value: 'all', label: 'از ابتدای عضویت' }, { value: '6m', label: '۶ ماه اخیر' }, { value: '12m', label: '۱۲ ماه اخیر' }],
+levels: [
+{ status: 'l1', name: 'سطح ۱', count: '۴۱۰ مشتری', docs: [
+{ label: 'نام و نام خانوادگی', note: 'متن', on: true },
+{ label: 'کد ملی', note: '۱۰ رقم', on: true },
+{ label: 'تصویر کارت ملی', note: 'تصویر، تا ۵ مگابایت', on: true },
+{ label: 'عکس چهره همراه کارت ملی', note: 'تصویر', on: false }
+] },
+{ status: 'l2', name: 'سطح ۲', count: '۳۸ مشتری', docs: [
+{ label: 'همه مدارک سطح ۱', note: 'دوباره پرسیده نمی‌شوند', on: true },
+{ label: 'عکس چهره همراه کارت ملی', note: 'تصویر', on: true },
+{ label: 'شماره موبایل به نام خود مشتری', note: 'روش بررسی: منتظر تأیید فنی', on: false },
+{ label: 'ویدئوی کوتاه احراز', note: 'ویدئو', on: false }
+] }
+],
+methods: [{ value: 'manual', label: 'بررسی دستی همکار' }, { value: 'auto', label: 'سرویس خودکار' }],
+outage: [
+{ value: 'manual', label: 'رفتن به صف بررسی دستی', description: 'سبد حفظ می‌شود و همکار مدارک را بررسی می‌کند' },
+{ value: 'wait', label: 'منتظر ماندن تا برگشت سرویس', description: 'به مشتری پیام «بررسی کمی طول می‌کشد» نشان داده می‌شود' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

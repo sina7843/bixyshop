@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>پنل مشتری: سفارش‌ها — موبایل</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="width: 390px; min-height: 1700px; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<x-import component-from-global-scope="Bixy.SiteHeader" logo-src="../../../design-system/assets/Logos/bixy-fa-horizontal.svg" logo-src-dark="../../../design-system/assets/Logos/bixy-fa-horizontal-on-dark.svg" cart-count="{{zero}}"></x-import>
+<main style="display: flex; flex-direction: column; gap: 18px; padding: 16px 16px 32px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h1 style="font-size: 20px; line-height: 32px; font-weight: 900">حساب من</h1>
+<bdi class="bx-id" style="font-size: 13px; color: var(--fg-3); text-align: right">0912 345 6789</bdi>
+</div>
+<x-import component-from-global-scope="Bixy.Tabs" variant="pill" items="{{nav}}" active="{{zero}}"></x-import>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<span style="font-size: 12px; line-height: 18px; color: var(--fg-3)">موجودی کیف پول</span>
+<b style="font-size: 16px; line-height: 26px; font-weight: 900">۵۰۰٬۰۰۰ <span style="font-size: 11px; font-weight: 500; color: var(--fg-3)">تومان</span></b>
+<a href="PanelWalletMobile.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 12px; font-weight: 700; color: var(--brand-fg); text-decoration: none">شارژ کیف پول</a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px">
+<span style="font-size: 12px; line-height: 18px; color: var(--fg-3)">احراز هویت</span>
+<x-import component-from-global-scope="Bixy.VerificationChip" status="l1" size="sm"></x-import>
+<a href="PanelVerifyMobile.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 12px; font-weight: 700; color: var(--brand-fg); text-decoration: none">دیدن سقف‌ها</a>
+</div>
+</div>
+
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="font-size: 18px; line-height: 28px; font-weight: 800">سفارش‌ها</h2>
+<x-import component-from-global-scope="Bixy.Tabs" items="{{filters}}" active="{{zero}}"></x-import>
+<x-import component-from-global-scope="Bixy.OrderCard" id="1042" date="۲۸ مهر، ۱۸:۴۰" total="{{t1}}" payment="confirmed" done="{{one}}" rows="{{three}}" items="{{i1}}"></x-import>
+<x-import component-from-global-scope="Bixy.OrderCard" id="1038" date="۲۵ مهر" total="{{t2}}" payment="confirmed" done="{{one}}" rows="{{one}}" items="{{i2}}"></x-import>
+<x-import component-from-global-scope="Bixy.OrderCard" id="1031" date="۱۹ مهر" total="{{t3}}" payment="confirmed" done="{{two}}" rows="{{two}}" items="{{i3}}"></x-import>
+<div style="display: flex; justify-content: center">
+<x-import component-from-global-scope="Bixy.Pagination" page="{{one}}" pages="{{three}}"></x-import>
+</div>
+</section>
+</main>
+<div style="flex-grow: 1"></div>
+<div style="position: sticky; bottom: 0">
+<x-import component-from-global-scope="Bixy.TabBar" items="{{tabs}}" active="{{three}}"></x-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":390,"height":1700}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, two: 2, three: 3,
+nav: ['سفارش‌ها', 'احراز', 'کیف پول', 'پشتیبانی', 'حساب'],
+filters: [{ label: 'همه', count: 7 }, { label: 'در حال انجام', count: 1 }, { label: 'انجام‌شده', count: 6 }],
+t1: 1652880, t2: 412300, t3: 1278240,
+i1: ['325 یوسی × ۲ اکانت', '520 الماس Free Fire'],
+i2: ['520 الماس Free Fire'],
+i3: ['325 یوسی × ۲ اکانت'],
+tabs: [
+{ icon: 'home', label: 'خانه' },
+{ icon: 'grid', label: 'بازی‌ها' },
+{ icon: 'cart', label: 'سبد' },
+{ icon: 'receipt', label: 'سفارش‌ها' },
+{ icon: 'user', label: 'حساب' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

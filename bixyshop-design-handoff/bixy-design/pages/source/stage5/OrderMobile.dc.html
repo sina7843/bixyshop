@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>پنل مدیریت: جزئیات سفارش — موبایل</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="bixy-tokens.css">
+<link rel="stylesheet" href="ds/bixy/components/bundle.css">
+<script src="ds/bixy/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="bx-root bx-page" data-theme="{{theme}}" dir="rtl" style="width: 390px; min-height: 2250px; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font-family: var(--font-sans)">
+<header style="position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 16px; background: var(--surface); border-bottom: 1px solid var(--line)">
+<img src="../../../design-system/assets/Logos/bixy-symbol-orange.svg" alt="بیکسی‌شاپ" style="width: 30px; height: 30px; flex: none">
+<div style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0">
+<b style="font-size: 14px; line-height: 22px; font-weight: 900">پنل مدیریت</b>
+<span style="font-size: 11.5px; line-height: 18px; color: var(--fg-3)">مریم، مدیر فروشگاه</span>
+</div>
+<x-import component-from-global-scope="Bixy.IconButton" icon="search" label="جست‌وجو" variant="ghost"></x-import>
+<x-import component-from-global-scope="Bixy.IconButton" icon="bell" label="اعلان‌ها" badge="{{three}}"></x-import>
+</header>
+<main style="display: flex; flex-direction: column; gap: 14px; padding: 14px 16px 28px">
+<div style="display: flex; align-items: center; gap: 6px">
+<a href="OrdersMobile.dc.html" style="color: inherit"><x-import component-from-global-scope="Bixy.IconButton" icon="chevron-right" label="بازگشت" variant="ghost"></x-import></a>
+<h1 style="font-size: 20px; line-height: 32px; font-weight: 900; flex-grow: 1">سفارش <bdi class="bx-id">#1042</bdi></h1>
+<x-import component-from-global-scope="Bixy.IconButton" icon="dots" label="اقدام‌های بیشتر" variant="ghost"></x-import>
+</div>
+<div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+<x-import component-from-global-scope="Bixy.PaymentChip" status="confirmed" size="sm"></x-import>
+<x-import component-from-global-scope="Bixy.FulfillmentChip" status="partial" size="sm"></x-import>
+<span style="font-size: 12px; color: var(--fg-3)">۲۸ مهر، ۱۸:۴۰</span>
+</div>
+
+<section style="display: flex; flex-direction: column; gap: 8px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<h2 style="font-size: 15px; line-height: 24px; font-weight: 800">مشتری</h2>
+<a href="CustomersMobile.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 12.5px; font-weight: 700; color: var(--brand-fg); text-decoration: none">پرونده</a>
+</div>
+<x-import component-from-global-scope="Bixy.KeyValueList" items="{{customer}}"></x-import>
+</section>
+
+<h2 style="font-size: 15px; line-height: 24px; font-weight: 800">ردیف‌ها (۳)</h2>
+<x-import component-from-global-scope="Bixy.DeliveryRow" index="{{one}}" of="{{three}}" pkg="325 یوسی" game="PUBG Mobile" account="{{a1}}" payment="confirmed" fulfillment="done" updated="واریز شد، ۱۹:۰۲، سارا"></x-import>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="Bixy.DeliveryRow" index="{{two}}" of="{{three}}" pkg="325 یوسی" game="PUBG Mobile" account="{{a2}}" payment="confirmed" fulfillment="progress" updated="برداشته شد، ۴ دقیقه پیش، سارا"></x-import>
+<x-import component-from-global-scope="Bixy.Button" variant="primary" block="{{yes}}" icon="check">ثبت انجام ردیف ۲</x-import>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" size="md" icon="alert">نیازمند پیگیری</x-import>
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" size="md" icon="refresh">برگشت وجه</x-import>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="Bixy.DeliveryRow" index="{{three}}" of="{{three}}" pkg="520 الماس" game="Free Fire" account="{{a3}}" payment="confirmed" fulfillment="queue" updated="در صف، بدون مسئول"></x-import>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<x-import component-from-global-scope="Bixy.Button" variant="secondary" size="md" icon="user">تخصیص</x-import>
+<x-import component-from-global-scope="Bixy.Button" variant="ghost" size="md" icon="refresh">برگشت وجه</x-import>
+</div>
+</div>
+
+<x-import component-from-global-scope="Bixy.OrderSummary" title="پرداخت" lines="{{lines}}" total="{{total}}" total-label="پرداخت‌شده" split="{{split}}"></x-import>
+
+<section style="display: flex; flex-direction: column; gap: 6px; padding: 14px; background: var(--warn-soft); border-radius: 18px">
+<b style="display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 800"><x-import component-from-global-scope="Bixy.Icon" name="edit" size="{{iconSm}}"></x-import>یادداشت داخلی</b>
+<p style="font-size: 13px; line-height: 22px; color: var(--fg-2)">مشتری برای ردیف ۲ تیکت زده. بعد از انجام، در تیکت خبر بدهید. <span style="color: var(--fg-2)">سارا، ۱۹:۰۵</span></p>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px">
+<h2 style="font-size: 15px; line-height: 24px; font-weight: 800">تاریخچه</h2>
+<x-import component-from-global-scope="Bixy.ProgressSteps" steps="{{history}}"></x-import>
+</section>
+</main>
+<div style="flex-grow: 1"></div>
+<div style="position: sticky; bottom: 0">
+<x-import component-from-global-scope="Bixy.TabBar" items="{{tabs}}" active="{{tabActive}}"></x-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":390,"height":2250}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+theme: this.props.theme ?? 'light',
+zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, yes: true, no: false, iconSm: 18, iconMd: 22,
+tabs: [
+{ icon: 'home', label: 'داشبورد' },
+{ icon: 'receipt', label: 'سفارش‌ها' },
+{ icon: 'layers', label: 'صف', badge: 9 },
+{ icon: 'chat', label: 'تیکت‌ها', badge: 4 },
+{ icon: 'menu', label: 'بیشتر' }
+],
+tabActive: 1,
+a1: [{ label: 'آی‌دی بازی', value: '5123456789', ltr: true }],
+a2: [{ label: 'آی‌دی بازی', value: '5198700112', ltr: true }],
+a3: [{ label: 'آی‌دی بازی', value: '884120931', ltr: true }],
+history: [
+{ title: 'ثبت و پرداخت', note: '۱۸:۴۰، کیف پول و درگاه', state: 'done' },
+{ title: 'ردیف ۱ انجام شد', note: '۱۹:۰۲، سارا', state: 'done' },
+{ title: 'تیکت مشتری درباره ردیف ۲', note: '۱۸:۵۵', state: 'done' },
+{ title: 'ردیف ۲ در حال انجام', note: 'سارا، ۴ دقیقه پیش', state: 'current' },
+{ title: 'ردیف ۳ در صف', state: 'todo' }
+],
+customer: [
+{ label: 'موبایل', value: '0912 345 6789', ltr: true, copy: true },
+{ label: 'سطح احراز', value: 'سطح ۱' },
+{ label: 'مجموع خرید حساب', value: '۱۸٬۹۴۰٬۰۰۰ تومان' },
+{ label: 'سفارش‌ها', value: '۷ سفارش' },
+{ label: 'کیف پول', value: '۵۰۰٬۰۰۰ تومان' }
+],
+lines: [
+{ label: '325 یوسی × ۲ اکانت', value: 1240580 },
+{ label: '520 الماس Free Fire', value: 412300 }
+],
+total: 1652880,
+split: { wallet: 500000, gateway: 1152880 }
+};
+}
+}
+</script>
+</body>
+</html>
