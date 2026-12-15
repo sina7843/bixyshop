@@ -65,6 +65,7 @@ describe('static pages with fixtures off (ST-02)', () => {
   it.each([
     ['success', 'پرداخت تأیید شد'],
     ['failed', 'پرداخت انجام نشد'],
+    ['pending', 'پرداخت در انتظار تأیید'],
     ['unknown', 'در انتظار پاسخ درگاه'],
     ['canceled', 'پرداخت لغو شد'],
   ])('payment result %s has its static copy', async (status, title) => {

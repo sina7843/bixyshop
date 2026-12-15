@@ -1,5 +1,7 @@
 <script setup lang="ts">
-// P05 payment result: success / failed / unknown / canceled, picked by ?status= (default success).
+// P05 payment result: success / failed / pending / unknown / canceled, picked by ?status= (default success).
+// D25 / F-UI-10: «در انتظار تأیید» (pending: the bank answered, confirmation is on its way) is not «نامشخص» (unknown:
+// no answer yet); both re-check by themselves.
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { Button, DeliveryRow, ResultState, Spinner } from '@/ds'
@@ -13,7 +15,7 @@ import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
 
-type Status = 'success' | 'failed' | 'unknown' | 'canceled'
+type Status = 'success' | 'failed' | 'pending' | 'unknown' | 'canceled'
 
 interface Board {
   description: string
@@ -37,7 +39,7 @@ interface ResultData {
 }
 
 const route = useRoute()
-const statuses: Status[] = ['success', 'failed', 'unknown', 'canceled']
+const statuses: Status[] = ['success', 'failed', 'pending', 'unknown', 'canceled']
 const status = computed<Status>(() => statuses.find((s) => s === route.query.status) ?? 'success')
 
 // ST-02: the static copy of each status, so the page renders without fixtures (as in production). Order number,
@@ -52,6 +54,10 @@ const staticResult: Record<Status, ResultData> = {
   failed: {
     status: 'failed', image: 'States/payment-failed.png', title: 'پرداخت انجام نشد', tab: 2,
     ...both(plain('سفارشی ثبت نشد و سبد شما دست‌نخورده است. سهم کیف پول کم نشد. اگر مبلغی از حساب بانکی شما کم شده، بانک آن را برمی‌گرداند (مدت دقیق: منتظر تأیید فنی).')),
+  },
+  pending: {
+    status: 'pending', image: 'States/payment-pending.png', title: 'پرداخت در انتظار تأیید', tab: 3,
+    ...both(plain('تأیید بانک معمولاً چند دقیقه طول می‌کشد. این صفحه خودش به‌روز می‌شود.')),
   },
   unknown: {
     status: 'unknown', image: 'States/payment-pending.png', title: 'در انتظار پاسخ درگاه', tab: 3,
@@ -89,6 +95,7 @@ function recheck() {
 </script>
 
 <template>
+  <!-- DESIGN REVIEW NEEDED: F-UI-10 (status=pending) -->
   <main class="result">
     <h1 class="bx-sr">نتیجه پرداخت</h1>
     <section class="result__card">
@@ -102,7 +109,7 @@ function recheck() {
           <Button variant="primary" size="lg" :block="!isDesktop" icon-end="arrow-left" :to="fx.orderId ? `/account/orders/${fx.orderId}` : '/account/orders'">پیگیری سفارش</Button>
           <Button variant="ghost" :size="isDesktop ? 'lg' : 'md'" :block="!isDesktop" to="/">بازگشت به خانه</Button>
         </template>
-        <template v-else-if="fx.status === 'unknown'">
+        <template v-else-if="fx.status === 'unknown' || fx.status === 'pending'">
           <Button variant="secondary" size="lg" :block="!isDesktop" icon="refresh" :loading="busy" @click="recheck">بررسی دوباره</Button>
           <Button variant="ghost" :size="isDesktop ? 'lg' : 'md'" :block="!isDesktop" icon="chat" to="/account/support">تماس با پشتیبانی</Button>
         </template>

@@ -59,3 +59,15 @@ the desktop tools «پیام به مشتری» and «یادداشت داخلی»
 همکار»; both: «برگشت وجه این ردیف»). Refund, reassign and return to queue go through the same ConfirmDialogs as the row
 buttons. No new endpoints: the sheet calls the row endpoints listed under `OrderDetailPage:act`; the server still checks
 permission and row state for each, and the sheet should be built from the actions the API allows per row.
+
+## Payment pending vs unknown (F-UI-10 / D25, UI built in the QA fix pack phase F)
+
+`/payment/result?status=pending` («پرداخت در انتظار تأیید», «تأیید بانک معمولاً چند دقیقه طول می‌کشد. این صفحه خودش
+به‌روز می‌شود.») is separate from `status=unknown` («در انتظار پاسخ درگاه», board unchanged). Review:
+`/payment/result?status=pending&fixture=design`.
+
+- The gateway callback decides: `pending` = the bank accepted the payment and its verify/settle step is still running;
+  `unknown` = no usable answer (timeout, callback missing). Never show `success` before verify.
+- Both pages poll `GET /api/payments/:id/status` (the «بررسی دوباره» button calls it too, `PaymentResultPage:recheck`)
+  with backoff, and stop polling on a final state; the customer also gets the SMS. Reconciliation turns an old
+  `unknown` into `success` or `failed` (and refunds the wallet share on failure).
