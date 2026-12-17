@@ -11,6 +11,7 @@ import { requireAuth, requirePermission } from '../../core/auth-hooks'
 import { findOrder } from '../fulfillment/service'
 import { MockPaymentProvider, defaultPaymentProvider, paymentCallbackSignature, type PaymentProvider } from './provider'
 import { applyVerification, openDispute, startPayment } from './service'
+import { assertCheckoutOpen } from '../ops/service'
 
 export interface PaymentPluginOptions {
   provider?: PaymentProvider
@@ -48,6 +49,7 @@ export async function paymentRoutes(app: FastifyInstance, opts: PaymentPluginOpt
     const me = req.session!.user.id
     await enforceRateLimit(app.db, `pay:user:${me}`, { limit: 20, windowSeconds: 600 })
     const { orderId } = paymentStartBody.parse(req.body)
+    await assertCheckoutOpen(app.db) // BIXY-07 emergency pause (callbacks and verification keep running)
     const r = await startPayment(app.db, app.config, provider, orderId, me)
     return reply.status(201).send({ paymentId: r.payment.id, redirectUrl: r.redirectUrl })
   })

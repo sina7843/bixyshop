@@ -5,6 +5,8 @@ export interface SmsMessage {
   phoneE164: string
   template: string
   body: string
+  /** Stable id of the outbox row: a live adapter must send it as the provider's idempotency/reference id (the job is at-least-once). */
+  ref?: string
 }
 
 /** Provider abstraction (PRD: production SMS vendor undecided). Only the mock exists until a provider is approved. */
@@ -23,7 +25,7 @@ export class MockSmsProvider implements SmsProvider {
   readonly name = 'mock-sms'
   constructor(private readonly db: DbLike) {}
 
-  async send(msg: SmsMessage): Promise<void> {
+  async send({ ref: _ref, ...msg }: SmsMessage): Promise<void> {
     await this.db.insert(smsOutbox).values({ ...msg, provider: this.name, status: 'mock_delivered' })
     await this.reportHealth()
   }

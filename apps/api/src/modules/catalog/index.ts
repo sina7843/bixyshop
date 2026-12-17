@@ -35,6 +35,7 @@ import { writeAudit } from '../../core/audit'
 import { enforceRateLimit } from '../../core/rate-limit'
 import { requirePermission } from '../../core/auth-hooks'
 import { availabilityOf, complianceOf, gateReasons, hasPlayerField, loadGateFacts } from './gate'
+import { saleOpen } from '../ops/service'
 import { adjustBatch, batchDto, batchesOf, createBatch, unitsOf, voidUnit } from './inventory'
 import { repriceIfCostBased, repricePackages, syncLegacyRule } from '../pricing/service'
 
@@ -199,7 +200,8 @@ function checkPrice(p: { priceMode?: string; priceIrr?: string | null; usdCents?
 const big = (v: string | null | undefined) => (v == null ? v : BigInt(v))
 
 export async function catalogRoutes(app: FastifyInstance): Promise<void> {
-  const checkoutOpen = () => app.config.NODE_ENV !== 'production' || app.config.PRODUCTION_CHECKOUT_ENABLED
+  // BIXY-07: the env gate and the emergency sale pause.
+  const checkoutOpen = () => saleOpen(app.db, app.config)
 
   // ---- public -------------------------------------------------------------------------------------------
 
@@ -230,7 +232,7 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
     const [g] = await app.db.select().from(games).where(and(eq(games.slug, req.params.slug.toLowerCase()), eq(games.status, 'published')))
     if (!g) throw new AppError('NOT_FOUND')
     const pkgs = await app.db.select().from(packages).where(eq(packages.gameId, g.id)).orderBy(asc(packages.sort), asc(packages.createdAt))
-    const evald = (await evaluate(app.db, checkoutOpen(), [g], pkgs)).filter(isPublic)
+    const evald = (await evaluate(app.db, await checkoutOpen(), [g], pkgs)).filter(isPublic)
     return { game: { ...publicGame(g), deliveryNote: g.deliveryNote, about: g.about, packages: evald.map(publicPackage) } }
   })
 
@@ -239,7 +241,7 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
     await enforceRateLimit(app.db, `fields:ip:${req.ipHash}`, { limit: 60, windowSeconds: 60 })
     const { values } = fieldsCheckBody.parse(req.body)
     const { p, g } = await getPackage(app.db, uuidParam(req.params.id))
-    const [e] = await evaluate(app.db, checkoutOpen(), [g], [p])
+    const [e] = await evaluate(app.db, await checkoutOpen(), [g], [p])
     if (!e || !isPublic(e)) throw new AppError('NOT_FOUND')
     const r = checkOrderFields(e.fields.map(fieldDef), p.id, p.fulfillmentType, values)
     if (r.issues.length) throw new AppError('FIELDS_INVALID', { details: r.issues })
@@ -282,7 +284,7 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
   app.get<{ Params: { gameId: string } }>('/api/admin/products/:gameId', edit, async (req) => {
     const g = await getGame(app.db, uuidParam(req.params.gameId))
     const pkgs = await app.db.select().from(packages).where(eq(packages.gameId, g.id)).orderBy(asc(packages.sort), asc(packages.createdAt))
-    const evald = await evaluate(app.db, checkoutOpen(), [g], pkgs)
+    const evald = await evaluate(app.db, await checkoutOpen(), [g], pkgs)
     const fields = await app.db.select().from(orderFields).where(eq(orderFields.gameId, g.id)).orderBy(asc(orderFields.sort), asc(orderFields.key))
     return { game: adminGame(g), packages: evald.map(adminPackage), fields: fields.map(adminField) }
   })
@@ -342,7 +344,7 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
       }
       return p!
     })
-    const [e] = await evaluate(app.db, checkoutOpen(), [g], [p])
+    const [e] = await evaluate(app.db, await checkoutOpen(), [g], [p])
     return reply.status(201).send({ package: adminPackage(e!) })
   })
 
@@ -350,7 +352,7 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
   app.get<{ Params: { id: string } }>('/api/admin/packages/:id', edit, async (req) => {
     const { p, g } = await getPackage(app.db, uuidParam(req.params.id))
     const [[e], reviews, batches, units] = await Promise.all([
-      evaluate(app.db, checkoutOpen(), [g], [p]),
+      evaluate(app.db, await checkoutOpen(), [g], [p]),
       app.db.select().from(policyReviews).where(eq(policyReviews.packageId, p.id)).orderBy(desc(policyReviews.submittedAt)),
       batchesOf(app.db, [p.id]),
       unitsOf(app.db, p.id),
@@ -394,13 +396,13 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
       if (ruleChanged || usdCents !== undefined) [row] = await tx.select().from(packages).where(eq(packages.id, p.id))
       if (b.listed) {
         // Listing gate (PRD §13.14): refused until a complete, current, matching approval exists.
-        const [e] = await evaluate(tx, checkoutOpen(), [g], [row!])
+        const [e] = await evaluate(tx, await checkoutOpen(), [g], [row!])
         if (e!.compliance.length) throw new AppError('APPROVAL_REQUIRED', { details: { reasons: e!.compliance } })
       }
       await writeAudit(tx, { ...actor(req), action: 'catalog.package.update', targetType: 'package', targetId: p.id, metadata: { changed: Object.keys(b), listed: row!.listed, priceIrr: row!.priceIrr?.toString() ?? null } })
       return row!
     })
-    const [e] = await evaluate(app.db, checkoutOpen(), [g], [updated])
+    const [e] = await evaluate(app.db, await checkoutOpen(), [g], [updated])
     return { package: adminPackage(e!) }
   })
 

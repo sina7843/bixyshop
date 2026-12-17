@@ -171,6 +171,10 @@ test('BIXY-04: a customer asks for verification; the mock provider is down, so i
 const BUYER = phone('581')
 let topupOrder = 0
 let ticketNo = 0
+// BIXY-07: the finance colleague the staff test invites, and the refund the super admin asks for.
+const FINANCE = phone('611')
+let financeCode = ''
+let refundToApprove = ''
 let buyerOtpAt = 0
 
 async function buyOne(page: Page, pkg: RegExp, fields: Record<string, string> = {}) {
@@ -249,7 +253,7 @@ test('BIXY-06: a guest sends the contact form; it becomes a ticket with a tracki
 })
 
 test('staff logs in, must enroll TOTP, then reaches the admin panel', async ({ page }) => {
-  test.setTimeout(180_000)
+  test.setTimeout(240_000)
   staffOtpAt = Date.now()
   await otpLogin(page, STAFF_PHONE, '/admin')
   await expect(page).toHaveURL(/\/auth\/mfa/)
@@ -427,6 +431,45 @@ test('staff logs in, must enroll TOTP, then reaches the admin panel', async ({ p
   await expect(page.getByRole('status').filter({ hasText: 'پاسخ فرستاده شد.' })).toBeVisible()
   const tk = (await (await page.request.get(`/api/admin/tickets/${ticketNo}`)).json()).ticket
   expect(tk.status).toBe('WAITING_FOR_CUSTOMER')
+
+  // BIXY-07: the role-filtered overview on the API (super admin sees every section, toman on screen).
+  await page.goto('/admin?fixture=off')
+  await expect(page.getByRole('heading', { name: 'داشبورد' })).toBeVisible()
+  await expect(page.getByText('فروش (تومان)').first()).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'سود ناخالص مورد انتظار' })).toBeVisible()
+  await expect(page.getByText('این صفحه داده‌ی نمونه نشان می‌دهد.')).toHaveCount(0)
+  await expectAxeClean(page)
+  const origin = new URL(page.url()).origin
+  const csrf = async (p: Page) => ({ origin, 'x-csrf-token': (await (await p.request.get('/api/auth/me')).json()).csrfToken as string })
+  const csv = await page.request.get('/api/admin/reports/margin?group=package&range=month&format=csv')
+  expect(csv.status()).toBe(200)
+  expect(await csv.text()).not.toMatch(/MOCK-[0-9A-F]{12}/) // aggregates only: never a code value
+
+  // Refund simulation, part 1: this super admin asks for a refund of the delivered top-up row; nobody approves their own.
+  const asked = await page.request.post(`/api/admin/orders/${topupOrder}/rows/1/refund`, { headers: await csrf(page), data: { reason: 'آزمون برگشت وجه' } })
+  expect(asked.status(), await asked.text()).toBe(201)
+  const refundId = (await asked.json()).refund.id as string
+  const own = await page.request.post(`/api/admin/refunds/${refundId}/approve`, { headers: await csrf(page), data: {} })
+  expect((await own.json()).errorCode).toBe('SEPARATION_OF_DUTIES')
+
+  // F-UI-01: invite a finance colleague; the one-time enrollment code is shown to the inviting admin only.
+  await page.goto('/admin/settings/staff?fixture=off')
+  await expect(page.getByRole('heading', { name: 'همکاران و دسترسی' })).toBeVisible()
+  await expectAxeClean(page)
+  await page.getByRole('button', { name: 'دعوت', exact: true }).click()
+  const inv = page.getByRole('dialog', { name: 'دعوت همکار' })
+  await inv.getByLabel('شماره موبایل').fill(FINANCE)
+  await inv.getByLabel('نام').fill('همکار مالی آزمایشی')
+  await inv.getByRole('button', { name: /^نقش/ }).click()
+  await page.getByRole('option', { name: 'مالی', exact: true }).click()
+  await inv.getByRole('button', { name: 'فرستادن دعوت' }).click()
+  const codeDialog = page.getByRole('dialog', { name: /کد فعال‌سازی ورود دومرحله‌ای/ })
+  await expect(codeDialog).toBeVisible()
+  financeCode = await codeDialog.getByLabel('کد فعال‌سازی', { exact: true }).inputValue()
+  expect(financeCode.length).toBeGreaterThan(8)
+  await expectAxeClean(page)
+  await page.keyboard.press('Escape')
+  refundToApprove = refundId
   await page.goto('/admin')
 
   // S-05: the mobile «بیشتر» sheet ends with «خروج».
@@ -446,6 +489,68 @@ test('staff logs in, must enroll TOTP, then reaches the admin panel', async ({ p
   expect((await page.request.get('/api/admin/me')).status()).toBe(401)
   await page.goto('/admin')
   await expect(page).toHaveURL(/\/login\?next=/)
+})
+
+// BIXY-07: the invited finance colleague needs TOTP before any admin API, sees only the finance sections, cannot
+// manage staff, and approves the super admin's refund request (separation of duties) into the customer's wallet.
+test('BIXY-07: an invited finance colleague enrolls TOTP and approves the refund another colleague asked for', async ({ page }) => {
+  test.setTimeout(150_000)
+  expect(financeCode, 'the staff test invited the colleague').not.toBe('')
+  await otpLogin(page, FINANCE, '/admin')
+  await expect(page).toHaveURL(/\/auth\/mfa/)
+  expect((await page.request.get('/api/admin/dashboard')).status()).toBe(403) // MFA_REQUIRED before TOTP
+  await page.getByLabel('کد فعال‌سازی').fill(financeCode)
+  await page.getByRole('button', { name: 'فعال‌سازی ورود دومرحله‌ای' }).click()
+  const secret = await page.getByLabel('کلید').inputValue()
+  await page.getByRole('group', { name: 'کد ورود دومرحله‌ای' }).locator('input').first().pressSequentially(await generate({ secret }))
+  await page.getByRole('button', { name: 'تأیید کد' }).click()
+  await expect(page).toHaveURL(/^[^?]*\/admin\/?$/) // anchored: /auth/mfa?next=/admin must not match
+  await expect(page.getByRole('heading', { name: 'داشبورد' })).toBeVisible()
+
+  // Role boundaries on the server: finance sees money, not tickets or staff management.
+  const dash = await (await page.request.get('/api/admin/dashboard')).json()
+  expect(dash).toHaveProperty('sales')
+  expect(dash).not.toHaveProperty('tickets')
+  expect((await page.request.get('/api/admin/staff')).status()).toBe(403)
+  expect((await page.request.get('/api/admin/launch-gate')).status()).toBe(403)
+  expect((await page.request.get('/api/admin/tickets')).status()).toBe(403)
+
+  await page.goto('/admin/wallet?fixture=off')
+  await expect(page.getByRole('heading', { name: 'برگشت وجه منتظر تأیید' })).toBeVisible()
+  await page.getByRole('button', { name: 'تأیید برگشت وجه' }).first().click()
+  await page.getByRole('dialog', { name: 'تأیید برگشت وجه؟' }).getByRole('button', { name: 'تأیید', exact: true }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'برگشت وجه تأیید شد و به کیف پول مشتری رفت' })).toBeVisible()
+  await expectAxeClean(page)
+  const decided = (await (await page.request.get('/api/admin/refunds?status=decided')).json()).refunds as { id: string; status: string }[]
+  expect(decided.find((r) => r.id === refundToApprove)?.status).toBe('approved')
+  const tx = (await (await page.request.get('/api/admin/wallet/transactions')).json()).transactions as { kind: string; amountIrr: string }[]
+  expect(tx.some((t) => t.kind === 'refund' && BigInt(t.amountIrr) > 0n)).toBe(true)
+  expect((await (await page.request.get(`/api/admin/orders/${topupOrder}`)).json()).order.lines[0].status).toBe('refunded')
+})
+
+// BIXY-07 (PRD §12, §18.8): a slow link with every non-BixyShop host unreachable (controlled simulation of reduced
+// international connectivity). Real devices on Iranian networks are a separate manual test.
+test('BIXY-07: store and login work on a slow link with international hosts blocked (simulation)', async ({ page }) => {
+  test.setTimeout(120_000)
+  const base = new URL(process.env.E2E_BASE_URL ?? 'http://localhost:5180')
+  const blocked: string[] = []
+  await page.route('**/*', (route) => {
+    const u = new URL(route.request().url())
+    if (u.hostname !== base.hostname) {
+      blocked.push(u.hostname)
+      return route.abort('internetdisconnected')
+    }
+    return route.continue()
+  })
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 300, downloadThroughput: (400 * 1024) / 8, uploadThroughput: (200 * 1024) / 8 })
+  await page.goto('/?fixture=off')
+  await expect(page.locator('main h1, main h2').first()).toBeVisible({ timeout: 45_000 })
+  await page.goto('/games/mock-arcade-test?fixture=off')
+  await expect(page.getByRole('radio', { name: /کد ۱۰ سکه/ })).toBeVisible({ timeout: 45_000 })
+  await page.goto('/login')
+  await expect(page.getByLabel('شماره موبایل')).toBeVisible({ timeout: 45_000 })
+  expect(blocked, 'no critical path needs an overseas host').toEqual([])
 })
 
 test('BIXY-06: after signing in again the customer finds the staff reply on the ticket', async ({ page }) => {

@@ -5,7 +5,7 @@ import { writeAudit } from '../../core/audit'
 import { revokeAllUserSessions } from '../../core/sessions'
 
 /**
- * The only code path that grants roles (used by the provisioning CLI; no HTTP endpoint grants staff roles).
+ * The only code path that grants roles (used by the provisioning CLI and, since BIXY-07, the `settings`-only staff endpoints in modules/admin).
  * Revokes the user's sessions so new privileges need a fresh login (staff session + TOTP). Returns false if already held.
  */
 export async function grantRole(

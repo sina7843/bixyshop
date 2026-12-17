@@ -1,18 +1,112 @@
 <script setup lang="ts">
-// s5-admin-dashboard: admin dashboard (stage5/DashMobile.dc.html, stage5/Main.dc.html).
-import { computed, ref, watchEffect } from 'vue'
+// s5-admin-dashboard: admin dashboard (stage5/DashMobile.dc.html, stage5/Main.dc.html). BIXY-07: role-filtered figures
+// from GET /api/admin/dashboard (IRR on the wire, toman on screen), recent orders, alerts and the margin report.
+import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import PageState from '@/components/PageState.vue'
-import { FulfillmentChip, Icon, Notice, PaymentChip, SegmentedControl, StatCard, formatToman } from '@/ds'
-import { useScreen } from '@/fixtures'
+import { Button, FulfillmentChip, Icon, Notice, PaymentChip, SegmentedControl, Select, StatCard, TextField, formatToman } from '@/ds'
+import { fixturesOn, useScreen } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
+import { errorMessage } from '@/lib/api'
+import { toast } from '@/lib/toast'
+import { faDigits } from '@/lib/format'
+import { adminOrders, faWhen, orderChip, paymentChip, toman } from '@/lib/orders'
+import { alertAck, dashboardGet, marginGet, marginPct, marginUrl, tomanText, type Dashboard, type MarginGroup, type MarginRow, type Range } from '@/lib/ops'
 
-const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s5-admin-dashboard').default>('s5-admin-dashboard')
+type Sample = typeof import('@/fixtures/screens/s5-admin-dashboard').default
+type Fx = Sample & { api?: Dashboard }
+const RANGES = [
+  { value: 'today', label: 'امروز' },
+  { value: 'week', label: '۷ روز' },
+  { value: 'month', label: '۳۰ روز' },
+]
+const range = ref<string>('today')
+
+const fa = (n: number) => faDigits(n)
+const jalaliToday = () => new Date().toLocaleDateString('fa-IR-u-ca-persian', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Tehran' })
+const million = (irr: string) => (Number(BigInt(irr) / 100_000n) / 100).toLocaleString('fa-IR', { maximumFractionDigits: 1 })
+
+async function load(): Promise<Fx> {
+  const d = await dashboardGet(range.value as Range)
+  const recent = (await adminOrders('all').catch(() => ({ orders: [] }))).orders.slice(0, 6).map((o) => {
+    const pay = paymentChip(o.status)
+    return { id: String(o.number), ago: faWhen(o.createdAt), phone: o.phone, items: o.lines.map((l) => `${l.label} ${l.gameName}`).join('، '), total: toman(o.totalIrr), payment: pay, ful: pay === 'confirmed' ? orderChip(o.lines) : null }
+  })
+  const stats: { icon: string; tone: string; label: string; value: string; hint: string }[] = []
+  if (d.sales) {
+    stats.push({ icon: 'dollar', tone: 'brand', label: 'فروش (تومان)', value: tomanText(d.sales.grossIrr), hint: `${fa(d.sales.orders)} سفارش پرداخت‌شده` })
+    stats.push({ icon: 'percent', tone: 'ok', label: 'سود ناخالص مورد انتظار (تومان)', value: tomanText(d.sales.expectedMarginIrr), hint: d.sales.costUnknownUnits ? `${fa(d.sales.costUnknownUnits)} قلم بدون هزینه‌ی ثبت‌شده` : `فروش خالص ${tomanText(d.sales.netIrr)} تومان` })
+  }
+  if (d.queue) stats.push({ icon: 'layers', tone: 'brand', label: 'ردیف در صف', value: fa(d.queue.open), hint: `${fa(d.queue.unassigned)} ردیف بدون مسئول` })
+  if (d.kyc) stats.push({ icon: 'shield', tone: 'warn', label: 'احراز منتظر بررسی', value: fa(d.kyc.waiting), hint: d.kyc.oldestAt ? `قدیمی‌ترین: ${faWhen(d.kyc.oldestAt)}` : 'صف خالی است' })
+  if (d.tickets) stats.push({ icon: 'chat', tone: 'warn', label: 'تیکت بی‌پاسخ', value: fa(d.tickets.unanswered), hint: d.tickets.oldestAt ? `قدیمی‌ترین: ${faWhen(d.tickets.oldestAt)}` : 'همه پاسخ گرفته‌اند' })
+  const tasks: Sample['tasks'] = []
+  if (d.kyc) tasks.push({ icon: 'shield', label: 'احراز منتظر بررسی', count: fa(d.kyc.waiting), to: '/admin/verification' })
+  if (d.tickets) tasks.push({ icon: 'chat', label: 'تیکت بی‌پاسخ', count: fa(d.tickets.unanswered), to: '/admin/tickets' })
+  if (d.queue) tasks.push({ icon: 'alert', label: 'ردیف نیازمند پیگیری', count: fa(d.queue.followup + d.queue.overdue), to: '/admin/queue' })
+  if (d.refunds) tasks.push({ icon: 'refresh', label: 'برگشت وجه منتظر تأیید', count: fa(d.refunds.requested), to: '/admin/wallet' })
+  if (d.incidents) tasks.push({ icon: 'alert', label: 'پرداخت بی‌پاسخ از درگاه', count: fa(d.incidents.paymentsUnknown), to: '/admin/orders' })
+  // Last 7 Tehran days of paid sales (million toman); days without a sale are 0.
+  const byDay = new Map((d.sales?.days ?? []).map((x) => [x.day, x.gross]))
+  const now = Date.now()
+  const week = Array.from({ length: 7 }, (_, i) => new Date(now - (6 - i) * 86_400_000))
+  const key = (x: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tehran' }).format(x)
+  const max = week.reduce((m, x) => (BigInt(byDay.get(key(x)) ?? '0') > m ? BigInt(byDay.get(key(x)) ?? '0') : m), 1n)
+  const days = d.sales
+    ? week.map((x, i) => {
+        const g = byDay.get(key(x)) ?? '0'
+        return { l: i === 6 ? 'امروز' : x.toLocaleDateString('fa-IR-u-ca-persian', { weekday: 'narrow', timeZone: 'Asia/Tehran' }), v: million(g), h: `${Math.max(2, Number((BigInt(g) * 100n) / max))}%`, today: i === 6 }
+      })
+    : []
+  const first = d.switches.salePaused ? { title: 'فروش با توقف اضطراری بسته است', text: 'تا برداشتن توقف در «ماژول‌ها» هیچ سفارشی ثبت نمی‌شود؛ سفارش‌های پرداخت‌شده انجام می‌شوند.' } : d.switches.checkoutPaused ? { title: 'ثبت سفارش و پرداخت موقتاً متوقف است', text: 'فروشگاه دیده می‌شود ولی سفارش تازه و پرداخت پذیرفته نمی‌شود.' } : d.alerts[0] ? { title: 'هشدار عملیاتی', text: d.alerts[0].text } : null
+  const view = { subtitle: jalaliToday(), noticeText: first?.text ?? '', stats, recent }
+  return { range: range.value, ranges: RANGES, noticeTitle: first?.title ?? '', tasks, chartUnit: 'میلیون تومان', days, mobile: view, desktop: view, api: d } as unknown as Fx
+}
+
+const { data: fx, state: screen, retry } = useScreen<Fx>('s5-admin-dashboard', { load })
 const view = computed(() => (fx.value ? (isDesktop.value ? fx.value.desktop : fx.value.mobile) : null))
+const live = computed(() => fx.value?.api ?? null)
+watch(fx, (f) => f && !f.api && (range.value = f.range), { immediate: true })
+watch(range, (r, old) => {
+  if (!fixturesOn && old && r !== fx.value?.range) void retry()
+  if (live.value) void loadReport(1)
+})
 
-// API: GET /admin/dashboard?range=... will reload the figures; until then the range only switches local state.
-const range = ref<string>()
-watchEffect(() => (range.value ??= fx.value?.range))
+async function ack(id: string) {
+  try {
+    await alertAck(id)
+    toast('هشدار دیده شد')
+    void retry()
+  } catch (e) {
+    toast(errorMessage(e), 'err')
+  }
+}
+
+// Margin report (finance, pricing, super admin): by game / package / batch, Tehran dates, paged, CSV without sensitive values.
+const canReport = computed(() => !!live.value?.sales)
+const group = ref<MarginGroup>('package')
+const q = ref('')
+const page = ref(1)
+const report = ref<{ rows: MarginRow[]; hasMore: boolean } | null>(null)
+const reportError = ref('')
+async function loadReport(p = page.value) {
+  if (!canReport.value) return
+  page.value = p
+  reportError.value = ''
+  try {
+    report.value = await marginGet({ group: group.value, range: range.value as Range, q: q.value.trim() || undefined, page: p })
+  } catch (e) {
+    reportError.value = errorMessage(e)
+  }
+}
+watch(canReport, (c) => c && void loadReport(1), { immediate: true })
+watch(group, () => void loadReport(1))
+const csvHref = computed(() => marginUrl({ group: group.value, range: range.value as Range, q: q.value.trim() || undefined, csv: true }))
+const GROUPS = [
+  { value: 'package', label: 'بسته' },
+  { value: 'game', label: 'بازی' },
+  { value: 'batch', label: 'محموله' },
+]
 </script>
 
 <template>
@@ -25,7 +119,7 @@ watchEffect(() => (range.value ??= fx.value?.range))
       <SegmentedControl v-model:value="range" size="sm" label="بازه زمانی" :options="fx.ranges" />
     </div>
 
-    <Notice tone="warn" :title="fx.noticeTitle">{{ view.noticeText }}</Notice>
+    <Notice v-if="fx.noticeTitle" tone="warn" :title="fx.noticeTitle">{{ view.noticeText }}</Notice>
 
     <div class="dash-stats">
       <StatCard v-for="s in view.stats" :key="s.label" :icon="s.icon" :tone="(s.tone as 'brand' | 'ok' | 'warn' | 'err')" :label="s.label" :value="s.value" :hint="s.hint" />
@@ -42,7 +136,7 @@ watchEffect(() => (range.value ??= fx.value?.range))
         </RouterLink>
       </section>
 
-      <section class="dash-card dash-chart" aria-labelledby="dash-chart-h">
+      <section v-if="fx.days.length" class="dash-card dash-chart" aria-labelledby="dash-chart-h">
         <div class="dash-chart__head">
           <h2 id="dash-chart-h">فروش ۷ روز اخیر</h2>
           <span>{{ fx.chartUnit }}</span>
@@ -106,6 +200,76 @@ watchEffect(() => (range.value ??= fx.value?.range))
         </RouterLink>
       </template>
     </section>
+
+    <!-- BIXY-07, real API only (no board yet): DESIGN REVIEW NEEDED -->
+    <template v-if="live">
+      <section v-if="live.alerts.length" class="dash-card dash-list" aria-labelledby="dash-alerts-h">
+        <h2 id="dash-alerts-h">هشدارهای عملیاتی</h2>
+        <div v-for="a in live.alerts" :key="a.id" class="dash-row">
+          <Icon :name="a.severity === 'critical' ? 'alert' : 'clock'" :size="18" />
+          <span class="dash-row__text">{{ a.text }} <small>{{ faWhen(a.createdAt) }}</small></span>
+          <Button variant="ghost" size="sm" @click="ack(a.id)">دیدم</Button>
+        </div>
+      </section>
+
+      <section v-if="live.lowStock?.length || live.providersDown?.length" class="dash-card dash-list" aria-labelledby="dash-ops-h">
+        <h2 id="dash-ops-h">موجودی و سرویس‌ها</h2>
+        <div v-for="s in live.lowStock" :key="s.id" class="dash-row">
+          <Icon name="layers" :size="18" />
+          <span class="dash-row__text">موجودی کم: <bdi dir="ltr">{{ s.game }}</bdi> {{ s.label }}، {{ fa(s.available) }} از آستانه‌ی {{ fa(s.threshold) }}</span>
+        </div>
+        <div v-for="p in live.providersDown" :key="p.provider" class="dash-row">
+          <Icon name="alert" :size="18" />
+          <span class="dash-row__text">سرویس {{ p.kind }} <bdi dir="ltr">{{ p.provider }}</bdi>: {{ p.status === 'down' ? 'قطع' : 'کند' }}</span>
+        </div>
+      </section>
+
+      <section v-if="canReport" class="dash-card dash-report" aria-labelledby="dash-report-h">
+        <div class="dash-recent__head">
+          <h2 id="dash-report-h">سود ناخالص مورد انتظار</h2>
+          <a class="dash-all" :href="csvHref" download>خروجی CSV</a>
+        </div>
+        <p class="dash-report__note">مبلغ‌ها تومان‌اند (هر تومان ۱۰ ریال). هزینه از قیمت تمام‌شده‌ی واقعی محموله‌ها است، نه ارزش اسمی. فایل CSV فقط جمع‌ها را دارد و به ریال است.</p>
+        <div class="dash-report__tools">
+          <Select v-model:value="group" size="sm" label="گروه‌بندی" :options="GROUPS" />
+          <TextField v-model:value="q" label="جست‌وجوی بازی یا بسته" @keydown.enter="loadReport(1)" />
+          <Button variant="secondary" size="sm" icon="search" @click="loadReport(1)">جست‌وجو</Button>
+        </div>
+        <p v-if="reportError" role="alert" class="dash-report__note">{{ reportError }}</p>
+        <p v-else-if="report && !report.rows.length" class="dash-report__note">در این بازه فروشی ثبت نشده است.</p>
+        <div v-else-if="report" class="dash-table dash-table--always" tabindex="0" role="region" aria-label="جدول سود، با اسکرول افقی">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{{ GROUPS.find((g) => g.value === group)?.label }}</th>
+                <th scope="col">سفارش</th>
+                <th scope="col">تعداد</th>
+                <th scope="col">فروش (تومان)</th>
+                <th scope="col">برگشتی (تومان)</th>
+                <th scope="col">سود مورد انتظار (تومان)</th>
+                <th scope="col">حاشیه</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="r in report.rows" :key="r.key">
+                <td><bdi dir="auto">{{ r.name }}</bdi></td>
+                <td>{{ fa(r.orders) }}</td>
+                <td>{{ fa(r.units) }}</td>
+                <td>{{ tomanText(r.revenueIrr) }}</td>
+                <td>{{ tomanText(r.refundsIrr) }}</td>
+                <td>{{ tomanText(r.expectedMarginIrr) }}<small v-if="r.costUnknownUnits"> ({{ fa(r.costUnknownUnits) }} قلم بدون هزینه)</small></td>
+                <td>{{ marginPct(r.marginBp) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div v-if="report && (page > 1 || report.hasMore)" class="dash-report__tools">
+          <Button variant="ghost" size="sm" :disabled="page <= 1" @click="loadReport(page - 1)">صفحه‌ی قبل</Button>
+          <span>صفحه‌ی {{ fa(page) }}</span>
+          <Button variant="ghost" size="sm" :disabled="!report.hasMore" @click="loadReport(page + 1)">صفحه‌ی بعد</Button>
+        </div>
+      </section>
+    </template>
   </main>
   <PageState v-else :state="screen" @retry="retry" />
 </template>
@@ -115,6 +279,51 @@ h1,
 h2,
 p {
   margin: 0;
+}
+
+.dash-list,
+.dash-report {
+  gap: 8px;
+}
+.dash-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.dash-row__text {
+  flex-grow: 1;
+  font-size: 13px;
+  line-height: 20px;
+}
+.dash-row__text small,
+.dash-report__note {
+  font-size: 12px;
+  color: var(--fg-3);
+}
+.dash-report__tools {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.dash-table--always {
+  overflow-x: auto;
+}
+.dash-table--always table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.dash-table--always th,
+.dash-table--always td {
+  padding: 8px 10px;
+  text-align: start;
+  border-bottom: 1px solid var(--line);
 }
 
 .dash-head {

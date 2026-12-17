@@ -94,6 +94,10 @@ function productionProblems(c: Config): string[] {
     if (c.LIVE_KYC_ENABLED) p.push('LIVE_KYC_ENABLED: no approved KYC provider adapter exists')
     // BIXY-05: ZarinPal / NextPay are disabled contracts until a PSP accepts the business and credentials are approved.
     if (c.LIVE_PAYMENT_ENABLED) p.push('LIVE_PAYMENT_ENABLED: no approved payment provider adapter exists')
+    // BIXY-07 launch gate (CLOSED): no SMS vendor adapter and no CAPTCHA/proof-of-work in front of OTP sends (F-06);
+    // checkout needs approved payment/SMS/KYC/hosting vendors and those adapters first (GET /api/admin/launch-gate).
+    if (c.LIVE_SMS_ENABLED) p.push('LIVE_SMS_ENABLED: no approved SMS adapter and no CAPTCHA/proof-of-work before OTP sends (F-06)')
+    if (c.PRODUCTION_CHECKOUT_ENABLED) p.push('PRODUCTION_CHECKOUT_ENABLED: the launch gate is closed (no approved live payment, SMS or KYC adapter)')
   } else if (c.LIVE_PAYMENT_ENABLED || c.LIVE_KYC_ENABLED || c.LIVE_SMS_ENABLED || c.LIVE_SUPPORT_ENABLED || c.PRODUCTION_CHECKOUT_ENABLED) {
     // Staging runs mocks only; a live gate there would mean real money or identity data on a mock-SMS system.
     p.push('LIVE_* and PRODUCTION_CHECKOUT_ENABLED must stay false in staging')

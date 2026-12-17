@@ -13,6 +13,7 @@ import { enforceRateLimit } from '../../core/rate-limit'
 import { requireAuth } from '../../core/auth-hooks'
 import { gateReasons, hasPlayerField, loadGateFacts } from '../catalog/gate'
 import { releaseExpiredHolds } from '../catalog/inventory'
+import { saleOpen } from '../ops/service'
 
 type QuoteRow = typeof priceQuotes.$inferSelect
 
@@ -64,7 +65,7 @@ export async function checkPurchasable(db: DbLike, cfg: Config, lines: { package
   const rows = await db.select({ p: packages, g: games }).from(packages).innerJoin(games, eq(games.id, packages.gameId)).where(inArray(packages.id, ids))
   if (rows.length !== ids.length) throw new AppError('NOT_FOUND')
   const facts = await loadGateFacts(db, rows.map((r) => r.p))
-  const checkoutOpen = cfg.NODE_ENV !== 'production' || cfg.PRODUCTION_CHECKOUT_ENABLED
+  const checkoutOpen = await saleOpen(db, cfg)
   const refused: { packageId: string; reasons: string[] }[] = []
   for (const { p, g } of rows) {
     const stock = facts.stock.get(p.id) ?? 0

@@ -8,10 +8,46 @@ import PageState from '@/components/PageState.vue'
 import { fixturesOn, useScreen } from '@/fixtures'
 import { faDigits } from '@/lib/format'
 import { isDesktop } from '@/lib/viewport'
-import { notConnected } from '@/lib/toast'
+import { copied, notConnected, toast } from '@/lib/toast'
+import { errorMessage } from '@/lib/api'
+import type { StaffRole } from '@bixyshop/shared'
+import { permissionMatrix, roleOptions, staffDeactivate, staffInvite, staffList, staffResetMfa, staffSetRole } from '@/lib/ops'
 
-type Fx = typeof import('@/fixtures/screens/s5-admin-staff').default
-const { data: fx, state: screen, retry } = useScreen<Fx>('s5-admin-staff')
+type Sample = typeof import('@/fixtures/screens/s5-admin-staff').default
+type Fx = Omit<Sample, 'staff'> & { staff: (Sample['staff'][number] & { id?: string })[]; api?: true }
+
+// BIXY-07: GET /api/admin/staff. Roles are the fixed PRD §2 roles (D-07-1), so the matrix is read-only on the API.
+const STATE = { active: ['فعال', 'ok'], invited: ['دعوت‌شده', 'neutral'], blocked: ['غیرفعال', 'err'] } as const
+async function load(): Promise<Fx> {
+  const { staff: rows } = await staffList()
+  return {
+    roleOptions,
+    lockedRole: 'super_admin',
+    mobileRole: 'fulfillment_operator',
+    perms: permissionMatrix(),
+    staff: rows.map((s) => ({
+      id: s.id,
+      initial: (s.name ?? 'ه').slice(0, 1),
+      name: s.name ?? 'همکار',
+      phone: s.phone,
+      role: s.roles.find((r) => r !== 'customer') ?? '',
+      state: STATE[s.status][0],
+      tone: STATE[s.status][1],
+      today: `${faDigits(s.today)} اقدام`,
+    })),
+    api: true,
+  } as unknown as Fx
+}
+const { data: fx, state: screen, retry } = useScreen<Fx>('s5-admin-staff', { load })
+const live = computed(() => !!fx.value?.api)
+const FIXED_ROLES = 'نقش‌ها و دسترسی‌هایشان ثابت‌اند (نقش‌های سند نیازمندی‌ها)؛ تغییر آن‌ها تصمیم مالک محصول است.'
+/** One-time enrollment code shown to the inviting admin after an invite or a 2FA reset (never by SMS). */
+const issued = ref<{ name: string; code: string | null } | null>(null)
+const busy = ref(false)
+async function copyCode(code: string) {
+  await navigator.clipboard?.writeText(code).catch(() => {})
+  copied()
+}
 
 // local, editable copies of the fixture
 const staff = ref<Fx['staff']>([])
@@ -63,6 +99,7 @@ function staffActions(s: Staff) {
   open.value = 'actions'
 }
 function addRole() {
+  if (live.value) return toast(FIXED_ROLES, 'warn')
   blankForm()
   open.value = 'role'
 }
@@ -72,11 +109,35 @@ async function pick(next: 'changeRole' | 'deactivate' | 'resetMfa') {
   if (next === 'changeRole') form.value.role = target.value?.role ?? ''
   open.value = next
 }
-function submit(id: string) {
-  // API: POST /admin/staff/invitations, POST /admin/roles, PATCH /admin/staff/:id (docs/stage-notes/BIXY-07.md).
-  // «بازنشانی ورود دومرحله‌ای» is CLI-only today (F-17 admin:reset-mfa).
-  open.value = null
-  notConnected(id)
+async function submit(id: string) {
+  const which = open.value
+  if (!live.value) {
+    open.value = null
+    return notConnected(id)
+  }
+  const who = target.value
+  busy.value = true
+  try {
+    if (which === 'invite') {
+      const r = await staffInvite({ phone: form.value.phone, name: form.value.name, role: form.value.role as StaffRole })
+      issued.value = { name: form.value.name, code: r.enrollmentCode }
+    } else if (which === 'changeRole' && who?.id) {
+      await staffSetRole(who.id, form.value.role as StaffRole)
+      toast('نقش ذخیره شد؛ همکار باید دوباره وارد شود.')
+    } else if (which === 'deactivate' && who?.id) {
+      await staffDeactivate(who.id)
+      toast(`${who.name} غیرفعال شد.`)
+    } else if (which === 'resetMfa' && who?.id) {
+      const r = await staffResetMfa(who.id)
+      issued.value = { name: who.name, code: r.enrollmentCode }
+    }
+    open.value = null
+    await retry()
+  } catch (e) {
+    toast(errorMessage(e), 'err')
+  } finally {
+    busy.value = false
+  }
 }
 if (fixturesOn && route.query.open) {
   let done = false
@@ -92,16 +153,23 @@ if (fixturesOn && route.query.open) {
     { immediate: true },
   )
 }
-function changeRole() {
-  // API: PATCH /admin/staff/:id { role }
-  notConnected('StaffPage:changeRole')
+/** Desktop role Select: the same PATCH as the «تغییر نقش» form. */
+async function changeRole(s?: Staff) {
+  if (!live.value || !s?.id) return notConnected('StaffPage:changeRole')
+  try {
+    await staffSetRole(s.id, s.role as StaffRole)
+    toast('نقش ذخیره شد؛ همکار باید دوباره وارد شود.')
+  } catch (e) {
+    toast(errorMessage(e), 'err')
+  }
+  await retry()
 }
 function changePerm() {
-  // API: PATCH /admin/roles/:role/permissions (desktop saves per cell)
+  if (live.value) return toast(FIXED_ROLES, 'warn')
   notConnected('StaffPage:changePerm')
 }
 function save() {
-  // API: PUT /admin/roles/:role/permissions
+  if (live.value) return toast(FIXED_ROLES, 'warn')
   notConnected('StaffPage:save')
 }
 </script>
@@ -138,7 +206,7 @@ function save() {
             :key="p.label"
             v-model:checked="p.on[mobileCol]"
             :label="p.label"
-            :disabled="mobileLocked"
+            :disabled="mobileLocked || live"
             @change="saving = false"
           />
         </template>
@@ -172,7 +240,7 @@ function save() {
                   </div>
                 </td>
                 <td class="stf__role">
-                  <Select v-model:value="s.role" size="sm" :options="fx.roleOptions" :aria-label="`نقش ${s.name}`" @change="changeRole" />
+                  <Select v-model:value="s.role" size="sm" :options="fx.roleOptions" :aria-label="`نقش ${s.name}`" @change="changeRole(s)" />
                 </td>
                 <td><StatusChip :tone="s.tone as 'ok'" size="sm">{{ s.state }}</StatusChip></td>
                 <td class="stf__today">{{ s.today }}</td>
@@ -207,7 +275,7 @@ function save() {
                       v-model:checked="p.on[i]"
                       label=""
                       :aria-label="`${p.label}، نقش ${r.label}`"
-                      :disabled="r.value === fx.lockedRole"
+                      :disabled="r.value === fx.lockedRole || live"
                       @change="changePerm"
                     />
                   </div>
@@ -229,7 +297,7 @@ function save() {
       <Select v-model:value="form.role" label="نقش" :options="fx.roleOptions" />
       <fieldset class="stf__perms">
         <legend class="stf__legend">دسترسی‌ها</legend>
-        <Checkbox v-for="(p, i) in perms" :key="p.label" v-model:checked="form.perms[i]" :label="p.label" :disabled="form.role === fx.lockedRole" />
+        <Checkbox v-for="(p, i) in perms" :key="p.label" v-model:checked="form.perms[i]" :label="p.label" :disabled="form.role === fx.lockedRole || live" />
       </fieldset>
     </FormDialog>
     <!-- DESIGN REVIEW NEEDED: F-UI-01 (c) new role -->
@@ -257,6 +325,15 @@ function save() {
     <ConfirmDialog v-else-if="open === 'resetMfa' && target" title="بازنشانی ورود دومرحله‌ای؟" confirm-label="بازنشانی" danger @confirm="submit('StaffPage:بازنشانی ورود دومرحله‌ای')" @cancel="open = null">
       کد برنامه‌ی احراز هویت {{ target.name }} پاک می‌شود و برای ورود بعدی باید آن را دوباره فعال کند.
     </ConfirmDialog>
+    <!-- BIXY-07: the one-time enrollment code after an invite or a 2FA reset. DESIGN REVIEW NEEDED -->
+    <FormDialog v-if="issued" :title="`کد فعال‌سازی ورود دومرحله‌ای، ${issued.name}`" :width="420" @close="issued = null">
+      <p class="stf__note">این کد فقط همین یک بار نمایش داده می‌شود و ۲۴ ساعت اعتبار دارد. آن را حضوری یا از راهی امن به همکار بدهید؛ با پیامک فرستاده نمی‌شود. همکار با موبایل و کد پیامکی وارد می‌شود و با این کد برنامه‌ی احراز هویت را فعال می‌کند.</p>
+      <template v-if="issued.code">
+        <TextField :value="issued.code" label="کد فعال‌سازی" dir="ltr" read-only />
+        <Button variant="secondary" icon="copy" @click="copyCode(issued.code)">کپی کد</Button>
+      </template>
+      <p v-else class="stf__note">این همکار برنامه‌ی احراز هویت را قبلاً فعال کرده است؛ کدی لازم نیست.</p>
+    </FormDialog>
   </template>
   <PageState v-else :state="screen" @retry="retry">
     <template #action><Button variant="secondary" icon="plus" @click="invite">دعوت همکار</Button></template>

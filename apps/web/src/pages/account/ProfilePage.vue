@@ -101,6 +101,16 @@ function removeId() {
 }
 if (sample.value && route.query.open === 'add-id') addId()
 if (sample.value && route.query.open === 'remove-id') removing.value = sample.value.ids[0] ?? null
+const askDelete = ref(false)
+async function requestDeletion() {
+  askDelete.value = false
+  try {
+    const r = await api<{ ticket: { number: number } }>('/api/account/deletion-request', { method: 'POST' })
+    await router.push(`/account/support/${r.ticket.number}`)
+  } catch (e) {
+    message.value = { tone: 'err', text: errorMessage(e) }
+  }
+}
 async function signOut() {
   if (designSession) return
   await logout()
@@ -168,7 +178,18 @@ async function signOut() {
         </template>
         <SegmentedControl v-model:value="themeChoice" label="پوسته" :options="sample?.themes ?? themes" @change="onTheme" />
       </section>
+
+      <!-- BIXY-07 privacy workflows (real account only; no board yet): DESIGN REVIEW NEEDED -->
+      <section v-if="!sample" class="card" aria-labelledby="pf-data">
+        <component :is="isDesktop ? 'h2' : 'h3'" id="pf-data" class="card__title">داده‌های من</component>
+        <p class="note">نسخه‌ای از اطلاعات حساب، سفارش‌ها، تیکت‌ها و کیف پول خود را دریافت کنید. کد ملی کامل و کدهای تحویل‌شده در آن نیست. حذف داده‌ها درخواستی است که همکار پشتیبانی بررسی می‌کند؛ سوابقی که قانون یا حساب‌های مالی نگه‌داشتنشان را لازم می‌داند، پس از بررسی حقوقی نگه داشته می‌شوند. <RouterLink to="/legal/privacy">حریم خصوصی (پیش‌نویس)</RouterLink></p>
+        <Button variant="secondary" icon="upload" href="/api/account/data-export" download>دریافت داده‌های من</Button>
+        <Button variant="ghost" icon="trash" @click="askDelete = true">درخواست حذف داده‌ها</Button>
+      </section>
     </div>
+    <ConfirmDialog v-if="askDelete" title="درخواست حذف داده‌ها؟" confirm-label="ثبت درخواست" danger @confirm="requestDeletion" @cancel="askDelete = false">
+      یک تیکت برای پشتیبانی ثبت می‌شود و نتیجه را در «پشتیبانی» می‌بینید.
+    </ConfirmDialog>
 
     <Notice v-if="message" :tone="message.tone" role="status">{{ message.text }}</Notice>
 

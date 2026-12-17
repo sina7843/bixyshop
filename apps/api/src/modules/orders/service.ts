@@ -23,6 +23,7 @@ import { loadValidQuote } from '../pricing/quotes'
 import { repriceIfCostBased } from '../pricing/service'
 import { assertPaymentAllowed, customerLevel, evaluateCheckout, raiseFlag, voidExposure } from '../kyc/service'
 import { supportIncident } from '../support/service'
+import { assertCheckoutOpen, raiseOpsAlert } from '../ops/service'
 
 export type OrderRow = typeof orders.$inferSelect
 export type LineRow = typeof orderLines.$inferSelect
@@ -130,20 +131,39 @@ export async function notify(tx: DbLike, userId: string, kind: string, body: str
   await tx.insert(notifications).values({ userId, kind, body, orderId })
 }
 
-/** Sends pending SMS (mock provider). Claimed with SKIP LOCKED, so parallel flushes never send one twice. */
-export async function flushNotifications(db: DbLike, sms: SmsProvider) {
-  const rows = await db.execute<{ id: string; user_id: string; kind: string; body: string }>(sql`
-    update notifications set sms_sent_at = now()
-    where id in (select id from notifications where sms_sent_at is null order by created_at limit 50 for update skip locked)
-    returning id, user_id, kind, body`)
+/** SMS outbox job: tries before a row goes to the dead letter, and the wait before try n+1 (1, 2, 4, 8 minutes). */
+export const SMS_MAX_ATTEMPTS = 5
+export const smsBackoffMs = (attempts: number) => 60_000 * 2 ** Math.max(0, attempts - 1)
+/** A claimed row that never reports back (process crash mid-send) is tried again after this lease. */
+const SMS_LEASE_MS = 5 * 60_000
+
+/**
+ * Sends due SMS from the outbox (BIXY-07 background job): claimed with SKIP LOCKED under a lease, so parallel flushes
+ * never send one twice; a failed send is retried with exponential backoff and, after SMS_MAX_ATTEMPTS, kept as a dead
+ * letter (sms_dead_at) with an ops alert. A crash between send and commit can repeat one SMS (at-least-once).
+ */
+export async function flushNotifications(db: DbLike, sms: SmsProvider, now = new Date()) {
+  const rows = await db.execute<{ id: string; user_id: string; kind: string; body: string; sms_attempts: number }>(sql`
+    update notifications set sms_attempts = sms_attempts + 1, sms_next_at = ${new Date(now.getTime() + SMS_LEASE_MS).toISOString()}::timestamptz
+    where id in (select id from notifications where sms_sent_at is null and sms_dead_at is null and (sms_next_at is null or sms_next_at <= ${now.toISOString()}::timestamptz)
+      order by created_at limit 50 for update skip locked)
+    returning id, user_id, kind, body, sms_attempts`)
+  let sent = 0
   for (const r of rows.rows) {
     const [u] = await db.select({ phone: users.phoneE164 }).from(users).where(eq(users.id, r.user_id))
-    // ponytail: marked sent before sending; a real provider needs delivery status and retries (notification_deliveries).
-    if (u) await sms.send({ phoneE164: u.phone, template: r.kind, body: r.body })
+    try {
+      if (u) await sms.send({ phoneE164: u.phone, template: r.kind, body: r.body, ref: r.id })
+      await db.update(notifications).set({ smsSentAt: new Date(), smsNextAt: null, smsError: null }).where(eq(notifications.id, r.id))
+      sent++
+    } catch (err) {
+      const dead = r.sms_attempts >= SMS_MAX_ATTEMPTS
+      const error = (err instanceof Error ? err.name : 'Error').slice(0, 80) // never the message: it may echo the phone or body
+      await db.update(notifications).set(dead ? { smsDeadAt: new Date(), smsNextAt: null, smsError: error } : { smsNextAt: new Date(now.getTime() + smsBackoffMs(r.sms_attempts)), smsError: error }).where(eq(notifications.id, r.id))
+      if (dead) await raiseOpsAlert(db, { key: `sms_dead:${r.id}`, kind: 'sms_dead_letter', permission: 'settings', subjectType: 'notification', subjectId: r.id, text: `بیکسی‌شاپ: پیامک «${r.kind}» پس از ${SMS_MAX_ATTEMPTS} تلاش فرستاده نشد.` })
+    }
   }
-  return rows.rows.length
+  return sent
 }
-
 // ---- cart ----------------------------------------------------------------------------------------------------
 
 async function fieldDefsFor(db: DbLike, gameIds: string[]) {
@@ -207,6 +227,7 @@ export async function createOrder(db: Db, cfg: Config, userId: string, quoteId: 
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'bixyshop:order:' + userId}))`)
     const [existing] = await tx.select().from(orders).where(eq(orders.quoteId, quoteId))
+    if (!existing) await assertCheckoutOpen(tx) // BIXY-07 emergency pause; a replayed checkout still returns its order
     if (existing) {
       if (existing.userId !== userId) throw new AppError('NOT_FOUND')
       return { order: existing, created: false }

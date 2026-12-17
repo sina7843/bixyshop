@@ -1000,6 +1000,11 @@ export const notifications = pgTable(
     createdAt: createdAt(),
     readAt: tz('read_at'),
     smsSentAt: tz('sms_sent_at'),
+    /** BIXY-07 outbox job: tries so far, next try (exponential backoff), dead letter after the last try. */
+    smsAttempts: integer('sms_attempts').notNull().default(0),
+    smsNextAt: tz('sms_next_at'),
+    smsDeadAt: tz('sms_dead_at'),
+    smsError: text('sms_error'),
   },
   (t) => [index('notifications_user_idx').on(t.userId, t.createdAt), index('notifications_sms_idx').on(t.smsSentAt)],
 )
@@ -1150,3 +1155,56 @@ export const appSettings = pgTable('app_settings', {
   updatedBy: uuid('updated_by'),
   updatedAt: tz('updated_at').notNull().defaultNow(),
 })
+
+// ---- BIXY-07 operations: alerts, vendor onboarding matrix ------------------------------------------------------
+
+/**
+ * Operational alerts (stale rate, low stock, provider down, support backlog, SMS dead letter, paid not delivered):
+ * one row per event through the unique dedupe key; shown on the dashboard to the staff holding `permission`.
+ */
+export const opsAlerts = pgTable(
+  'ops_alerts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    dedupeKey: text('dedupe_key').notNull().unique(),
+    kind: text('kind').notNull(),
+    severity: text('severity').notNull().default('warn'),
+    permission: text('permission').notNull(),
+    text: text('text').notNull(),
+    subjectType: text('subject_type'),
+    subjectId: text('subject_id'),
+    createdAt: createdAt(),
+    acknowledgedBy: uuid('acknowledged_by'),
+    acknowledgedAt: tz('acknowledged_at'),
+  },
+  (t) => [index('ops_alerts_open_idx').on(t.acknowledgedAt, t.createdAt), check('ops_alerts_severity', sql`${t.severity} in ('info', 'warn', 'critical')`)],
+)
+
+/**
+ * Vendor onboarding matrix (PRD §14 phase 0, §17): one row per candidate provider. A row counts for the launch gate
+ * only when `approved` with a contract and evidence reference, an Iran end-to-end test date, and an approver who is
+ * not the person who proposed it.
+ */
+export const vendorOnboarding = pgTable(
+  'vendor_onboarding',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    kind: text('kind').notNull(),
+    name: text('name').notNull(),
+    status: text('status').notNull().default('candidate'),
+    contractRef: text('contract_ref'),
+    evidenceRef: text('evidence_ref'),
+    iranE2eTestedAt: tz('iran_e2e_tested_at'),
+    note: text('note'),
+    proposedBy: uuid('proposed_by').notNull(),
+    approvedBy: uuid('approved_by'),
+    approvedAt: tz('approved_at'),
+    createdAt: createdAt(),
+    updatedAt: tz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('vendor_onboarding_kind_name_uq').on(t.kind, t.name),
+    check('vendor_onboarding_status', sql`${t.status} in ('candidate', 'evaluating', 'approved', 'rejected')`),
+    check('vendor_onboarding_approved', sql`${t.status} <> 'approved' or (${t.approvedBy} is not null and ${t.approvedBy} <> ${t.proposedBy} and ${t.contractRef} is not null and ${t.evidenceRef} is not null)`),
+  ],
+)

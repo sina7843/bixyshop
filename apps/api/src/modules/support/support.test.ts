@@ -2,7 +2,7 @@
 // secret; no network): order-linked tickets with later replies after a new login, reopen rules, live-chat handoff
 // mirrored into a durable ticket, offline tickets, one alert per priority event, SLA escalation, attachments,
 // scoped queues and what support may (not) see or do.
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createHmac } from 'node:crypto'
 import type { FastifyInstance } from 'fastify'
 import { and, eq } from 'drizzle-orm'
@@ -96,7 +96,8 @@ describe('order-linked ticket, reply after a new login, reopen', () => {
     expect(r.ticket.status).toBe('WAITING_FOR_CUSTOMER')
     expect((await ticketRow(t.id))).toMatchObject({ assigneeId: agent.user.id })
     expect((await ticketRow(t.id)).firstRespondedAt).not.toBeNull()
-    expect((await testDb.select().from(smsOutbox).where(eq(smsOutbox.phoneE164, c.user.phoneE164))).map((s) => s.template)).toContain('ticket_reply')
+    // The SMS goes out in an onResponse hook, after inject resolves: wait for it instead of racing it.
+    await vi.waitFor(async () => expect((await testDb.select().from(smsOutbox).where(eq(smsOutbox.phoneE164, c.user.phoneE164))).map((s) => s.template)).toContain('ticket_reply'))
 
     // A new login (new session) of the same customer sees the reply, never the internal note.
     const { createSession } = await import('../../core/sessions')
