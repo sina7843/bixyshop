@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { bigint, boolean, check, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
-import { FULFILLMENT_TYPES, GAME_STATUSES, LINE_STATUSES, ORDER_STATUSES, PACKAGE_TAGS, PAYMENT_STATUSES, ROLES, STORED_FIELD_TYPES } from '@bixyshop/shared'
+import { FULFILLMENT_TYPES, GAME_STATUSES, LINE_STATUSES, ORDER_STATUSES, PACKAGE_TAGS, PAYMENT_STATUSES, ROLES, STORED_FIELD_TYPES, TICKET_PRIORITIES, TICKET_STATUSES } from '@bixyshop/shared'
 
 const tz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' })
 const createdAt = () => tz('created_at').notNull().defaultNow()
@@ -1003,6 +1003,145 @@ export const notifications = pgTable(
   },
   (t) => [index('notifications_user_idx').on(t.userId, t.createdAt), index('notifications_sms_idx').on(t.smsSentAt)],
 )
+
+// ---- BIXY-06 support tickets, chat links, attachments, staff alerts, canned texts ---------------------------------
+
+export const ticketStatus = pgEnum('ticket_status', TICKET_STATUSES)
+export const ticketPriority = pgEnum('ticket_priority', TICKET_PRIORITIES)
+
+/** BixyShop-owned tickets (PRD §8, §18.5): linked to the customer, order + row (D20), payment and incident. */
+export const supportTickets = pgTable(
+  'support_tickets',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** Tracking number shown to the customer («تیکت 5001»). */
+    number: bigint('number', { mode: 'number' }).generatedAlwaysAsIdentity({ startWith: 5001 }).notNull().unique(),
+    /** Null for a guest (contact form or a guest chat). */
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'restrict' }),
+    /** Guest reply address (mobile E.164 or email) and name; members are reached through their account. */
+    guestContact: text('guest_contact'),
+    guestName: text('guest_name'),
+    /** web (account form), contact (public form), chat (live chat via the SupportAdapter). */
+    channel: text('channel').notNull(),
+    category: text('category').notNull(),
+    subject: text('subject').notNull(),
+    status: ticketStatus('status').notNull().default('OPEN'),
+    priority: ticketPriority('priority').notNull().default('normal'),
+    orderId: uuid('order_id').references(() => orders.id, { onDelete: 'restrict' }),
+    rowNo: integer('row_no'),
+    paymentId: uuid('payment_id'),
+    /** Staff-only incident reference (order_events id of an incident.* event). */
+    incidentEventId: uuid('incident_event_id'),
+    assigneeId: uuid('assignee_id').references(() => users.id, { onDelete: 'set null' }),
+    firstResponseDueAt: tz('first_response_due_at'),
+    resolutionDueAt: tz('resolution_due_at'),
+    firstRespondedAt: tz('first_responded_at'),
+    escalatedAt: tz('escalated_at'),
+    resolvedAt: tz('resolved_at'),
+    closedAt: tz('closed_at'),
+    lastCustomerAt: tz('last_customer_at'),
+    lastStaffAt: tz('last_staff_at'),
+    customerSeenAt: tz('customer_seen_at'),
+    createdAt: createdAt(),
+    updatedAt: tz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [
+    index('support_tickets_user_idx').on(t.userId, t.updatedAt),
+    index('support_tickets_status_idx').on(t.status, t.updatedAt),
+    index('support_tickets_order_idx').on(t.orderId),
+    check('support_tickets_owner', sql`${t.userId} is not null or ${t.guestContact} is not null or ${t.channel} = 'chat'`),
+    check('support_tickets_row', sql`${t.rowNo} is null or (${t.orderId} is not null and ${t.rowNo} >= 1)`),
+  ],
+)
+
+/** Messages: customer, staff (reply or internal note), system. Chat messages keep the provider's id (replay-safe). */
+export const supportMessages = pgTable(
+  'support_messages',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ticketId: uuid('ticket_id')
+      .notNull()
+      .references(() => supportTickets.id, { onDelete: 'restrict' }),
+    author: text('author').notNull(),
+    authorUserId: uuid('author_user_id'),
+    /** Provider-side author name (chat agent) when the agent has no BixyShop account. */
+    authorName: text('author_name'),
+    internal: boolean('internal').notNull().default(false),
+    body: text('body').notNull(),
+    attachmentId: uuid('attachment_id'),
+    source: text('source').notNull().default('web'),
+    providerMessageId: text('provider_message_id'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('support_messages_ticket_idx').on(t.ticketId, t.createdAt),
+    uniqueIndex('support_messages_provider_uq').on(t.source, t.providerMessageId).where(sql`${t.providerMessageId} is not null`),
+    check('support_messages_author', sql`${t.author} in ('customer', 'staff', 'system')`),
+  ],
+)
+
+/** Screenshot attachments: images only, size-limited, scanned before anyone can download them. */
+export const supportAttachments = pgTable('support_attachments', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  ticketId: uuid('ticket_id')
+    .notNull()
+    .references(() => supportTickets.id, { onDelete: 'restrict' }),
+  uploadedBy: uuid('uploaded_by'),
+  fileName: text('file_name').notNull(),
+  mime: text('mime').notNull(),
+  sizeBytes: integer('size_bytes').notNull(),
+  sha256: text('sha256').notNull(),
+  /** pending → clean | infected (only clean files are served). */
+  scanStatus: text('scan_status').notNull().default('pending'),
+  data: text('data_b64').notNull(),
+  createdAt: createdAt(),
+})
+
+/** Live-chat conversation ↔ native ticket (PRD §10 chat_provider_links); one ticket per conversation. */
+export const chatProviderLinks = pgTable(
+  'chat_provider_links',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    provider: text('provider').notNull(),
+    conversationId: text('conversation_id').notNull(),
+    ticketId: uuid('ticket_id')
+      .notNull()
+      .references(() => supportTickets.id, { onDelete: 'restrict' }),
+    userId: uuid('user_id'),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('chat_provider_links_uq').on(t.provider, t.conversationId)],
+)
+
+/** Staff alerts (dashboard), one per event: the dedupe key makes a repeated event inert. Acknowledged once. */
+export const supportAlerts = pgTable(
+  'support_alerts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    dedupeKey: text('dedupe_key').notNull().unique(),
+    kind: text('kind').notNull(),
+    ticketId: uuid('ticket_id'),
+    orderId: uuid('order_id'),
+    /** Staff notified (in-app + SMS fallback through the notifications outbox). */
+    notified: integer('notified').notNull().default(0),
+    createdAt: createdAt(),
+    acknowledgedBy: uuid('acknowledged_by'),
+    acknowledgedAt: tz('acknowledged_at'),
+  },
+  (t) => [index('support_alerts_open_idx').on(t.acknowledgedAt, t.createdAt)],
+)
+
+/** Canned replies: pending until a second colleague with `content` approves them; only approved ones are used. */
+export const cannedTexts = pgTable('canned_texts', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  title: text('title').notNull(),
+  body: text('body').notNull(),
+  status: text('status').notNull().default('pending'),
+  createdBy: uuid('created_by').notNull(),
+  approvedBy: uuid('approved_by'),
+  createdAt: createdAt(),
+  approvedAt: tz('approved_at'),
+})
 
 /** Reviewable settings (refund policy), changed only with `settings` and audited. */
 export const appSettings = pgTable('app_settings', {

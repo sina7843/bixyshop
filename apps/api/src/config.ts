@@ -64,6 +64,17 @@ const envSchema = z.object({
   LIVE_SMS_ENABLED: bool('false'),
   LIVE_SUPPORT_ENABLED: bool('false'),
   PRODUCTION_CHECKOUT_ENABLED: bool('false'),
+  /**
+   * BIXY-06 live chat behind the SupportAdapter. `mock` (default): no widget, signed mock webhooks outside production.
+   * `chatwoot`: a self-hosted Chatwoot (pilot not approved yet) and needs LIVE_SUPPORT_ENABLED and the four values below.
+   */
+  SUPPORT_PROVIDER: z.enum(['mock', 'chatwoot']).default('mock'),
+  CHATWOOT_BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
+  CHATWOOT_WEBSITE_TOKEN: z.string().min(8).optional(),
+  /** Inbox «identity validation» token: identifier_hash = HMAC-SHA256(token, identifier). Server-side only. */
+  CHATWOOT_HMAC_TOKEN: z.string().min(16).optional(),
+  /** Shared secret of the signed webhook (x-chatwoot-signature). Server-side only. */
+  CHATWOOT_WEBHOOK_SECRET: z.string().min(16).optional(),
   /** Checkout price quote lifetime (PRD §3.3: e.g. 10–15 minutes). */
   QUOTE_TTL_SECONDS: z.coerce.number().int().min(60).max(1800).default(900),
 })
@@ -89,7 +100,7 @@ function productionProblems(c: Config): string[] {
   }
   if (!c.COOKIE_SECURE) p.push('COOKIE_SECURE must be true in production and staging')
   if (!c.PUBLIC_ORIGIN.every((o) => o.startsWith('https://'))) p.push('PUBLIC_ORIGIN must be https in production and staging')
-  for (const k of ['SESSION_SECRET', 'OTP_PEPPER', 'MOCK_INBOX_PIN'] as const) {
+  for (const k of ['SESSION_SECRET', 'OTP_PEPPER', 'MOCK_INBOX_PIN', 'CHATWOOT_HMAC_TOKEN', 'CHATWOOT_WEBHOOK_SECRET'] as const) {
     if (c[k] && PLACEHOLDER.test(c[k])) p.push(`${k} is a placeholder value`)
   }
   const mfaKey = Buffer.from(c.MFA_ENCRYPTION_KEY, 'base64')
@@ -110,6 +121,10 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   const problems = c.NODE_ENV === 'production' || c.NODE_ENV === 'staging' ? productionProblems(c) : []
   if (c.DEV_INBOX_ENABLED && !c.MOCK_INBOX_PIN) problems.push('MOCK_INBOX_PIN is required when DEV_INBOX_ENABLED=true')
   if (c.NODE_ENV !== 'test' && c.OTP_LENGTH < 6) problems.push('OTP_LENGTH must be at least 6 outside tests')
+  if (c.SUPPORT_PROVIDER === 'chatwoot') {
+    if (!c.LIVE_SUPPORT_ENABLED && c.NODE_ENV !== 'test') problems.push('SUPPORT_PROVIDER=chatwoot needs LIVE_SUPPORT_ENABLED=true (approved pilot)')
+    for (const k of ['CHATWOOT_BASE_URL', 'CHATWOOT_WEBSITE_TOKEN', 'CHATWOOT_HMAC_TOKEN', 'CHATWOOT_WEBHOOK_SECRET'] as const) if (!c[k]) problems.push(`${k} is required when SUPPORT_PROVIDER=chatwoot`)
+  }
   if (problems.length) throw new Error(`Unsafe configuration:\n  ${problems.join('\n  ')}`)
   return c
 }

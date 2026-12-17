@@ -22,6 +22,7 @@ import { holdStock, releaseExpiredHolds, releaseHold } from '../catalog/inventor
 import { loadValidQuote } from '../pricing/quotes'
 import { repriceIfCostBased } from '../pricing/service'
 import { assertPaymentAllowed, customerLevel, evaluateCheckout, raiseFlag, voidExposure } from '../kyc/service'
+import { supportIncident } from '../support/service'
 
 export type OrderRow = typeof orders.$inferSelect
 export type LineRow = typeof orderLines.$inferSelect
@@ -37,17 +38,25 @@ export async function orderEvent(
   kind: string,
   o: { lineId?: string | null; from?: string | null; to?: string | null; actor?: string | null; note?: string | null; visible?: boolean; metadata?: Record<string, unknown> } = {},
 ) {
-  await tx.insert(orderEvents).values({
-    orderId,
-    kind,
-    lineId: o.lineId ?? null,
-    fromStatus: o.from ?? null,
-    toStatus: o.to ?? null,
-    actorUserId: o.actor ?? null,
-    note: o.note ?? null,
-    customerVisible: o.visible ?? true,
-    metadata: o.metadata ?? {},
-  })
+  const [ev] = await tx
+    .insert(orderEvents)
+    .values({
+      orderId,
+      kind,
+      lineId: o.lineId ?? null,
+      fromStatus: o.from ?? null,
+      toStatus: o.to ?? null,
+      actorUserId: o.actor ?? null,
+      note: o.note ?? null,
+      customerVisible: o.visible ?? true,
+      metadata: o.metadata ?? {},
+    })
+    .returning({ id: orderEvents.id })
+  // BIXY-06: every staff-only incident reaches support once (alert + internal note on an open ticket of the order).
+  if (kind.startsWith('incident.')) {
+    const [l] = o.lineId ? await tx.select({ lineNo: orderLines.lineNo }).from(orderLines).where(eq(orderLines.id, o.lineId)) : []
+    await supportIncident(tx, { orderId, eventId: ev!.id, kind, lineNo: l?.lineNo ?? null })
+  }
 }
 
 /** The one way an order changes state: allowed transition only, conditional on the state it was read in. */

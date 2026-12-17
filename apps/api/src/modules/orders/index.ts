@@ -39,7 +39,7 @@ const uuidParam = (v: unknown) => {
 const iso = (d: Date | null | undefined) => d?.toISOString() ?? null
 const MASK = '•••'
 
-function eventTitle(e: typeof orderEvents.$inferSelect, lineNo: number | null) {
+export function eventTitle(e: typeof orderEvents.$inferSelect, lineNo: number | null) {
   if (e.kind === 'created') return 'سفارش ثبت شد'
   if (e.kind === 'status') return ORDER_STATUS_FA[e.toStatus as OrderStatus] ?? e.toStatus ?? ''
   if (e.kind === 'line') return `ردیف ${lineNo ?? ''}: ${LINE_STATUS_FA[e.toStatus as LineStatus] ?? e.toStatus}`
