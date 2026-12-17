@@ -24,6 +24,8 @@ let csrfToken: string | null = null
 export const setCsrfToken = (token: string | null) => {
   csrfToken = token
 }
+/** For requests that cannot go through api() (raw file uploads). */
+export const getCsrfToken = () => csrfToken
 
 export async function api<T>(path: string, options: { method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'; body?: unknown } = {}): Promise<T> {
   const method = options.method ?? 'GET'

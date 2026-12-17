@@ -6,7 +6,10 @@ import { useScreenData } from '@/fixtures'
 import { asset } from '@/lib/assets'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
-import { copied, notConnected } from '@/lib/toast'
+import { copied, toast } from '@/lib/toast'
+import { errorMessage } from '@/lib/api'
+import { faDigits } from '@/lib/format'
+import { contactSend } from '@/lib/support'
 import { openChat } from '@/lib/chat'
 
 // ST-02: the page and its form are static and render without fixtures. Phone, hours and email are admin-panel
@@ -28,11 +31,21 @@ const sending = ref(false)
 const requiredError = 'این بخش را پر کنید'
 const err = (v: string) => (tried.value && !v.trim() ? requiredError : undefined)
 
-function send() {
+// BIXY-06: the offline / guest message becomes a durable ticket with a tracking number (works without live chat).
+async function send() {
   tried.value = true
-  if (!contact.value.trim() || !message.value.trim()) return
-  // API: POST contact message { name, contact, subject, message }; the sent / failed states come with it.
-  notConnected('ContactPage:send')
+  if (!contact.value.trim() || !message.value.trim() || sending.value) return
+  sending.value = true
+  try {
+    const { ticket } = await contactSend({ name: name.value.trim(), contact: contact.value.trim(), subject: subject.value, message: message.value.trim() })
+    toast(`پیام شما با شماره پیگیری ${faDigits(ticket.number)} ثبت شد. ${ticket.hoursNote}`)
+    name.value = contact.value = subject.value = message.value = ''
+    tried.value = false
+  } catch (e) {
+    toast(errorMessage(e), 'err')
+  } finally {
+    sending.value = false
+  }
 }
 
 // V-05: the guest/member live chat (SupportAdapter, lib/chat.ts).
