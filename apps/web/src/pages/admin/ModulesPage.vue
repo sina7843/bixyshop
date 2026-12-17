@@ -9,7 +9,6 @@ import { isDesktop } from '@/lib/viewport'
 import { copied, notConnected, toast } from '@/lib/toast'
 import { errorMessage } from '@/lib/api'
 import { faWhen } from '@/lib/orders'
-import { VENDOR_KINDS } from '@bixyshop/shared'
 import { launchGateGet, modulesGet, modulesPut, vendorApprove, vendorCreate, vendorPatch, type GateItem, type Switches, type Vendor } from '@/lib/ops'
 
 type Sample = typeof import('@/fixtures/screens/s5-admin-modules').default
@@ -66,7 +65,8 @@ async function save() {
 
 // Vendor onboarding matrix: propose, record contract / evidence / Iran test, a second person approves.
 const KIND_FA: Record<string, string> = { payment: 'درگاه پرداخت', sms: 'پیامک', kyc: 'احراز هویت', chat: 'چت آنلاین', hosting: 'میزبانی', supplier: 'تأمین‌کننده', email: 'ایمیل' }
-const kindOptions = VENDOR_KINDS.map((k) => ({ value: k, label: KIND_FA[k] ?? k }))
+// Same keys as VENDOR_KINDS (shared ops.ts); not imported, so this page does not pull zod into its chunk.
+const kindOptions = Object.entries(KIND_FA).map(([value, label]) => ({ value, label }))
 const STATUS_FA: Record<string, string> = { candidate: 'نامزد', evaluating: 'در حال ارزیابی', approved: 'تأییدشده', rejected: 'ردشده' }
 const nv = reactive({ kind: 'payment', name: '' })
 const ev = reactive<Record<string, { contractRef: string; evidenceRef: string; tested: string }>>({})
