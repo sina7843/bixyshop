@@ -161,3 +161,11 @@ members and the contact form for guests). A self-hosted Chatwoot is the implemen
    the nginx image must then allow the Chatwoot origin for scripts and frames.
 4. Each conversation becomes a native ticket (`channel = chat`, transcript mirrored, replay-safe); a conversation in
    status `open` alerts the support staff once. Agents answer in Chatwoot (web or the phone app).
+
+## 10. Release, backups and launch gate (BIXY-07)
+- Release checklist, runbook, encrypted backup/restore drill and the readiness report: `docs/RELEASE.md`.
+- Backup: `node scripts/db-backup.mjs backup --project <compose project> --key-file <path outside the repo>`
+  (writes `.bixy-backups/*.dump.enc`); drill: `node scripts/db-backup.mjs restore --project <p> --key-file <path> --file <backup> --target <new db name>`.
+- CI: `.github/workflows/ci.yml` (typecheck, tests with a PostgreSQL service, builds, `npm audit --omit=dev`, compose config).
+- The launch gate (`/admin/settings/modules`, `GET /api/admin/launch-gate`) stays CLOSED; production refuses
+  `LIVE_SMS_ENABLED` and `PRODUCTION_CHECKOUT_ENABLED`. No new environment variable in BIXY-07.
