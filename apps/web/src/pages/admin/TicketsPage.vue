@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import ContextFilter from '@/components/ContextFilter.vue'
-import { samePhone } from '@/lib/format'
+import { faDigits, samePhone } from '@/lib/format'
 import PageState from '@/components/PageState.vue'
 import NoResults from '@/components/NoResults.vue'
 import {
@@ -19,49 +19,154 @@ import {
   TextField,
   TicketItem,
 } from '@/ds'
-import { useScreen } from '@/fixtures'
+import { fixturesOn, useScreen } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
-import { copied, notConnected } from '@/lib/toast'
+import { copied, notConnected, toast } from '@/lib/toast'
+import { errorMessage } from '@/lib/api'
+import { faWhen, orderChip } from '@/lib/orders'
+import { adminAck, adminAssign, adminPatch, adminReply, adminTicket, adminTickets, bubbles, cannedFor, staffChip, statusTone, supportStaff, type AdminTab } from '@/lib/support'
 
-const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s5-admin-tickets').default>('s5-admin-tickets')
+type Fixture = typeof import('@/fixtures/screens/s5-admin-tickets').default
+const TABS: AdminTab[] = ['unanswered', 'mine', 'waiting', 'closed']
 
-const tab = ref(fx.value?.tabActive ?? 0)
+// C2: «پیام به مشتری» opens the list for one customer (?customer=<phone>); ?ticket=<id> picks the open ticket.
+const route = useRoute()
+const router = useRouter()
+const customer = computed(() => (typeof route.query.customer === 'string' ? route.query.customer : ''))
+const selected = computed(() => (typeof route.query.ticket === 'string' ? route.query.ticket : ''))
+const tab = ref(0)
+
+// BIXY-06 loader: the scoped queue of the active tab (server-side: unassigned + mine, all with `assign`), the open
+// ticket with its notes, the customer and order summary support may see, colleagues and approved canned texts.
+async function load(): Promise<Fixture> {
+  const [list, staffList] = await Promise.all([adminTickets(TABS[tab.value] ?? 'unanswered', customer.value), supportStaff()])
+  const id = selected.value || list.tickets[0]?.id
+  const d = id ? await adminTicket(id) : null
+  if (d) void adminAck(d.ticket.id).catch(() => undefined) // opening = seen; best effort
+  const canned = d ? (await cannedFor(d.ticket.id)).texts : []
+  const t = d?.ticket
+  const line = d?.order && t?.rowRef ? d.order.lines.find((l) => String(l.lineNo) === t.rowRef) : undefined
+  const n = list.counts
+  return {
+    title: 'تیکت‌ها',
+    tabsTop: [{ label: 'بی‌پاسخ', count: n.unanswered }, { label: 'مال من', count: n.mine }, { label: 'منتظر مشتری', count: n.waiting }, { label: 'بسته', count: n.closed }],
+    tabActive: tab.value,
+    searchPlaceholder: 'موضوع، موبایل یا سفارش',
+    tickets: list.tickets.map((x) => ({
+      id: x.id,
+      subject: x.subject,
+      orderRef: x.orderRef ?? undefined,
+      rowRef: x.rowRef ?? undefined,
+      phone: x.phone ?? '',
+      status: staffChip(x.status),
+      updated: `${faWhen(x.updatedAt)}${x.overdue ? '، مهلت پاسخ گذشته' : x.unread ? '، بی‌پاسخ' : ''}`,
+      unread: x.unread,
+      to: { query: { ...route.query, ticket: x.id } },
+    })),
+    ticket: t
+      ? {
+          id: t.id,
+          subject: t.subject,
+          customer: d!.customer.name ?? d!.customer.phone ?? 'مهمان',
+          orderRef: t.orderRef ?? '',
+          status: { tone: statusTone(t.status), label: `${t.statusFa}${t.overdue ? '، مهلت پاسخ گذشته' : ''}` },
+          assignee: t.assignee?.id ?? '',
+          thread: [
+            { kind: 'bubble', sender: 'system', text: `تیکت ${t.number} ساخته شد، ${faWhen(t.createdAt)}` },
+            ...bubbles(t.messages, true).map((b, i) => (t.messages[i]!.internal ? { kind: 'note', text: b.text, author: `یادداشت داخلی، ${t.messages[i]!.name ?? 'همکار'}: ` } : { kind: 'bubble', ...b })),
+          ],
+          reply: '',
+        }
+      : null,
+    mobile: { noteAuthor: 'یادداشت داخلی: ' },
+    desktop: { noteAuthor: 'یادداشت داخلی: ' },
+    assignees: [{ value: '', label: 'مسئول: هیچ‌کس' }, ...staffList.staff.map((s) => ({ value: s.id, label: `مسئول: ${s.name}` }))],
+    modes: [{ value: 'reply', label: 'پاسخ' }, { value: 'note', label: 'یادداشت داخلی' }],
+    mode: 'reply',
+    canned: canned.map((x) => ({ title: x.title, text: x.text })),
+    cust: d
+      ? [
+          { label: 'موبایل', value: d.customer.phone ?? '—', ltr: true },
+          { label: 'سطح احراز', value: d.customer.level === null ? 'مهمان' : `سطح ${faDigits(d.customer.level)}` },
+          { label: 'تیکت‌ها', value: `${faDigits(d.customer.tickets)} تیکت` },
+        ]
+      : [],
+    order: d?.order
+      ? { ref: String(d.order.number), rows: `${faDigits(d.order.lines.length)} ردیف`, status: orderChip(d.order.lines), line: line ? `ردیف ${faDigits(line.lineNo)}: ${line.statusFa}${line.assignee ? `، ${line.assignee}` : ''}` : (d.order.events.at(-1)?.titleFa ?? '') }
+      : null,
+  } as unknown as Fixture
+}
+
+const { data: fx, state: screen, retry } = useScreen<Fixture>('s5-admin-tickets', { load, isEmpty: (d) => !d.tickets.length && !d.ticket && !d.tabsTop.some((x) => x.count) })
+const live = !fixturesOn
+watch(tab, () => live && void retry())
+watch(() => [route.query.ticket, route.query.customer], () => live && void retry())
+
 const query = ref('')
-const assignee = ref(fx.value?.ticket.assignee ?? '')
+const assignee = ref(fx.value?.ticket?.assignee ?? '')
 const mode = ref(fx.value?.mode ?? 'reply')
-const reply = ref(fx.value?.ticket.reply ?? '')
+const reply = ref(fx.value?.ticket?.reply ?? '')
+watch(fx, (f) => {
+  if (live) assignee.value = f?.ticket?.assignee ?? ''
+})
 // Mobile board is the open ticket; the back button shows the list.
 const listOpen = ref(false)
 const sending = ref(false)
 const closing = ref(false)
 
-// C2: «پیام به مشتری» opens the list for one customer (?customer=<phone>).
-const route = useRoute()
-const router = useRouter()
 function clearFilters() {
   query.value = ''
   if (customer.value) void router.replace({ query: {} })
 }
-const customer = computed(() => (typeof route.query.customer === 'string' ? route.query.customer : ''))
 const tickets = computed(() =>
   (fx.value?.tickets ?? []).filter((t) => t.subject.includes(query.value.trim()) && (!customer.value || samePhone(t.phone, customer.value))),
 )
 const noteAuthor = computed(() => (isDesktop.value ? fx.value?.desktop.noteAuthor : fx.value?.mobile.noteAuthor))
 const fieldLabel = computed(() => (mode.value === 'note' ? fx.value!.modes[1].label : 'پاسخ به مشتری'))
-const orderTo = computed(() => `/admin/orders/${fx.value?.ticket.orderRef}`)
+const orderTo = computed(() => `/admin/orders/${fx.value?.ticket?.orderRef}`)
+const ticketId = () => (fx.value?.ticket as { id?: string } | null)?.id ?? ''
 
+async function act(run: () => Promise<unknown>, busy: typeof sending, done?: string) {
+  if (busy.value) return
+  busy.value = true
+  try {
+    await run()
+    if (done) toast(done)
+    await retry()
+  } catch (e) {
+    toast(errorMessage(e), 'err')
+  } finally {
+    busy.value = false
+  }
+}
 function send() {
-  // API: POST /admin/tickets/:id/messages (reply or internal note, by `mode`)
-  notConnected('TicketsPage:send')
+  if (!live) return notConnected('TicketsPage:send')
+  const text = reply.value.trim()
+  if (!text) return
+  void act(async () => {
+    const r = await adminReply(ticketId(), text, mode.value === 'note')
+    reply.value = ''
+    if (mode.value !== 'note' && r.notified === 'none') toast('پاسخ ثبت شد، ولی این مهمان موبایل ندارد و خبردار نمی‌شود؛ از راه نشانی او تماس بگیرید.', 'err')
+  }, sending, mode.value === 'note' ? 'یادداشت ثبت شد.' : 'پاسخ فرستاده شد.')
 }
 function closeTicket() {
-  // API: POST /admin/tickets/:id/close
-  notConnected('TicketsPage:closeTicket')
+  if (!live) return notConnected('TicketsPage:closeTicket')
+  void act(() => adminPatch(ticketId(), { status: 'RESOLVED' }), closing, 'تیکت بسته شد.')
 }
-</script>
+/** Mobile «اقدام‌های بیشتر»: escalate to a lead (the desktop board has no such action). */
+function more() {
+  if (!live) return notConnected('TicketsPage:اقدام‌های بیشتر')
+  void act(() => adminPatch(ticketId(), { status: 'ESCALATED' }), closing, 'تیکت ارجاع شد.')
+}
+// The trigger's accessible name carries its visible text («مسئول: …», WCAG 2.5.3).
+const assigneeName = computed(() => fx.value?.assignees.find((a) => a.value === assignee.value)?.label ?? 'مسئول تیکت')
+function assign(v: string) {
+  assignee.value = v
+  if (live) void act(() => adminAssign(ticketId(), v || null), closing, 'مسئول تیکت عوض شد.')
+}</script>
 
 <template>
-  <main v-if="fx" class="adm-page">
+  <main v-if="fx && screen !== 'empty'" class="adm-page">
     <ContextFilter v-if="customer" text="تیکت‌های مشتری" :value="customer" />
     <div v-if="isDesktop" class="tk-head">
       <h1 class="tk-h1">{{ fx.title }}</h1>
@@ -73,29 +178,30 @@ function closeTicket() {
     <div v-if="isDesktop" class="tk-grid">
       <section class="tk-list" :aria-label="fx.title">
         <FilterBar v-model:query="query" :search="fx.searchPlaceholder" :chips="[]" />
-        <TicketItem v-for="t in tickets" :key="t.subject" :subject="t.subject" :order-ref="t.orderRef" :row-ref="t.rowRef" :status="t.status" :updated="t.updated" :unread="t.unread" />
+        <TicketItem v-for="t in tickets" :key="t.id ?? t.subject" :subject="t.subject" :order-ref="t.orderRef" :row-ref="t.rowRef" :status="t.status" :updated="t.updated" :unread="t.unread" :to="t.to" />
         <NoResults v-if="!tickets.length" @clear="clearFilters" />
       </section>
 
-      <section class="tk-conv" :aria-label="fx.ticket.subject">
+      <section v-if="fx.ticket" class="tk-conv" :aria-label="fx.ticket.subject">
         <header class="tk-conv-head">
           <div class="tk-title">
             <b class="tk-subject">{{ fx.ticket.subject }}</b>
-            <span class="tk-sub">{{ fx.ticket.customer }}، سفارش <bdi class="bx-id">#{{ fx.ticket.orderRef }}</bdi></span>
+            <span class="tk-sub">{{ fx.ticket.customer }}<template v-if="fx.ticket.orderRef">، سفارش <bdi class="bx-id">#{{ fx.ticket.orderRef }}</bdi></template></span>
           </div>
-          <Select v-model:value="assignee" size="sm" :options="fx.assignees" aria-label="مسئول تیکت" />
+          <Select :value="assignee" size="sm" :options="fx.assignees" :aria-label="assigneeName" @update:value="assign" />
           <Button variant="ghost" size="sm" icon="check-circle" :loading="closing" @click="closeTicket">بستن تیکت</Button>
         </header>
         <div class="tk-thread">
-          <ChatBubble sender="system">{{ fx.ticket.created }}</ChatBubble>
-          <ChatBubble sender="agent" :name="fx.ticket.message.name" :time="fx.ticket.message.time">{{ fx.ticket.message.text }}</ChatBubble>
-          <div class="tk-note"><b>{{ noteAuthor }}</b>{{ fx.ticket.note.text }}</div>
+          <template v-for="(m, i) in fx.ticket.thread" :key="i">
+            <div v-if="m.kind === 'note'" class="tk-note"><b>{{ m.author ?? noteAuthor }}</b>{{ m.text }}</div>
+            <ChatBubble v-else :sender="m.sender" :name="m.name" :time="m.time">{{ m.text }}</ChatBubble>
+          </template>
         </div>
         <div class="tk-compose">
           <div class="tk-tools">
             <SegmentedControl v-model:value="mode" size="sm" :options="fx.modes" />
             <span class="tk-hint">متن‌های آماده:</span>
-            <button v-for="c in fx.canned" :key="c" type="button" class="tk-canned" @click="reply = c">{{ c }}</button>
+            <button v-for="c in fx.canned" :key="c.title" type="button" class="tk-canned" @click="reply = c.text">{{ c.title }}</button>
           </div>
           <TextField v-model:value="reply" :label="fieldLabel" multiline :rows="3" />
           <div class="tk-send">
@@ -105,11 +211,11 @@ function closeTicket() {
         </div>
       </section>
 
-      <aside class="tk-info" aria-label="اطلاعات تیکت">
+      <aside v-if="fx.ticket" class="tk-info" aria-label="اطلاعات تیکت">
         <b class="tk-info-h">مشتری</b>
         <KeyValueList @copy="copied" :items="fx.cust" />
-        <b class="tk-info-h tk-info-h2">سفارش مرتبط</b>
-        <RouterLink class="tk-order" :to="orderTo">
+        <b v-if="fx.order" class="tk-info-h tk-info-h2">سفارش مرتبط</b>
+        <RouterLink v-if="fx.order" class="tk-order" :to="orderTo">
           <b><bdi class="bx-id">#{{ fx.order.ref }}</bdi>، {{ fx.order.rows }}</b>
           <FulfillmentChip :status="fx.order.status" size="sm" />
           <span class="tk-hint">{{ fx.order.line }}</span>
@@ -118,11 +224,11 @@ function closeTicket() {
     </div>
 
     <!-- Mobile: list -->
-    <template v-else-if="listOpen">
+    <template v-else-if="listOpen || !fx.ticket">
       <Tabs v-model:active="tab" :items="fx.tabsTop" />
       <FilterBar v-model:query="query" :search="fx.searchPlaceholder" :chips="[]" />
-      <div v-for="t in tickets" :key="t.subject" @click="listOpen = false">
-        <TicketItem :subject="t.subject" :order-ref="t.orderRef" :row-ref="t.rowRef" :status="t.status" :updated="t.updated" :unread="t.unread" />
+      <div v-for="t in tickets" :key="t.id ?? t.subject" @click="listOpen = false">
+        <TicketItem :subject="t.subject" :order-ref="t.orderRef" :row-ref="t.rowRef" :status="t.status" :updated="t.updated" :unread="t.unread" :to="t.to" />
       </div>
       <NoResults v-if="!tickets.length" @clear="clearFilters" />
     </template>
@@ -133,26 +239,27 @@ function closeTicket() {
         <IconButton icon="chevron-right" label="بازگشت به فهرست تیکت‌ها" variant="ghost" @click="listOpen = true" />
         <div class="tk-title">
           <b class="tk-subject tk-ellipsis">{{ fx.ticket.subject }}</b>
-          <span class="tk-sub">{{ fx.ticket.customer }}، <RouterLink class="tk-link" :to="orderTo"><bdi class="bx-id">#{{ fx.ticket.orderRef }}</bdi></RouterLink></span>
+          <span class="tk-sub">{{ fx.ticket.customer }}<template v-if="fx.ticket.orderRef">، <RouterLink class="tk-link" :to="orderTo"><bdi class="bx-id">#{{ fx.ticket.orderRef }}</bdi></RouterLink></template></span>
         </div>
-        <IconButton @click="notConnected('TicketsPage:اقدام‌های بیشتر')" icon="dots" label="اقدام‌های بیشتر" variant="ghost" />
+        <IconButton @click="more" icon="dots" label="اقدام‌های بیشتر" variant="ghost" />
       </div>
       <div class="tk-m-status">
         <StatusChip :tone="fx.ticket.status.tone" size="sm">{{ fx.ticket.status.label }}</StatusChip>
         <div class="tk-grow"></div>
-        <Select v-model:value="assignee" size="sm" :options="fx.assignees" aria-label="مسئول تیکت" />
+        <Select :value="assignee" size="sm" :options="fx.assignees" :aria-label="assigneeName" @update:value="assign" />
       </div>
 
       <div class="tk-m-thread">
-        <ChatBubble sender="system">{{ fx.ticket.created }}</ChatBubble>
-        <ChatBubble sender="agent" :name="fx.ticket.message.name" :time="fx.ticket.message.time">{{ fx.ticket.message.text }}</ChatBubble>
-        <div class="tk-note"><b>{{ noteAuthor }}</b>{{ fx.ticket.note.text }}</div>
+        <template v-for="(m, i) in fx.ticket.thread" :key="i">
+          <div v-if="m.kind === 'note'" class="tk-note"><b>{{ m.author ?? noteAuthor }}</b>{{ m.text }}</div>
+          <ChatBubble v-else :sender="m.sender" :name="m.name" :time="m.time">{{ m.text }}</ChatBubble>
+        </template>
       </div>
 
       <section class="tk-m-compose" :aria-label="fieldLabel">
         <SegmentedControl v-model:value="mode" size="sm" :options="fx.modes" />
         <div class="tk-m-canned" tabindex="0" role="region" aria-label="متن‌های آماده">
-          <button v-for="c in fx.canned" :key="c" type="button" class="tk-canned" @click="reply = c">{{ c }}</button>
+          <button v-for="c in fx.canned" :key="c.title" type="button" class="tk-canned" @click="reply = c.text">{{ c.title }}</button>
         </div>
         <TextField v-model:value="reply" :label="fieldLabel" multiline :rows="3" />
         <div class="tk-send">

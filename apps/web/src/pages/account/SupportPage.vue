@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // s4-account-support (C05): ticket list with open/closed filter, FAQ; desktop shows the open ticket beside the list.
 import { computed, nextTick, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import ContextFilter from '@/components/ContextFilter.vue'
 import FormDialog from '@/components/FormDialog.vue'
 import PageState from '@/components/PageState.vue'
@@ -11,10 +11,48 @@ import { useScreen } from '@/fixtures'
 import { faDigits } from '@/lib/format'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
-import { notConnected } from '@/lib/toast'
+import { notConnected, toast } from '@/lib/toast'
 import { openChat } from '@/lib/chat'
+import { errorMessage } from '@/lib/api'
+import { faWhen, ordersList } from '@/lib/orders'
+import { bubbles, customerChip, myTicket, myTickets, statusTone, supportInfo, ticketCreate, ticketReply } from '@/lib/support'
+import { fixturesOn } from '@/fixtures'
+import { TICKET_CATEGORY_FA } from '@bixyshop/shared'
 
-const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s4-account-support').default>('s4-account-support')
+type Fixture = typeof import('@/fixtures/screens/s4-account-support').default
+// BIXY-06 loader: the customer's tickets (open and closed), the curated FAQ and support hours, the orders for the
+// new-ticket form, and the newest ticket's thread for the desktop panel.
+async function load(): Promise<Fixture> {
+  const [open, closed, info, orders] = await Promise.all([myTickets('open'), myTickets('closed'), supportInfo(), ordersList(1)])
+  const all = [...open.tickets, ...closed.tickets]
+  const first = all[0] ? await myTicket(all[0].id) : null
+  const t = first?.ticket
+  return {
+    orders: orders.orders.map((o) => ({ id: String(o.number), date: faWhen(o.createdAt), rows: o.lines.length })),
+    cartCount: 0,
+    user: 'حساب من',
+    tickets: all.map((x) => ({ id: String(x.number), subject: x.subject, orderRef: x.orderRef ?? undefined, rowRef: x.rowRef ?? undefined, status: customerChip(x.status), updated: faWhen(x.updatedAt), unread: x.unread })),
+    faq: info.faq,
+    hours: { title: 'ساعت پاسخ‌گویی', text: info.hours.note },
+    thread: t
+      ? {
+          ticketId: String(t.number),
+          subject: t.subject,
+          orderRef: t.orderRef ?? '',
+          rowRef: t.rowRef ?? '',
+          created: faWhen(t.createdAt),
+          statusTone: statusTone(t.status),
+          statusLabel: t.statusFa,
+          messages: [{ sender: 'system', text: `تیکت ${t.number} ساخته شد، ${faWhen(t.createdAt)}` }, ...bubbles(t.messages)],
+          note: `ساعت پاسخ‌گویی: ${info.hours.note}`,
+          canReply: t.canReply,
+        }
+      : null,
+  } as unknown as Fixture
+}
+
+const { data: fx, state: screen, retry } = useScreen<Fixture>('s4-account-support', { load, isEmpty: (d) => !d.tickets.length })
+const router = useRouter()
 
 useShell(() => ({ tab: 4, user: fx.value?.user ?? null, cartCount: fx.value?.cartCount ?? null }))
 
@@ -44,10 +82,16 @@ const orderContext = computed(() => {
 const rowContext = computed(() => (typeof route.query.row === 'string' && /^\d+$/.test(route.query.row) ? `، ردیف ${faDigits(route.query.row)}` : ''))
 
 const draft = ref('')
-function send(text: string) {
-  // API: POST /account/tickets/:ticketId/messages — nothing is sent yet, so the text stays in the field.
+async function send(text: string) {
   nextTick(() => (draft.value = text))
-  notConnected('SupportPage:send')
+  if (fixturesOn) return notConnected('SupportPage:send')
+  try {
+    await ticketReply(fx.value!.thread.ticketId, text)
+    draft.value = ''
+    await retry()
+  } catch (e) {
+    toast(errorMessage(e), 'err')
+  }
 }
 
 // V-05: live chat is the main channel; from an order it carries the order and row.
@@ -57,8 +101,10 @@ function startChat() {
 }
 
 // F-UI-06 «تیکت جدید» (BIXY-06 wires it). /account/support/new opens it, prefilled from ?order=&row= (C2).
-// No attachments (business rules §10).
-const subjects = ['پیگیری سفارش', 'برگشت وجه', 'احراز هویت', 'کیف پول', 'سایر']
+// Subjects are the PRD §8.1 categories (+ «کیف پول» of the design); the server sets the priority.
+// Screenshots are added on the ticket page after it is created (DECISIONS 2026-12-17, PRD §8.1 vs business rules §10).
+const subjects = Object.entries(TICKET_CATEGORY_FA).map(([value, label]) => ({ value, label }))
+const sendingTicket = ref(false)
 const ticketOpen = ref(false)
 const ticket = ref({ subject: '', order: '', row: '', message: '' })
 const ticketError = ref<{ subject?: string; message?: string }>({})
@@ -86,7 +132,7 @@ function newTicket() {
   const q = route.query
   const order = orderContext.value ? String(q.order) : ''
   const row = order && rowContext.value ? String(q.row) : ''
-  ticket.value = { subject: order ? 'پیگیری سفارش' : '', order, row, message: '' }
+  ticket.value = { subject: order ? 'not_delivered' : '', order, row, message: '' }
   ticketError.value = {}
   ticketOpen.value = true
 }
@@ -96,21 +142,34 @@ function sendTicket() {
     message: ticket.value.message.trim() ? undefined : 'پیامتان را بنویسید.',
   }
   if (ticketError.value.subject || ticketError.value.message) return
-  // API: POST /account/tickets { subject, orderId?, row?, message } (docs/stage-notes/BIXY-06.md)
-  ticketOpen.value = false
-  notConnected('SupportPage:newTicket')
+  if (fixturesOn) {
+    ticketOpen.value = false
+    return notConnected('SupportPage:newTicket')
+  }
+  if (sendingTicket.value) return
+  sendingTicket.value = true
+  ticketCreate({ category: ticket.value.subject, orderId: ticket.value.order || null, row: ticket.value.row ? Number(ticket.value.row) : null, message: ticket.value.message.trim() })
+    .then(({ ticket: t }) => {
+      ticketOpen.value = false
+      toast(`تیکت ${faDigits(t.number)} ثبت شد.`)
+      return router.push({ name: 'account-support-chat', params: { ticketId: String(t.number) } })
+    })
+    .catch((e) => toast(errorMessage(e), 'err'))
+    .finally(() => (sendingTicket.value = false))
 }
 watch(
   fx,
   (f) => {
-    if (f && route.name === 'account-support-new' && !ticketOpen.value) newTicket()
+    if (route.name === 'account-support-new' && !ticketOpen.value && (f || screen.value === 'empty')) newTicket()
   },
   { immediate: true },
 )
+// A customer without tickets lands on the empty state; the form from an order link still opens.
+watch(screen, (s) => s === 'empty' && route.name === 'account-support-new' && !ticketOpen.value && newTicket())
 </script>
 
 <template>
-  <main v-if="fx" class="acct-page">
+  <main v-if="fx && screen !== 'empty'" class="acct-page">
     <ContextFilter v-if="orderContext" text="درخواست پشتیبانی برای سفارش" :value="orderContext" :suffix="rowContext" :all-to="{ name: 'account-support' }" />
     <div v-if="isDesktop" class="sup-head">
       <h1 class="sup-title">پشتیبانی</h1>
@@ -162,20 +221,21 @@ watch(
         </section>
       </div>
 
-      <section v-if="isDesktop" class="sup-thread" aria-labelledby="sup-thread">
+      <section v-if="isDesktop && fx.thread" class="sup-thread" aria-labelledby="sup-thread">
         <header class="sup-thread__head">
           <div class="sup-thread__meta">
             <h2 id="sup-thread" class="sup-thread__subject">{{ fx.thread.subject }}</h2>
-            <span class="sup-thread__sub">سفارش <bdi class="bx-id">#{{ fx.thread.orderRef }}</bdi>، ردیف <bdi class="bx-id">{{ fx.thread.rowRef }}</bdi>، ساخته‌شده {{ fx.thread.created }}</span>
+            <span class="sup-thread__sub"><template v-if="fx.thread.orderRef">سفارش <bdi class="bx-id">#{{ fx.thread.orderRef }}</bdi>، </template><template v-if="fx.thread.rowRef">ردیف <bdi class="bx-id">{{ fx.thread.rowRef }}</bdi>، </template>ساخته‌شده {{ fx.thread.created }}</span>
           </div>
           <StatusChip :tone="fx.thread.statusTone" size="sm">{{ fx.thread.statusLabel }}</StatusChip>
-          <Button variant="ghost" size="sm" icon="receipt" :to="{ name: 'account-order', params: { orderId: fx.thread.orderRef } }">جزئیات سفارش</Button>
+          <Button v-if="fx.thread.orderRef" variant="ghost" size="sm" icon="receipt" :to="{ name: 'account-order', params: { orderId: fx.thread.orderRef } }">جزئیات سفارش</Button>
         </header>
         <div class="sup-thread__body">
           <ChatBubble v-for="(m, i) in fx.thread.messages" :key="i" :sender="m.sender" :name="m.name" :time="m.time">{{ m.text }}</ChatBubble>
         </div>
         <div class="sup-thread__foot">
-          <ChatComposer v-model:value="draft" :note="fx.thread.note" @send="send" />
+          <ChatComposer v-if="(fx.thread as { canReply?: boolean }).canReply !== false" v-model:value="draft" :note="fx.thread.note" @send="send" />
+          <p v-else class="sup-thread__sub">این تیکت بسته شده است. برای ادامه، تیکت تازه بزنید.</p>
         </div>
       </section>
     </div>

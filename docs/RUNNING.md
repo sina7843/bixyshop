@@ -142,3 +142,22 @@ docker compose ps                   # migrate shows "Exited (0)"; api, db, web h
 | `migrate` exited non-zero | `docker compose logs migrate`; the db credentials in `.env` changed after the volume was created (the volume keeps the first password). |
 | Port already allocated | Change `WEB_PORT`, or stop whatever holds 55440/55441. |
 | Dev inbox 404 | `DEV_INBOX_ENABLED=true` is required, and the `x-mock-inbox-pin` header must match. |
+
+## 9. Support live chat: Chatwoot pilot (BIXY-06, not approved yet)
+Tickets work without any chat provider (default `SUPPORT_PROVIDER=mock`: «شروع گفت‌وگو» opens the ticket form for
+members and the contact form for guests). A self-hosted Chatwoot is the implementation path, pending a real pilot
+(PRD §8.3: accessibility from Iran, push notifications of the agent app, backups, data terms).
+1. Website inbox in Chatwoot: widget colour = the `--brand` token value of `bixyshop-design-handoff/bixy-design/tokens/tokens.css`
+   (Chatwoot sets the colour server-side), **attachments off** (business rules §10, the widget's file upload), locale
+   Persian, **identity validation (HMAC) enforced**. Copy the website token and the inbox HMAC token.
+2. Webhook (Settings → Integrations → Webhooks) to `https://<shop>/api/webhooks/support-provider` with the events
+   `conversation_created`, `conversation_status_changed`, `message_created`. The api accepts only requests with
+   `x-chatwoot-timestamp` (±300 s) and `x-chatwoot-signature: sha256=<hex HMAC-SHA256(secret, "<timestamp>.<raw body>")>`.
+   If the Chatwoot version of the pilot does not sign webhooks this way, put a verifying/signing reverse proxy in
+   front (Chatwoot ↔ proxy on a private network); unsigned webhooks are always refused.
+3. In your `.env` (by hand): `SUPPORT_PROVIDER=chatwoot`, `LIVE_SUPPORT_ENABLED=true` (refused in staging),
+   `CHATWOOT_BASE_URL`, `CHATWOOT_WEBSITE_TOKEN`, `CHATWOOT_HMAC_TOKEN`, `CHATWOOT_WEBHOOK_SECRET`. The browser
+   gets only the base URL, website token and the member's signed identity (`GET /api/support/chat`); the web CSP of
+   the nginx image must then allow the Chatwoot origin for scripts and frames.
+4. Each conversation becomes a native ticket (`channel = chat`, transcript mirrored, replay-safe); a conversation in
+   status `open` alerts the support staff once. Agents answer in Chatwoot (web or the phone app).

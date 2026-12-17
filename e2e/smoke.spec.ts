@@ -170,6 +170,8 @@ test('BIXY-04: a customer asks for verification; the mock provider is down, so i
 // tests only). Mock gateway, nothing real is charged. The staff test below delivers the top-up row from the queue.
 const BUYER = phone('581')
 let topupOrder = 0
+let ticketNo = 0
+let buyerOtpAt = 0
 
 async function buyOne(page: Page, pkg: RegExp, fields: Record<string, string> = {}) {
   await page.goto('/games/mock-arcade-test?fixture=off')
@@ -191,6 +193,7 @@ async function buyOne(page: Page, pkg: RegExp, fields: Record<string, string> = 
 }
 
 test('BIXY-05: a customer buys a code (shown once) and a player top-up through the mock gateway', async ({ page }) => {
+  buyerOtpAt = Date.now()
   await otpLogin(page, BUYER, '/account/profile')
   await expect(page).toHaveURL(/\/account\/profile$/)
   // Code package: delivered automatically after the server verified the mock payment.
@@ -217,6 +220,32 @@ test('BIXY-05: a customer buys a code (shown once) and a player top-up through t
   // A customer cannot reach the fulfilment or refund side.
   expect((await page.request.get('/api/admin/queue')).status()).toBe(403)
   expect((await page.request.post(`/api/admin/orders/${t.number}/rows/1/refund`, { data: { reason: 'x' } })).status()).toBe(403)
+
+  // BIXY-06: a ticket about that order and row (the C2 link of the order page); a ticket never needs live chat.
+  await page.goto(`/account/support/new?fixture=off&order=${t.number}&row=1`)
+  const nt = page.getByRole('dialog', { name: 'تیکت جدید' })
+  await expect(nt).toBeVisible()
+  await nt.getByLabel('پیام').fill('شارژ ردیف ۱ هنوز نرسیده است.')
+  await expectAxeClean(page)
+  await nt.getByRole('button', { name: 'فرستادن تیکت' }).click()
+  await expect(page).toHaveURL(/\/account\/support\/\d+$/)
+  await expect(page.getByText('شارژ ردیف ۱ هنوز نرسیده است.').last()).toBeVisible()
+  await expect(page.getByText(`#${t.number}`).first()).toBeVisible()
+  ticketNo = Number(/support\/(\d+)$/.exec(page.url())![1])
+  await expectAxeClean(page)
+  expect((await page.request.get('/api/admin/tickets')).status()).toBe(403)
+})
+
+test('BIXY-06: a guest sends the contact form; it becomes a ticket with a tracking number', async ({ page }) => {
+  await page.goto('/contact?fixture=off')
+  await page.getByLabel('موبایل یا ایمیل').fill(phone('591'))
+  await page.getByRole('textbox', { name: 'پیام' }).fill('سؤال درباره خرید گیفت‌کارت')
+  await page.getByRole('button', { name: 'ارسال پیام' }).click()
+  await expect(page.getByRole('status').filter({ hasText: /شماره پیگیری/ })).toBeVisible()
+  await expectAxeClean(page)
+  // Without a configured live-chat provider, «شروع گفت‌وگو» leads to a form instead of failing.
+  await page.getByRole('button', { name: 'شروع', exact: true }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'گفت‌وگوی آنلاین الان در دسترس نیست' })).toBeVisible()
 })
 
 test('staff logs in, must enroll TOTP, then reaches the admin panel', async ({ page }) => {
@@ -386,6 +415,18 @@ test('staff logs in, must enroll TOTP, then reaches the admin panel', async ({ p
   await page.goto('/admin/wallet?fixture=off')
   await expect(page.getByRole('heading').first()).toBeVisible()
   await expectAxeClean(page)
+
+  // BIXY-06: the customer's order-linked ticket waits in the support queue; staff answer it.
+  expect(ticketNo, 'the BIXY-05 customer test opened a ticket').toBeGreaterThan(0)
+  await page.goto(`/admin/tickets?fixture=off&ticket=${ticketNo}`)
+  await expect(page.getByText('شارژ ردیف ۱ هنوز نرسیده است.').first()).toBeVisible()
+  await expect(page.getByText(`#${topupOrder}`).first()).toBeVisible()
+  await expectAxeClean(page)
+  await page.getByRole('textbox', { name: 'پاسخ به مشتری' }).fill('سلام، ردیف شما انجام شد؛ وضعیتش را در جزئیات سفارش ببینید.')
+  await page.getByRole('button', { name: 'ارسال پاسخ' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'پاسخ فرستاده شد.' })).toBeVisible()
+  const tk = (await (await page.request.get(`/api/admin/tickets/${ticketNo}`)).json()).ticket
+  expect(tk.status).toBe('WAITING_FOR_CUSTOMER')
   await page.goto('/admin')
 
   // S-05: the mobile «بیشتر» sheet ends with «خروج».
@@ -405,6 +446,21 @@ test('staff logs in, must enroll TOTP, then reaches the admin panel', async ({ p
   expect((await page.request.get('/api/admin/me')).status()).toBe(401)
   await page.goto('/admin')
   await expect(page).toHaveURL(/\/login\?next=/)
+})
+
+test('BIXY-06: after signing in again the customer finds the staff reply on the ticket', async ({ page }) => {
+  test.setTimeout(150_000)
+  expect(ticketNo, 'the BIXY-05 customer test opened a ticket').toBeGreaterThan(0)
+  await page.waitForTimeout(Math.max(0, buyerOtpAt + 62_000 - Date.now())) // OTP resend cooldown of the buyer's phone
+  await otpLogin(page, BUYER, '/account/support')
+  await expect(page).toHaveURL(/\/account\/support$/) // anchored: /login?next=/account/support must not match
+  await page.goto('/account/support?fixture=off')
+  await expect(page.getByRole('link', { name: /شارژ ردیف ۱ هنوز نرسیده است/ })).toBeVisible()
+  await expectAxeClean(page)
+  await page.goto(`/account/support/${ticketNo}?fixture=off`)
+  await expect(page.getByText('سلام، ردیف شما انجام شد؛ وضعیتش را در جزئیات سفارش ببینید.')).toBeVisible()
+  await expect(page.getByText('منتظر پاسخ شما').first()).toBeVisible()
+  await expectAxeClean(page)
 })
 
 // ST-01/ST-02: with ?fixture=off (as in production) no designed route keeps a skeleton: each one shows content,
