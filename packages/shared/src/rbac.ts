@@ -56,6 +56,14 @@ export function canOnCustomer(permissions: readonly string[], action: CustomerAc
   return CUSTOMER_RULES[action].some((p) => permissions.includes(p))
 }
 
+/**
+ * The ticket desk (PRD §2 "Support agent: view assigned tickets/chats … reply, escalate"). D9 keeps the §9
+ * permissions, so the desk is a role gate on top of `view`: other staff roles (fulfilment, pricing, finance …)
+ * hold `view` for their own boards but never read or answer customer tickets.
+ */
+export const SUPPORT_DESK_ROLES = ['support_agent', 'super_admin'] as const satisfies readonly StaffRole[]
+export const isSupportDesk = (roles: readonly string[]) => SUPPORT_DESK_ROLES.some((r) => roles.includes(r))
+
 export function isRole(value: string): value is Role {
   return (ROLES as readonly string[]).includes(value)
 }

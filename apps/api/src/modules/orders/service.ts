@@ -55,7 +55,13 @@ export async function orderEvent(
   // BIXY-06: every staff-only incident reaches support once (alert + internal note on an open ticket of the order).
   if (kind.startsWith('incident.')) {
     const [l] = o.lineId ? await tx.select({ lineNo: orderLines.lineNo }).from(orderLines).where(eq(orderLines.id, o.lineId)) : []
-    await supportIncident(tx, { orderId, eventId: ev!.id, kind, lineNo: l?.lineNo ?? null })
+    // Savepoint: a support-side failure never rolls back the order change or the incident event itself; it is
+    // audited instead. ponytail: an after-commit support outbox would also drop the ticket lock from order txs.
+    try {
+      await (tx as Db).transaction((sp) => supportIncident(sp, { orderId, eventId: ev!.id, kind, lineNo: l?.lineNo ?? null }))
+    } catch (err) {
+      await writeAudit(tx, { action: 'support.incident.failed', targetType: 'order', targetId: orderId, metadata: { eventId: ev!.id, kind, error: err instanceof Error ? err.message.slice(0, 200) : 'unknown' } })
+    }
   }
 }
 

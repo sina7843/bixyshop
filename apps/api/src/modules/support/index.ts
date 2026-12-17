@@ -1,7 +1,8 @@
 // BIXY-06 support routes (PRD §8, §11, §18.5). Customers see only their own tickets and never internal notes;
-// order-linked details need a session. Staff need `view` (D9: no separate ticket permission); a colleague sees the
-// unassigned queue and their own tickets, `assign` sees and reassigns all. The agent's view of a customer and order
-// is a summary: masked phone (canOnCustomer), KYC level only, rows and customer-visible history; never identifiers,
+// order-linked details need a session. Staff need `view` plus a desk role (D9: no separate ticket permission, so
+// SUPPORT_DESK_ROLES gates the desk); a colleague sees the unassigned queue and their own tickets, `assign` sees and
+// reassigns all. The agent's view of a customer (member or guest) and order is a summary: masked phone and email
+// (canOnCustomer fullPhone), KYC level only, rows and customer-visible history; never identifiers,
 // codes, national code or payment references. Support cannot approve KYC, refunds, prices or deliveries here.
 import { createHash } from 'node:crypto'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
@@ -16,13 +17,13 @@ import {
   TICKET_STAFF_TURN,
   TICKET_STATUS_FA,
   adminTicketsQuery,
+  canOnCustomer,
   cannedBodyValid,
   cannedCreateBody,
   contactBody,
   inSupportHours,
   initialPriority,
   isPriority,
-  maskPhone,
   normalizeIranMobile,
   permissionsFor,
   slaDeadlines,
@@ -33,7 +34,7 @@ import {
   ticketMessageBody,
   ticketPatchBody,
   ticketsQuery,
-  toLocalMobile,
+  isSupportDesk,
   type Permission,
   type TicketCategory,
 } from '@bixyshop/shared'
@@ -70,6 +71,23 @@ function sniff(b: Buffer): string | null {
  * (e.g. ClamAV clamd) in here; files stay `pending` and are never served until it answers `clean`.
  */
 export const scanAttachment = (b: Buffer): 'clean' | 'infected' => (b.includes('EICAR-STANDARD-ANTIVIRUS-TEST-FILE') ? 'infected' : 'clean')
+
+/** A guest's contact as support may see it: the same fullPhone rule as members; emails masked the same way. */
+function guestContactFor(contact: string, p: readonly Permission[]) {
+  const phone = normalizeIranMobile(contact)
+  if (phone) return adminPhone(phone, p)
+  if (canOnCustomer(p, 'fullPhone')) return contact
+  const [local = '', domain = ''] = contact.split('@')
+  return `${local.slice(0, 1)}***@${domain}`
+}
+
+const decodeName = (v: unknown) => {
+  try {
+    return decodeURIComponent(String(v ?? 'image'))
+  } catch {
+    return 'image'
+  }
+}
 
 /** Contact-form subjects of the design → PRD categories. */
 const CONTACT_CATEGORY: Record<string, TicketCategory> = { 'پرداخت و کیف پول': 'payment', 'احراز هویت': 'kyc' }
@@ -155,6 +173,8 @@ export async function supportRoutes(app: FastifyInstance): Promise<void> {
   const adapter: SupportAdapter = supportAdapterFor(app.config)
   const auth = { preHandler: requireAuth }
   const view = { preHandler: requirePermission('view') }
+  // Ticket desk: iew + a support role (rbac.ts SUPPORT_DESK_ROLES); other staff roles get 403.
+  const desk = { preHandler: [requirePermission('view'), async (req: FastifyRequest) => { if (!isSupportDesk(req.session!.user.roles)) throw new AppError('FORBIDDEN') }] }
   const me = (req: FastifyRequest) => req.session!.user.id
   const perms = (req: FastifyRequest) => req.session!.user.permissions as readonly Permission[]
 
@@ -179,6 +199,8 @@ export async function supportRoutes(app: FastifyInstance): Promise<void> {
     const phone = normalizeIranMobile(b.contact)
     const email = /^[^\s@]{1,64}@[^\s@]{1,100}\.[a-z]{2,}$/i.test(b.contact) ? b.contact.toLowerCase() : null
     if (!phone && !email) throw new AppError('VALIDATION_FAILED', { details: { fields: { contact: 'mobile or email' } } })
+    // Second bucket per contact: rotating IPs cannot flood one number/address (the contact is unverified; no CAPTCHA yet).
+    await enforceRateLimit(app.db, `contact:to:${createHash('sha256').update(phone ?? email!).digest('hex').slice(0, 32)}`, { limit: 3, windowSeconds: 3600 })
     const userId = req.session?.kind === 'customer' ? req.session.user.id : null
     const category = CONTACT_CATEGORY[b.subject ?? ''] ?? 'other'
     const t = await app.db.transaction((tx) =>
@@ -300,7 +322,7 @@ export async function supportRoutes(app: FastifyInstance): Promise<void> {
       const buf = Buffer.isBuffer(req.body) ? req.body : null
       const declared = String(req.headers['content-type'] ?? '').split(';')[0]!.trim()
       if (!buf || !buf.length || sniff(buf) !== declared) throw new AppError('VALIDATION_FAILED', { details: { reason: 'ATTACHMENT_TYPE' } })
-      const name = (decodeURIComponent(String(req.headers['x-file-name'] ?? 'image')).replace(/[^\p{L}\p{N}._ -]/gu, '').slice(0, 80) || 'image').trim()
+      const name = (decodeName(req.headers['x-file-name']).replace(/[^\p{L}\p{N}._ -]/gu, '').slice(0, 80) || 'image').trim()
       const t0 = await own(req.params.id, me(req))
       const scan = scanAttachment(buf)
       const out = await app.db.transaction(async (tx) => {
@@ -326,7 +348,7 @@ export async function supportRoutes(app: FastifyInstance): Promise<void> {
     const [a] = await app.db.select().from(supportAttachments).where(eq(supportAttachments.id, uuidParam(req.params.id)))
     const [t] = a ? await app.db.select().from(supportTickets).where(eq(supportTickets.id, a.ticketId)) : []
     const s = req.session!
-    const staffOk = s.kind === 'staff' && !!s.mfaVerifiedAt && s.user.permissions.includes('view') && t && canSee(t, s.user.id, s.user.permissions as Permission[])
+    const staffOk = s.kind === 'staff' && !!s.mfaVerifiedAt && s.user.permissions.includes('view') && isSupportDesk(s.user.roles) && t && canSee(t, s.user.id, s.user.permissions as Permission[])
     if (!a || !t || (t.userId !== s.user.id && !staffOk) || a.scanStatus !== 'clean') throw new AppError('NOT_FOUND')
     return reply.header('content-type', a.mime).header('content-disposition', 'attachment').header('x-content-type-options', 'nosniff').send(Buffer.from(a.data, 'base64'))
   })
@@ -349,7 +371,7 @@ export async function supportRoutes(app: FastifyInstance): Promise<void> {
     all: () => undefined,
   }
 
-  app.get('/api/admin/tickets', view, async (req) => {
+  app.get('/api/admin/tickets', desk, async (req) => {
     const q = adminTicketsQuery.parse(req.query)
     const p = perms(req)
     const phone = q.customer ? normalizeIranMobile(q.customer) : null
@@ -380,7 +402,7 @@ export async function supportRoutes(app: FastifyInstance): Promise<void> {
       tickets: rows.map(({ t, phone: ph }) => ({
         ...ticketSummary(t, t.orderId ? (nums.get(t.orderId) ?? null) : null),
         priority: t.priority,
-        phone: ph ? adminPhone(ph, p) : t.guestContact ? (normalizeIranMobile(t.guestContact) ? maskPhone(t.guestContact) : t.guestContact) : null,
+        phone: ph ? adminPhone(ph, p) : t.guestContact ? guestContactFor(t.guestContact, p) : null,
         assignee: t.assigneeId ? { id: t.assigneeId, name: who.get(t.assigneeId) ?? 'همکار', me: t.assigneeId === me(req) } : null,
         firstResponseDueAt: iso(t.firstResponseDueAt),
         overdue: TICKET_STAFF_TURN.includes(t.status) && !t.firstRespondedAt && !!t.firstResponseDueAt && t.firstResponseDueAt <= now,
@@ -393,16 +415,10 @@ export async function supportRoutes(app: FastifyInstance): Promise<void> {
     }
   })
 
-  /** Opening a ticket acknowledges its open alerts (who and when, audited). */
-  app.get<{ Params: { id: string } }>('/api/admin/tickets/:id', view, async (req) => {
+  /** Read-only: alerts are acknowledged by an explicit POST (below), never as a side effect of viewing. */
+  app.get<{ Params: { id: string } }>('/api/admin/tickets/:id', desk, async (req) => {
     const p = perms(req)
     const t = await staffTicket(req, req.params.id)
-    const acked = await app.db
-      .update(supportAlerts)
-      .set({ acknowledgedBy: me(req), acknowledgedAt: new Date() })
-      .where(and(eq(supportAlerts.ticketId, t.id), isNull(supportAlerts.acknowledgedAt)))
-      .returning({ id: supportAlerts.id })
-    for (const a of acked) await writeAudit(app.db, { actorUserId: me(req), ipHash: req.ipHash, action: 'support.alert.ack', targetType: 'support_alert', targetId: a.id, metadata: { ticketId: t.id } })
     const [u] = t.userId ? await app.db.select().from(users).where(eq(users.id, t.userId)) : []
     const [{ n }] = t.userId ? ((await app.db.select({ n: count() }).from(supportTickets).where(eq(supportTickets.userId, t.userId))) as [{ n: number }]) : [{ n: 0 }]
     const nums = await orderNumbers(app.db, [t])
@@ -421,13 +437,24 @@ export async function supportRoutes(app: FastifyInstance): Promise<void> {
       },
       customer: u
         ? { id: u.id, name: u.displayName, phone: adminPhone(u.phoneE164, p), level: await customerLevel(app.db, u.id), tickets: n }
-        : { id: null, name: t.guestName, phone: t.guestContact ? (normalizeIranMobile(t.guestContact) ? toLocalMobile(normalizeIranMobile(t.guestContact)!) : t.guestContact) : null, level: null, tickets: 0 },
+        : { id: null, name: t.guestName, phone: t.guestContact ? guestContactFor(t.guestContact, p) : null, level: null, tickets: 0 },
       order: t.orderId ? await orderSummary(app.db, t.orderId) : null,
-      acknowledged: acked.length,
     }
   })
 
-  app.post<{ Params: { id: string } }>('/api/admin/tickets/:id/messages', view, async (req, reply) => {
+  /** The agent who opens a ticket they may see acknowledges its open alerts (who and when, audited). */
+  app.post<{ Params: { id: string } }>('/api/admin/tickets/:id/ack', desk, async (req) => {
+    const t = await staffTicket(req, req.params.id)
+    const acked = await app.db
+      .update(supportAlerts)
+      .set({ acknowledgedBy: me(req), acknowledgedAt: new Date() })
+      .where(and(eq(supportAlerts.ticketId, t.id), isNull(supportAlerts.acknowledgedAt)))
+      .returning({ id: supportAlerts.id })
+    for (const a of acked) await writeAudit(app.db, { actorUserId: me(req), ipHash: req.ipHash, action: 'support.alert.ack', targetType: 'support_alert', targetId: a.id, metadata: { ticketId: t.id } })
+    return { acknowledged: acked.length }
+  })
+
+  app.post<{ Params: { id: string } }>('/api/admin/tickets/:id/messages', desk, async (req, reply) => {
     const b = staffMessageBody.parse(req.body)
     const t0 = await staffTicket(req, req.params.id)
     const r = await app.db.transaction(async (tx) => {
@@ -439,11 +466,25 @@ export async function supportRoutes(app: FastifyInstance): Promise<void> {
       if (!b.internal && t.userId) await tx.insert(notifications).values({ userId: t.userId, kind: 'ticket_reply', body: `بیکسی‌شاپ: پاسخ تیکت ${t.number} آمد. آن را در پشتیبانی حساب خود ببینید.` })
       return out
     })
-    return reply.status(201).send({ ticket: { id: r.ticket.id, status: r.ticket.status } })
+    // A guest (contact form, chat without a member) has no account to read the thread: a mobile gets the reply
+    // itself by SMS (already masked by staffMessage), capped; an email guest is not reachable until an email
+    // provider is approved, which the response says so the agent can tell.
+    let notified: 'account' | 'sms' | 'none' = b.internal ? 'none' : t0.userId ? 'account' : 'none'
+    const guestPhone = !b.internal && !t0.userId && t0.guestContact ? normalizeIranMobile(t0.guestContact) : null
+    if (guestPhone && r.message) {
+      const text = r.message.body.length > 280 ? `${r.message.body.slice(0, 280)}…` : r.message.body
+      try {
+        await app.sms.send({ phoneE164: guestPhone, template: 'ticket_reply_guest', body: `بیکسی‌شاپ، پاسخ پیام ${t0.number}: ${text}` })
+        notified = 'sms'
+      } catch (err) {
+        req.log.warn({ err, ticket: t0.number }, 'guest reply sms failed')
+      }
+    }
+    return reply.status(201).send({ ticket: { id: r.ticket.id, status: r.ticket.status }, notified })
   })
 
   /** Status and priority (moves per TICKET_TRANSITIONS). Raising a ticket to high/urgent alerts staff once. */
-  app.patch<{ Params: { id: string } }>('/api/admin/tickets/:id', view, async (req) => {
+  app.patch<{ Params: { id: string } }>('/api/admin/tickets/:id', desk, async (req) => {
     const b = ticketPatchBody.parse(req.body)
     const t0 = await staffTicket(req, req.params.id)
     const t = await app.db.transaction(async (tx) => {
@@ -463,8 +504,8 @@ export async function supportRoutes(app: FastifyInstance): Promise<void> {
     return { ticket: { id: t.id, status: t.status, priority: t.priority } }
   })
 
-  /** Claim (self, when unassigned), release own, or `assign` to/away from anyone holding `view`. */
-  app.post<{ Params: { id: string } }>('/api/admin/tickets/:id/assign', view, async (req) => {
+  /** Claim (self, when unassigned), release own, or `assign` to/away from a desk colleague (`view` + support role). */
+  app.post<{ Params: { id: string } }>('/api/admin/tickets/:id/assign', desk, async (req) => {
     const { staffId } = ticketAssignBody.parse(req.body)
     const p = perms(req)
     const t0 = await staffTicket(req, req.params.id)
@@ -475,7 +516,7 @@ export async function supportRoutes(app: FastifyInstance): Promise<void> {
       if (!self && !release && !p.includes('assign')) throw new AppError('FORBIDDEN')
       if (staffId && staffId !== me(req)) {
         const roles = (await tx.select({ role: userRoles.role }).from(userRoles).innerJoin(users, eq(users.id, userRoles.userId)).where(and(eq(userRoles.userId, staffId), eq(users.status, 'active')))).map((r) => r.role)
-        if (!permissionsFor(roles).includes('view')) throw new AppError('VALIDATION_FAILED', { details: { fields: { staffId: 'not a colleague' } } })
+        if (!permissionsFor(roles).includes('view') || !isSupportDesk(roles)) throw new AppError('VALIDATION_FAILED', { details: { fields: { staffId: 'not a support colleague' } } })
       }
       const [u] = await tx.update(supportTickets).set({ assigneeId: staffId, updatedAt: new Date() }).where(eq(supportTickets.id, cur.id)).returning()
       await writeAudit(tx, { actorUserId: me(req), ipHash: req.ipHash, action: 'support.ticket.assign', targetType: 'support_ticket', targetId: cur.id, metadata: { number: cur.number, from: cur.assigneeId, to: staffId } })
@@ -485,7 +526,7 @@ export async function supportRoutes(app: FastifyInstance): Promise<void> {
   })
 
   /** Colleagues for the assignee select. */
-  app.get('/api/admin/support/staff', view, async () => {
+  app.get('/api/admin/support/staff', desk, async () => {
     const rows = await app.db.select({ id: users.id, name: users.displayName, role: userRoles.role }).from(userRoles).innerJoin(users, eq(users.id, userRoles.userId)).where(and(inArray(userRoles.role, ['support_agent', 'super_admin']), eq(users.status, 'active')))
     const seen = new Map<string, string>()
     for (const r of rows) seen.set(r.id, r.name ?? 'همکار')
@@ -494,16 +535,30 @@ export async function supportRoutes(app: FastifyInstance): Promise<void> {
 
   // ---- alerts (dashboard) ----------------------------------------------------------------------------------
 
-  app.get('/api/admin/support/alerts', view, async () => {
-    const rows = await app.db.select().from(supportAlerts).where(isNull(supportAlerts.acknowledgedAt)).orderBy(desc(supportAlerts.createdAt)).limit(100)
+  /** Alerts of tickets the colleague may see (same scope as the queue), plus ticket-less ones. */
+  const alertScope = (req: FastifyRequest) =>
+    perms(req).includes('assign') ? undefined : or(isNull(supportAlerts.ticketId), isNull(supportTickets.assigneeId), eq(supportTickets.assigneeId, me(req)))
+  app.get('/api/admin/support/alerts', desk, async (req) => {
+    const rows = (
+      await app.db
+        .select({ a: supportAlerts })
+        .from(supportAlerts)
+        .leftJoin(supportTickets, eq(supportTickets.id, supportAlerts.ticketId))
+        .where(and(isNull(supportAlerts.acknowledgedAt), alertScope(req)))
+        .orderBy(desc(supportAlerts.createdAt))
+        .limit(100)
+    ).map((r) => r.a)
     return { alerts: rows.map((a) => ({ id: a.id, kind: a.kind, ticketId: a.ticketId, orderId: a.orderId, notified: a.notified, createdAt: a.createdAt.toISOString() })) }
   })
 
-  app.post<{ Params: { id: string } }>('/api/admin/support/alerts/:id/ack', view, async (req) => {
+  app.post<{ Params: { id: string } }>('/api/admin/support/alerts/:id/ack', desk, async (req) => {
+    const id = uuidParam(req.params.id)
+    const [seen] = await app.db.select({ id: supportAlerts.id }).from(supportAlerts).leftJoin(supportTickets, eq(supportTickets.id, supportAlerts.ticketId)).where(and(eq(supportAlerts.id, id), alertScope(req)))
+    if (!seen) throw new AppError('NOT_FOUND')
     const [a] = await app.db
       .update(supportAlerts)
       .set({ acknowledgedBy: me(req), acknowledgedAt: new Date() })
-      .where(and(eq(supportAlerts.id, uuidParam(req.params.id)), isNull(supportAlerts.acknowledgedAt)))
+      .where(and(eq(supportAlerts.id, id), isNull(supportAlerts.acknowledgedAt)))
       .returning()
     if (!a) throw new AppError('CONFLICT', { details: { reason: 'ALREADY_ACKNOWLEDGED' } })
     await writeAudit(app.db, { actorUserId: me(req), ipHash: req.ipHash, action: 'support.alert.ack', targetType: 'support_alert', targetId: a.id, metadata: { kind: a.kind } })
@@ -537,7 +592,7 @@ export async function supportRoutes(app: FastifyInstance): Promise<void> {
   })
 
   /** Approved texts rendered for one ticket (order number, row, package, amount in toman). Inserted, never sent by itself. */
-  app.get<{ Params: { id: string } }>('/api/admin/tickets/:id/canned', view, async (req) => {
+  app.get<{ Params: { id: string } }>('/api/admin/tickets/:id/canned', desk, async (req) => {
     const t = await staffTicket(req, req.params.id)
     const [o] = t.orderId ? await app.db.select().from(orders).where(eq(orders.id, t.orderId)) : []
     const [l] = o && t.rowNo ? await app.db.select().from(orderLines).where(and(eq(orderLines.orderId, o.id), eq(orderLines.lineNo, t.rowNo))) : []

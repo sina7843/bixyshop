@@ -82,7 +82,11 @@ export type AdminTab = 'unanswered' | 'mine' | 'waiting' | 'closed'
 export const adminTickets = (tab: AdminTab, customer = '') =>
   api<{ tickets: AdminTicketRow[]; counts: Record<AdminTab, number>; total: number }>(`/api/admin/tickets?tab=${tab}${customer ? `&customer=${encodeURIComponent(customer)}` : ''}`)
 export const adminTicket = (id: string) => api<AdminTicketDetail>(`/api/admin/tickets/${id}`)
-export const adminReply = (id: string, body: string, internal: boolean) => api<unknown>(`/api/admin/tickets/${id}/messages`, { method: 'POST', body: { body, internal } })
+/** Acknowledges the ticket's open staff alerts (an explicit POST; viewing alone changes nothing). */
+export const adminAck = (id: string) => api<{ acknowledged: number }>(`/api/admin/tickets/${id}/ack`, { method: 'POST' })
+/** `notified: 'none'` = a guest without a mobile (email): nobody is told automatically. */
+export const adminReply = (id: string, body: string, internal: boolean) =>
+  api<{ notified: 'account' | 'sms' | 'none' }>(`/api/admin/tickets/${id}/messages`, { method: 'POST', body: { body, internal } })
 export const adminPatch = (id: string, b: { status?: ServerStatus; priority?: string }) => api<unknown>(`/api/admin/tickets/${id}`, { method: 'PATCH', body: b })
 export const adminAssign = (id: string, staffId: string | null) => api<unknown>(`/api/admin/tickets/${id}/assign`, { method: 'POST', body: { staffId } })
 export const supportStaff = () => api<{ staff: { id: string; name: string }[] }>('/api/admin/support/staff')

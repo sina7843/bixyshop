@@ -227,6 +227,12 @@ describe('live chat handoff (Chatwoot adapter, signed test webhooks)', () => {
 })
 
 describe('offline ticket (no chat provider)', () => {
+  it('the contact form is limited per contact too, so rotating addresses cannot flood one number', async () => {
+    const send = (contact: string) => call('POST', '/api/support/contact', { origin: process.env.PUBLIC_ORIGIN! }, { contact, message: 'سلام' })
+    for (let i = 0; i < 3; i++) expect((await send('09121112233')).statusCode).toBe(201)
+    expect((await send('09121112233')).statusCode).toBe(429)
+    expect((await send('09124445566')).statusCode).toBe(201) // same IP, 5th request: the IP bucket still has room
+  })
   it('a guest message from the contact page becomes a ticket with a tracking number and expected reply time', async () => {
     const r = await ok(call('POST', '/api/support/contact', { origin: process.env.PUBLIC_ORIGIN! }, { name: 'مهمان', contact: '۰۹۳۵ ۱۲۰ ۴۴۱۰', subject: 'احراز هویت', message: 'سؤال درباره احراز' }), 201)
     expect(r.ticket.number).toBeGreaterThanOrEqual(5001)
@@ -234,9 +240,24 @@ describe('offline ticket (no chat provider)', () => {
     const [t] = await testDb.select().from(supportTickets)
     expect(t).toMatchObject({ channel: 'contact', userId: null, guestContact: '+989351204410', category: 'kyc' })
     expect((await call('POST', '/api/support/contact', {}, { contact: 'not-a-contact', message: 'x' })).statusCode).toBe(422)
-    // Staff see it (guest contact in full: the guest gave it for the reply).
+    // Support sees the guest's mobile masked like a member's; only fullPhone roles (here the super admin) see it all.
     const agent = await loginAs(['support_agent'])
-    expect((await ok(call('GET', `/api/admin/tickets/${t!.id}`, agent.headers))).customer).toMatchObject({ id: null, phone: '09351204410' })
+    const boss = await loginAs(['super_admin'])
+    expect((await ok(call('GET', `/api/admin/tickets/${t!.id}`, agent.headers))).customer).toMatchObject({ id: null, phone: '0935***4410' })
+    expect((await ok(call('GET', `/api/admin/tickets/${t!.id}`, boss.headers))).customer.phone).toBe('09351204410')
+    expect((await ok(call('GET', '/api/admin/tickets?tab=all', agent.headers))).tickets[0].phone).toBe('0935***4410')
+    // The reply reaches the guest by SMS (the guest has no account to read the thread), masked like any reply.
+    const rep = await ok(call('POST', `/api/admin/tickets/${t!.id}/messages`, agent.headers, { body: 'سلام، کد ملی 0499370899 را نفرستید؛ سطح ۲ با شاهکار است.' }), 201)
+    expect(rep.notified).toBe('sms')
+    const [sms] = await testDb.select().from(smsOutbox).where(and(eq(smsOutbox.phoneE164, '+989351204410'), eq(smsOutbox.template, 'ticket_reply_guest')))
+    expect(sms!.body).toContain(`پاسخ پیام ${t!.number}`)
+    expect(sms!.body).toContain('سطح ۲ با شاهکار')
+    expect(sms!.body).not.toContain('0499370899')
+    // A guest who left an email: masked for support, and the reply says nobody was notified (no email provider).
+    const e = await ok(call('POST', '/api/support/contact', { origin: process.env.PUBLIC_ORIGIN! }, { contact: 'Sara.K@example.com', message: 'سلام' }), 201)
+    const [et] = await testDb.select().from(supportTickets).where(eq(supportTickets.number, e.ticket.number))
+    expect((await ok(call('GET', `/api/admin/tickets/${et!.id}`, agent.headers))).customer.phone).toBe('s***@example.com')
+    expect((await ok(call('POST', `/api/admin/tickets/${et!.id}/messages`, agent.headers, { body: 'پاسخ' }), 201)).notified).toBe('none')
     // The public FAQ and hours need no login.
     const info = await ok(call('GET', '/api/support/info'))
     expect(info.faq.length).toBeGreaterThan(0)
@@ -261,8 +282,10 @@ describe('SLA escalation and alerts', () => {
     const a = (await alerts()).filter((x) => x.kind === 'sla.first_response')
     expect(a).toHaveLength(1)
     expect(a[0]!.notified).toBe(2) // both support agents (nobody assigned)
-    // Opening the ticket acknowledges its alerts.
-    const opened = await ok(call('GET', `/api/admin/tickets/${t1.id}`, agent2.headers))
+    // Viewing changes nothing; the explicit POST (sent by the board when it opens the ticket) acknowledges.
+    await ok(call('GET', `/api/admin/tickets/${t1.id}`, agent2.headers))
+    expect((await alerts()).some((x) => x.acknowledgedAt === null)).toBe(true)
+    const opened = await ok(call('POST', `/api/admin/tickets/${t1.id}/ack`, agent2.headers))
     expect(opened.acknowledged).toBeGreaterThan(0)
     expect((await alerts()).every((x) => x.acknowledgedBy === agent2.user.id)).toBe(true)
     expect((await call('POST', `/api/admin/support/alerts/${a[0]!.id}/ack`, agent2.headers)).statusCode).toBe(409)
@@ -333,6 +356,41 @@ describe('what support sees and may do', () => {
     expect((await call('GET', '/api/admin/tickets', c.headers)).statusCode).toBe(403)
     expect((await call('GET', '/api/admin/tickets', (await loginAs(['support_agent'], { mfa: false })).headers)).statusCode).toBe(403)
     expect(maskSensitive('شماره سفارش 1042')).toBe('شماره سفارش 1042')
+    expect(maskSensitive('موبایلم 9121234567 است')).toBe('موبایلم 9121234567 است') // a mobile without its 0 is not a national code
+  })
+
+  it('only the support desk (support agent, super admin) reads, answers or is assigned tickets; alerts follow the queue scope', async () => {
+    const a1 = await loginAs(['support_agent'])
+    const a2 = await loginAs(['support_agent'])
+    const boss = await loginAs(['super_admin'])
+    const c = await loginAs(['customer'])
+    const t = (await ok(call('POST', '/api/support/tickets', c.headers, { category: 'payment', message: 'پول کم شد' }), 201)).ticket
+    for (const role of ['pricing_manager', 'finance_admin', 'fulfillment_operator', 'catalog_manager', 'risk_reviewer'] as const) {
+      const h = (await loginAs([role])).headers
+      for (const [m, u, body] of [
+        ['GET', '/api/admin/tickets'],
+        ['GET', `/api/admin/tickets/${t.id}`],
+        ['POST', `/api/admin/tickets/${t.id}/messages`, { body: 'x' }],
+        ['PATCH', `/api/admin/tickets/${t.id}`, { status: 'RESOLVED' }],
+        ['POST', `/api/admin/tickets/${t.id}/assign`, { staffId: null }],
+        ['GET', '/api/admin/support/alerts'],
+        ['GET', `/api/admin/tickets/${t.id}/canned`],
+      ] as const)
+        expect((await call(m, u, h, body)).statusCode, `${role} ${m} ${u}`).toBe(403)
+    }
+    const op = await loginAs(['fulfillment_operator'])
+    expect((await call('POST', `/api/admin/tickets/${t.id}/assign`, boss.headers, { staffId: op.user.id })).statusCode).toBe(422)
+
+    // An alert of a ticket assigned to a1 is neither listed for nor acknowledgeable by a2; a1 and the boss see it.
+    await ok(call('POST', `/api/admin/tickets/${t.id}/assign`, a1.headers, { staffId: a1.user.id }))
+    await ok(call('PATCH', `/api/admin/tickets/${t.id}`, a1.headers, { priority: 'urgent' }))
+    const [al] = (await alerts()).filter((x) => x.ticketId === t.id)
+    expect(al).toBeTruthy()
+    expect((await ok(call('GET', '/api/admin/support/alerts', a2.headers))).alerts.map((x: { id: string }) => x.id)).not.toContain(al!.id)
+    expect((await call('POST', `/api/admin/support/alerts/${al!.id}/ack`, a2.headers)).statusCode).toBe(404)
+    expect((await call('POST', `/api/admin/tickets/${t.id}/ack`, a2.headers)).statusCode).toBe(404)
+    expect((await ok(call('GET', '/api/admin/support/alerts', boss.headers))).alerts.map((x: { id: string }) => x.id)).toContain(al!.id)
+    await ok(call('POST', `/api/admin/support/alerts/${al!.id}/ack`, a1.headers))
   })
 
   it('canned texts need a second colleague, render the ticket\'s order and amount in toman, and only approved ones are offered', async () => {
@@ -363,6 +421,10 @@ describe('attachments', () => {
     expect(r.statusCode, r.body).toBe(201)
     const att = r.json().ticket.messages.at(-1).attachment
     expect(att).toMatchObject({ fileName: 'اسکرین.png', scanStatus: 'clean' })
+    // A malformed %-escape in the file name is a plain «image», not a server error.
+    const odd = await app.inject({ method: 'POST', url: `/api/support/tickets/${t.id}/attachments`, headers: { ...c.headers, 'content-type': 'image/png', 'x-file-name': '%E0%A4%A' }, payload: PNG })
+    expect(odd.statusCode, odd.body).toBe(201)
+    expect(odd.json().ticket.messages.at(-1).attachment.fileName).toBe('image')
 
     expect((await up(c.headers, t.id, Buffer.from('<svg onload=alert(1)>'), 'image/png')).statusCode).toBe(422) // not a PNG
     expect((await up(c.headers, t.id, PNG, 'image/jpeg')).statusCode).toBe(422) // declared type lies
@@ -372,7 +434,7 @@ describe('attachments', () => {
     expect(bad.json().details.reason).toBe('ATTACHMENT_INFECTED')
     expect((await up(c.headers, t.id, Buffer.concat([PNG, Buffer.alloc(1024 * 1024)]))).statusCode).toBe(413)
     expect((await app.inject({ method: 'POST', url: `/api/support/tickets/${t.id}/attachments`, headers: { ...c.headers, 'content-type': 'application/pdf' }, payload: PNG })).statusCode).toBe(415)
-    for (let i = 0; i < 3; i++) expect((await up(c.headers, t.id, PNG)).statusCode).toBe(201) // 1 clean + 1 infected + 3 = 5
+    for (let i = 0; i < 2; i++) expect((await up(c.headers, t.id, PNG)).statusCode).toBe(201) // 2 clean + 1 infected + 2 = 5
     expect((await up(c.headers, t.id, PNG)).statusCode).toBe(409)
 
     const get = (h: H) => app.inject({ method: 'GET', url: `/api/support/attachments/${att.id}`, headers: h })
@@ -383,5 +445,6 @@ describe('attachments', () => {
     expect(mine.rawPayload.equals(PNG)).toBe(true)
     expect((await get((await loginAs(['customer'])).headers)).statusCode).toBe(404)
     expect((await get((await loginAs(['support_agent'])).headers)).statusCode).toBe(200)
+    expect((await get((await loginAs(['pricing_manager'])).headers)).statusCode).toBe(404) // not the support desk
   })
 })

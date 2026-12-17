@@ -41,7 +41,8 @@ export async function supportPolicy(db: DbLike): Promise<SupportPolicy> {
 export function maskSensitive(text: string): string {
   return text
     .replace(/(?<![\d۰-۹])(?:[\d۰-۹][ -]?){15}[\d۰-۹](?![\d۰-۹])/g, (m) => `•••• ${toLatinDigits(m).replace(/\D/g, '').slice(-4)}`)
-    .replace(/(?<![\d۰-۹])[\d۰-۹]{10}(?![\d۰-۹])/g, (m) => (isValidNationalCode(m) ? '••••••••••' : m))
+    // A 10-digit 9… is a mobile written without its 0 (912…), kept; a rare 9-prefixed national code then stays visible.
+    .replace(/(?<![\d۰-۹])[\d۰-۹]{10}(?![\d۰-۹])/g, (m) => (!toLatinDigits(m).startsWith('9') && isValidNationalCode(m) ? '••••••••••' : m))
 }
 
 export const lockTicket = async (tx: DbLike, id: string) => (await tx.select().from(supportTickets).where(eq(supportTickets.id, id)).for('update'))[0]

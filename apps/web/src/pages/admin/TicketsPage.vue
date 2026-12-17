@@ -24,7 +24,7 @@ import { isDesktop } from '@/lib/viewport'
 import { copied, notConnected, toast } from '@/lib/toast'
 import { errorMessage } from '@/lib/api'
 import { faWhen, orderChip } from '@/lib/orders'
-import { adminAssign, adminPatch, adminReply, adminTicket, adminTickets, bubbles, cannedFor, staffChip, statusTone, supportStaff, type AdminTab } from '@/lib/support'
+import { adminAck, adminAssign, adminPatch, adminReply, adminTicket, adminTickets, bubbles, cannedFor, staffChip, statusTone, supportStaff, type AdminTab } from '@/lib/support'
 
 type Fixture = typeof import('@/fixtures/screens/s5-admin-tickets').default
 const TABS: AdminTab[] = ['unanswered', 'mine', 'waiting', 'closed']
@@ -42,6 +42,7 @@ async function load(): Promise<Fixture> {
   const [list, staffList] = await Promise.all([adminTickets(TABS[tab.value] ?? 'unanswered', customer.value), supportStaff()])
   const id = selected.value || list.tickets[0]?.id
   const d = id ? await adminTicket(id) : null
+  if (d) void adminAck(d.ticket.id).catch(() => undefined) // opening = seen; best effort
   const canned = d ? (await cannedFor(d.ticket.id)).texts : []
   const t = d?.ticket
   const line = d?.order && t?.rowRef ? d.order.lines.find((l) => String(l.lineNo) === t.rowRef) : undefined
@@ -143,8 +144,9 @@ function send() {
   const text = reply.value.trim()
   if (!text) return
   void act(async () => {
-    await adminReply(ticketId(), text, mode.value === 'note')
+    const r = await adminReply(ticketId(), text, mode.value === 'note')
     reply.value = ''
+    if (mode.value !== 'note' && r.notified === 'none') toast('پاسخ ثبت شد، ولی این مهمان موبایل ندارد و خبردار نمی‌شود؛ از راه نشانی او تماس بگیرید.', 'err')
   }, sending, mode.value === 'note' ? 'یادداشت ثبت شد.' : 'پاسخ فرستاده شد.')
 }
 function closeTicket() {
