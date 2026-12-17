@@ -149,11 +149,24 @@ export async function checkLineFields(db: DbLike, pkg: { id: string; gameId: str
 
 const holdTtl = (cfg: Config) => cfg.QUOTE_TTL_SECONDS
 
+/**
+ * A payment started before the deadline keeps its order (and stock) this long after the attempt began, so a
+ * pending or lost-callback payment is settled by reconciliation instead of expiring into a late refund.
+ * Stock holds outlive the order deadline by the same grace; closing the order releases them.
+ */
+export const PAYMENT_GRACE_MS = 15 * 60_000
+
+/** The order's live payment attempt still inside its grace, if any. */
+export async function livePaymentInGrace(tx: DbLike, orderId: string, now: Date) {
+  const [p] = await tx.select({ id: payments.id, createdAt: payments.createdAt }).from(payments).where(and(eq(payments.orderId, orderId), inArray(payments.status, [...LIVE_PAYMENT])))
+  return p && p.createdAt.getTime() + PAYMENT_GRACE_MS > now.getTime() ? p : null
+}
+
 /** Holds stock for every line in one savepoint: all lines get their units or none (OUT_OF_STOCK). */
 async function holdLines(tx: DbLike, lines: LineRow[], ttl: number, now: Date) {
   await tx.transaction(async (sp) => {
     for (const l of lines) {
-      const h = await holdStock(sp, l.packageId, l.quantity, ttl, now)
+      const h = await holdStock(sp, l.packageId, l.quantity, ttl + PAYMENT_GRACE_MS / 1000, now)
       await sp.update(orderLines).set({ holdId: h.holdId }).where(eq(orderLines.id, l.id))
     }
   })
@@ -370,18 +383,33 @@ export async function autoDeliverCodes(tx: DbLike, orderId: string, now = new Da
     return 0
   }
   const lines = await tx.select().from(orderLines).where(and(eq(orderLines.orderId, orderId), eq(orderLines.fulfillmentType, 'code'), eq(orderLines.status, 'queued')))
+  let delivered = 0
   for (const l of lines) {
-    const units = await tx
-      .update(inventoryUnits)
-      .set({ status: 'delivered', updatedAt: now })
-      .where(and(eq(inventoryUnits.holdId, l.holdId!), eq(inventoryUnits.status, 'reserved')))
-      .returning({ id: inventoryUnits.id })
-    if (units.length !== l.quantity) throw new Error('code vault out of step with the order line')
-    await tx.insert(deliveries).values({ lineId: l.id, kind: 'code', unitIds: units.map((u) => u.id), evidence: { method: 'vault', units: units.length }, deliveredBy: null })
-    await setLine(tx, l, ['queued'], 'delivered', null)
-    await notify(tx, o!.userId, 'line_delivered', SMS_TEXT.delivered(o!.number, l.lineNo, l.label), orderId)
+    // Savepoint per line: a vault out of step fails this line only; the payment stays recorded as paid.
+    const ok = await tx
+      .transaction(async (sp) => {
+        const units = await sp
+          .update(inventoryUnits)
+          .set({ status: 'delivered', updatedAt: now })
+          .where(and(eq(inventoryUnits.holdId, l.holdId!), eq(inventoryUnits.status, 'reserved')))
+          .returning({ id: inventoryUnits.id })
+        if (units.length !== l.quantity) throw new Error('code vault out of step with the order line')
+        await sp.insert(deliveries).values({ lineId: l.id, kind: 'code', unitIds: units.map((u) => u.id), evidence: { method: 'vault', units: units.length }, deliveredBy: null })
+        await setLine(sp, l, ['queued'], 'delivered', null)
+        return true
+      })
+      .catch(() => false)
+    if (ok) {
+      delivered++
+      await notify(tx, o!.userId, 'line_delivered', SMS_TEXT.delivered(o!.number, l.lineNo, l.label), orderId)
+      continue
+    }
+    await setLine(tx, l, ['queued'], 'failed', null, { lastError: 'CODE_VAULT_MISMATCH' })
+    await orderEvent(tx, orderId, 'incident.code_delivery_failed', { lineId: l.id, visible: false, note: 'code vault out of step with the order line; refund or replace' })
+    await writeAudit(tx, { action: 'fulfillment.code_failed', targetType: 'order_line', targetId: l.id, metadata: { orderId, lineNo: l.lineNo } })
+    await notify(tx, o!.userId, 'line_followup', SMS_TEXT.followup(o!.number, l.lineNo), orderId)
   }
-  return lines.length
+  return delivered
 }
 
 // ---- sweeper ----------------------------------------------------------------------------------------------------
@@ -392,10 +420,19 @@ export async function autoDeliverCodes(tx: DbLike, orderId: string, now = new Da
  */
 export async function sweepOrders(db: Db, sms: SmsProvider, now = new Date()) {
   const due = await db.select({ id: orders.id }).from(orders).where(and(inArray(orders.status, [...OPEN_UNPAID]), lte(orders.expiresAt, now))).limit(100)
+  let expired = 0
   for (const d of due)
     await db.transaction(async (tx) => {
       const o = await lockOrder(tx, d.id)
-      if (o && OPEN_UNPAID.includes(o.status) && o.expiresAt && o.expiresAt <= now) await closeUnpaid(tx, o, 'QUOTE_EXPIRED', null, 'payment deadline passed', now)
+      if (!o || !OPEN_UNPAID.includes(o.status) || !o.expiresAt || o.expiresAt > now) return
+      const live = await livePaymentInGrace(tx, o.id, now)
+      if (live) {
+        await tx.update(orders).set({ expiresAt: new Date(live.createdAt.getTime() + PAYMENT_GRACE_MS), updatedAt: now }).where(eq(orders.id, o.id))
+        await orderEvent(tx, o.id, 'payment.grace', { visible: false, metadata: { paymentId: live.id } })
+        return
+      }
+      await closeUnpaid(tx, o, 'QUOTE_EXPIRED', null, 'payment deadline passed', now)
+      expired++
     })
   const released = await releaseExpiredHolds(db, now)
   const late = await db
@@ -408,6 +445,6 @@ export async function sweepOrders(db: Db, sms: SmsProvider, now = new Date()) {
     await writeAudit(db, { action: 'fulfillment.overdue', targetType: 'order_line', targetId: l.id, metadata: { orderId: l.orderId, lineNo: l.lineNo } })
   }
   const sent = await flushNotifications(db, sms)
-  return { expired: due.length, released, overdue: late.length, sent }
+  return { expired, released, overdue: late.length, sent }
 }
 

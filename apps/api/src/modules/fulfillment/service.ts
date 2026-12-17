@@ -1,10 +1,11 @@
 // BIXY-05 fulfilment and money back (PRD §4.2, §7): the shared queue (claim, deliver with evidence, follow-up,
 // assign / back to queue), refunds requested by staff and decided by a different finance person (to the wallet,
 // DECISIONS item 9), the reviewable refund policy, the wallet ledger and releasing a held order.
-import { and, desc, eq, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { permissionsFor, type LineStatus } from '@bixyshop/shared'
 import type { Db, DbLike } from '../../db/client'
-import { appSettings, deliveries, orderLines, orders, refunds, suppliers, userRoles, walletTransactions } from '../../db/schema'
+import { appSettings, deliveries, inventoryUnits, orderLines, orders, refunds, supplierBatches, suppliers, userRoles, walletTransactions } from '../../db/schema'
+import { repriceIfCostBased } from '../pricing/service'
 import { AppError } from '../../core/errors'
 import { writeAudit } from '../../core/audit'
 import { approvedSupplierOf } from '../catalog/gate'
@@ -99,6 +100,7 @@ export async function deliverLine(db: Db, ref: string, lineNo: number, a: Actor,
 export async function failLine(db: Db, ref: string, lineNo: number, a: Actor, reason: string) {
   return db.transaction(async (tx) => {
     const { o, l } = await lockRow(tx, ref, lineNo)
+    if (l.status === 'in_progress' && l.assigneeId !== a.id && !a.permissions.includes('assign')) throw new AppError('FORBIDDEN', { details: { reason: 'NOT_ASSIGNEE' } })
     const u = await setLine(tx, l, ['in_progress'], 'failed', a.id, { lastError: reason })
     await orderEvent(tx, o.id, 'incident.fulfillment_failed', { lineId: l.id, actor: a.id, visible: false, note: reason })
     await audit(tx, a, 'fulfillment.fail', l, { reason })
@@ -152,18 +154,34 @@ export async function walletPost(tx: DbLike, userId: string, amountIrr: bigint, 
   const balance = await walletBalance(tx, userId)
   const [t] = await tx
     .insert(walletTransactions)
-    .values({ userId, amountIrr, balanceAfterIrr: balance + amountIrr, kind: row.kind, refundId: row.refundId ?? null, orderId: row.orderId ?? null, reason: row.reason ?? null, actorUserId: row.actorUserId ?? null })
+    // clock_timestamp (not the transaction start) so the listing order follows the lock order.
+    .values({ userId, amountIrr, balanceAfterIrr: balance + amountIrr, kind: row.kind, refundId: row.refundId ?? null, orderId: row.orderId ?? null, reason: row.reason ?? null, actorUserId: row.actorUserId ?? null, createdAt: sql`clock_timestamp()` })
     .returning()
   return t!
 }
+/** The balance is the sum of the `done` rows: independent of row order, so concurrent posts can never read a stale "last row". */
 export async function walletBalance(db: DbLike, userId: string) {
-  const [last] = await db
-    .select({ b: walletTransactions.balanceAfterIrr })
+  const [r] = await db
+    .select({ b: sql<string>`coalesce(sum(${walletTransactions.amountIrr}), 0)::text` })
     .from(walletTransactions)
     .where(and(eq(walletTransactions.userId, userId), eq(walletTransactions.status, 'done')))
-    .orderBy(desc(walletTransactions.createdAt), desc(walletTransactions.id))
-    .limit(1)
-  return last?.b ?? 0n
+  return BigInt(r?.b ?? '0')
+}
+
+/** A refunded code line that never went out: its still-reserved vault rows go back on sale (delivered rows stay delivered). */
+async function restockCodes(tx: DbLike, l: LineRow, actor: string) {
+  const units = await tx
+    .update(inventoryUnits)
+    .set({ status: 'available', holdId: null, updatedAt: new Date() })
+    .where(and(eq(inventoryUnits.holdId, l.holdId!), eq(inventoryUnits.status, 'reserved')))
+    .returning({ batchId: inventoryUnits.batchId })
+  const per = new Map<string, number>()
+  for (const u of units) per.set(u.batchId, (per.get(u.batchId) ?? 0) + 1)
+  for (const [id, n] of per) await tx.update(supplierBatches).set({ unitsAvailable: sql`${supplierBatches.unitsAvailable} + ${n}` }).where(eq(supplierBatches.id, id))
+  if (units.length) {
+    await orderEvent(tx, l.orderId, 'stock.returned', { lineId: l.id, actor, visible: false, metadata: { units: units.length } })
+    await repriceIfCostBased(tx, l.packageId, actor)
+  }
 }
 
 /** Finance decides (not the requester: RBAC-01 separation of duties); approval credits the wallet once. */
@@ -181,6 +199,7 @@ export async function decideRefund(db: Db, refundId: string, a: Actor, decision:
     if (decision === 'approve') {
       await walletPost(tx, o.userId, r.amountIrr, { kind: 'refund', refundId: r.id, orderId: o.id, reason: r.reason, actorUserId: a.id })
       if (l) await setLine(tx, l, ['refund_pending'], 'refunded', a.id)
+      if (l?.fulfillmentType === 'code' && l.holdId) await restockCodes(tx, l, a.id)
       await notify(tx, o.userId, 'refund_done', SMS_TEXT.refunded(o.number, tomanText(r.amountIrr)), o.id)
     } else if (l) {
       // Back where it was; a row that was in progress lost its assignee at the request, so it returns to the queue.

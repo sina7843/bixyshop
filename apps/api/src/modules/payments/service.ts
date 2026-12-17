@@ -9,7 +9,7 @@ import { kycEvaluations, orderLines, paymentEvents, payments, refunds, users } f
 import { AppError } from '../../core/errors'
 import { writeAudit } from '../../core/audit'
 import { assertPaymentAllowed, raiseFlag } from '../kyc/service'
-import { closeUnpaid, consumeHolds, lockOrder, markPaid, orderEvent, setStatus, type OrderRow } from '../orders/service'
+import { closeUnpaid, consumeHolds, livePaymentInGrace, lockOrder, markPaid, orderEvent, setStatus, type OrderRow } from '../orders/service'
 import type { PaymentProvider, VerifyResult } from './provider'
 
 export type PaymentRow = typeof payments.$inferSelect
@@ -28,7 +28,8 @@ export async function startPayment(db: Db, cfg: Config, provider: PaymentProvide
   const r = await db.transaction(async (tx) => {
     const o = await lockOrder(tx, orderId)
     if (!o || o.userId !== userId) throw new AppError('NOT_FOUND')
-    if ((o.status === 'PAYMENT_PENDING' || o.status === 'PAYMENT_FAILED') && o.expiresAt && o.expiresAt <= now) {
+    // Past the deadline only a live attempt inside its grace survives (the sweeper extends the order for it).
+    if ((o.status === 'PAYMENT_PENDING' || o.status === 'PAYMENT_FAILED') && o.expiresAt && o.expiresAt <= now && !(await livePaymentInGrace(tx, o.id, now))) {
       await closeUnpaid(tx, o, 'QUOTE_EXPIRED', null, 'payment deadline passed', now)
       return { expired: true as const, order: o }
     }

@@ -271,6 +271,9 @@ export async function orderRoutes(app: FastifyInstance): Promise<void> {
     await enforceRateLimit(app.db, `code:user:${me(req)}`, { limit: 20, windowSeconds: 3600 })
     const o = await ownOrder(app.db, req.params.id, me(req))
     return app.db.transaction(async (tx) => {
+      // A dispute (chargeback) or a risk hold freezes undisclosed codes until staff release the order.
+      const cur = (await lockOrder(tx, o.id))!
+      if (cur.holdReason || cur.status === 'DISPUTED') throw new AppError('CONFLICT', { details: { reason: 'ORDER_HELD' } })
       const [l] = await tx.select().from(orderLines).where(and(eq(orderLines.orderId, o.id), eq(orderLines.lineNo, Number(req.params.lineNo) || 0)))
       if (!l || l.fulfillmentType !== 'code') throw new AppError('NOT_FOUND')
       if (l.status !== 'delivered') throw new AppError('CONFLICT', { details: { reason: 'LINE_STATE', status: l.status } })

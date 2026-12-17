@@ -420,6 +420,108 @@ describe('manual fulfilment, failures, disputes and refunds', () => {
   })
 })
 
+describe('review fixes: grace, vault failures, holds, wallet concurrency', () => {
+  const paidOrder = async (h: H, rows: Parameters<typeof checkout>[1], outcome = 'success') => {
+    const o = await order(h, rows)
+    const pay = await start(h, o.id)
+    await ok(call('POST', `/api/payments/mock/${authorityOf(pay.redirectUrl)}/complete`, h, { outcome }))
+    return { o, pay }
+  }
+
+  it('a payment started just before the deadline is not expired by the sweeper; it settles and delivers', async () => {
+    const w = await world()
+    const p = await w.pkg({ type: 'code', units: 1 })
+    const c = await loginAs(['customer'])
+    const o = await order(c.headers, [{ packageId: p.id }])
+    await testDb.update(orders).set({ expiresAt: new Date(Date.now() + 60_000) }).where(eq(orders.id, o.id)) // one minute left
+    const pay = await start(c.headers, o.id)
+    await ok(call('POST', `/api/payments/mock/${authorityOf(pay.redirectUrl)}/complete`, c.headers, { outcome: 'pending' }))
+    const swept = await sweepOrders(testDb, app.sms, new Date(Date.now() + 5 * 60_000))
+    expect(swept.expired).toBe(0)
+    expect((await getOrder(c.headers, o.id)).status).toBe('PAYMENT_PENDING')
+    expect((await testDb.select().from(supplierBatches).where(eq(supplierBatches.packageId, p.id)))[0]).toMatchObject({ unitsAvailable: 0, unitsReserved: 1 })
+    expect((await ok(call('POST', `/api/payments/${pay.paymentId}/recheck`, c.headers))).payment.status).toBe('paid')
+    expect((await getOrder(c.headers, o.id)).status).toBe('DELIVERED')
+    // Past the grace, a still-unsettled attempt no longer keeps an order alive.
+    const o2 = await order(c.headers, [{ packageId: (await w.pkg()).id, fields: PLAYER }])
+    const pay2 = await start(c.headers, o2.id)
+    await ok(call('POST', `/api/payments/mock/${authorityOf(pay2.redirectUrl)}/complete`, c.headers, { outcome: 'unknown' }))
+    expect((await sweepOrders(testDb, app.sms, new Date(Date.now() + 31 * 60_000))).expired).toBe(1)
+    expect((await getOrder(c.headers, o2.id)).status).toBe('QUOTE_EXPIRED')
+  })
+
+  it('a code vault out of step fails the line (incident) but keeps the payment paid; refund works', async () => {
+    const w = await world()
+    const p = await w.pkg({ type: 'code', units: 2, priceIrr: '2000000' })
+    const c = await loginAs(['customer'])
+    const o = await order(c.headers, [{ packageId: p.id }])
+    await testDb.update(inventoryUnits).set({ status: 'void' }).where(and(eq(inventoryUnits.packageId, p.id), eq(inventoryUnits.status, 'reserved')))
+    const pay = await start(c.headers, o.id)
+    await ok(call('POST', `/api/payments/mock/${authorityOf(pay.redirectUrl)}/complete`, c.headers, { outcome: 'success' }))
+    const after = await getOrder(c.headers, o.id)
+    expect(after).toMatchObject({ status: 'FULFILLMENT_FAILED', lines: [{ status: 'failed' }], payments: [{ status: 'paid' }] })
+    expect(await testDb.select().from(deliveries)).toHaveLength(0)
+    expect((await testDb.select().from(auditEvents).where(eq(auditEvents.action, 'fulfillment.code_failed')))).toHaveLength(1)
+    // Another customer cannot read the payment.
+    expect((await call('GET', `/api/payments/${pay.paymentId}`, (await loginAs(['customer'])).headers)).statusCode).toBe(404)
+    const fin = await loginAs(['finance_admin'])
+    const r = (await ok(call('POST', `/api/admin/orders/${o.number}/rows/1/refund`, fin.headers, { reason: 'کد معیوب' }), 201)).refund
+    await ok(call('POST', `/api/admin/refunds/${r.id}/approve`, w.boss.headers, {}))
+    expect((await ok(call('GET', '/api/account/wallet', c.headers))).balanceIrr).toBe('2000000')
+  })
+
+  it('refunding a held (undelivered) code line puts its codes back on sale; a dispute freezes undisclosed codes', async () => {
+    const w = await world()
+    const p = await w.pkg({ type: 'code', units: 2 })
+    const c = await loginAs(['customer'])
+    const { o } = await paidOrder(c.headers, [{ packageId: p.id }], 'payer_mismatch')
+    expect((await getOrder(c.headers, o.id)).lines[0].status).toBe('queued')
+    const fin = await loginAs(['finance_admin'])
+    const r = (await ok(call('POST', `/api/admin/orders/${o.number}/rows/1/refund`, fin.headers, { reason: 'پرداخت‌کننده متفاوت' }), 201)).refund
+    await ok(call('POST', `/api/admin/refunds/${r.id}/approve`, w.boss.headers, {}))
+    expect((await testDb.select().from(supplierBatches).where(eq(supplierBatches.packageId, p.id)))[0]).toMatchObject({ unitsAvailable: 2, unitsReserved: 0 })
+    expect((await testDb.select().from(inventoryUnits).where(and(eq(inventoryUnits.packageId, p.id), eq(inventoryUnits.status, 'available'))))).toHaveLength(2)
+
+    const { o: o2, pay } = await paidOrder(c.headers, [{ packageId: p.id }])
+    expect((await getOrder(c.headers, o2.id)).status).toBe('DELIVERED')
+    expect((await ok(signed({ eventId: 'evt-chargeback-2', authority: authorityOf(pay.redirectUrl), kind: 'chargeback' }))).disputed).toBe(true)
+    const frozen = await call('POST', `/api/orders/${o2.id}/lines/1/code`, c.headers)
+    expect(frozen.statusCode).toBe(409)
+    expect(frozen.json().details.reason).toBe('ORDER_HELD')
+  })
+
+  it('only the assignee (or `assign`) sends a row to follow-up', async () => {
+    const w = await world()
+    const p = await w.pkg()
+    const c = await loginAs(['customer'])
+    const { o } = await paidOrder(c.headers, [{ packageId: p.id, fields: PLAYER }])
+    const [a, b] = [await loginAs(['fulfillment_operator']), await loginAs(['fulfillment_operator'])]
+    await ok(call('POST', `/api/admin/orders/${o.number}/rows/1/claim`, a.headers))
+    expect((await call('POST', `/api/admin/orders/${o.number}/rows/1/followup`, b.headers, { reason: 'x' })).statusCode).toBe(403)
+    await ok(call('POST', `/api/admin/orders/${o.number}/rows/1/followup`, a.headers, { reason: 'آی‌دی پیدا نشد' }))
+  })
+
+  it('parallel refund approvals for one customer credit the wallet exactly (balance = sum of credits)', async () => {
+    const w = await world()
+    const c = await loginAs(['customer'])
+    const fin = await loginAs(['finance_admin'])
+    const [fin2, fin3] = [await loginAs(['finance_admin']), await loginAs(['finance_admin'])]
+    const ids: string[] = []
+    for (const price of ['3000000', '2000000', '1000000']) {
+      const { o } = await paidOrder(c.headers, [{ packageId: (await w.pkg({ priceIrr: price })).id, fields: PLAYER }])
+      ids.push((await ok(call('POST', `/api/admin/orders/${o.number}/rows/1/refund`, fin.headers, { reason: 'آزمون' }), 201)).refund.id)
+    }
+    const res = await Promise.all(ids.map((id, i) => call('POST', `/api/admin/refunds/${id}/approve`, [fin2, fin3, w.boss][i]!.headers, {})))
+    expect(res.map((r) => r.statusCode)).toEqual([200, 200, 200])
+    const wallet = await ok(call('GET', '/api/account/wallet', c.headers))
+    expect(wallet.balanceIrr).toBe('6000000')
+    // Each post saw the previous one: three distinct running balances ending at the total.
+    const after = wallet.transactions.map((t: { balanceAfterIrr: string }) => BigInt(t.balanceAfterIrr)).sort((x: bigint, y: bigint) => (x < y ? -1 : 1))
+    expect(new Set(after.map(String)).size).toBe(3)
+    expect(after[2]).toBe(6000000n)
+  })
+})
+
 describe('mock-sale seed (E2E fixture)', () => {
   it('stocks a sellable fictional game under a simulated approval, and is refused in production and staging', async () => {
     expect(await seedMockSale(testDb, testConfig())).toBe(2)

@@ -95,6 +95,23 @@ stray holds, raises `incident.overdue` 30 min past a line's ETA (`tab=overdue`) 
 
 Approval credits the wallet once (unique refund id, per-customer advisory lock) and marks the line refunded.
 
+## Review fixes (acceptance pass, 2026-12-17)
+
+- Payment grace: `PAYMENT_GRACE_MS` (15 min, `orders/service.ts`). Stock holds live `QUOTE_TTL_SECONDS` + grace;
+  the order deadline stays `QUOTE_TTL_SECONDS`. Past the deadline, an order with a live attempt (created, pending,
+  unknown) started less than the grace ago is extended to `attempt.createdAt + grace` by the sweeper
+  (`payment.grace` event), and `POST /api/payments/start` returns that attempt instead of `QUOTE_EXPIRED`. Helper
+  `livePaymentInGrace(tx, orderId, now)`. `sweepOrders().expired` counts closed orders only.
+- Code delivery runs one savepoint per line: a vault out of step marks that line `failed` (`lastError`
+  `CODE_VAULT_MISMATCH`, `incident.code_delivery_failed` event, `fulfillment.code_failed` audit, follow-up SMS); the
+  payment stays `paid` and the line can be refunded.
+- `POST /api/orders/:id/lines/:n/code`: 409 `CONFLICT` reason `ORDER_HELD` while the order is DISPUTED or held.
+- `…/followup`: an `in_progress` row only by its assignee or `assign` (403 `NOT_ASSIGNEE`).
+- Refund approval of a code line that never went out returns its still-reserved vault rows and batch counts to
+  sale (`stock.returned` event, `repriceIfCostBased`).
+- Wallet balance = sum of `done` rows (`walletBalance`), computed under the per-customer advisory lock; rows are
+  stamped with `clock_timestamp()`. Never read "the latest row" as the balance.
+
 ## Other contract changes
 
 - New error codes: `PAYMENT_UNAVAILABLE` 503, `CODE_ALREADY_SHOWN` 409.

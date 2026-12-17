@@ -133,8 +133,15 @@ test('customer logs in with the mock SMS code, edits profile, is refused admin A
   await expectAxeClean(page)
 })
 
-// BIXY-04 mock test codes (valid checksums): 0000000<d>… scripts the mock provider, d = 3 → unavailable.
-const KYC_UNAVAILABLE = '0000000310'
+// BIXY-04 mock test codes (valid checksums): the 8th digit scripts the mock provider, d = 3 → unavailable.
+// One identity backs at most one verified account and the stack's database keeps earlier runs, so the 9th digit
+// varies with the run (`00000003<d>` + check digit; d = 1 was used by the BIXY-04 runs).
+// ponytail: only 10 such codes exist; a long-lived stack DB eventually repeats one (then recreate the bixyqa volume).
+const withCheck = (nine: string) => {
+  const r = [...nine].reduce((s, d, i) => s + Number(d) * (10 - i), 0) % 11
+  return nine + String(r < 2 ? r : 11 - r)
+}
+const KYC_UNAVAILABLE = STACK ? withCheck(`00000003${'023456789'[Number(RUN) % 9]}`) : '0000000310'
 const KYC_CUSTOMER = phone('571')
 
 test('BIXY-04: a customer asks for verification; the mock provider is down, so it waits for staff (fail closed)', async ({ page }) => {

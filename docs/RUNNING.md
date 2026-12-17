@@ -76,6 +76,9 @@ npm run test:db:down    # removes the test container
   404 content with `?fixture=off` (C1); mobile menu and search (S-01, S-02); plus C5, ST-01 and ST-04. axe runs on
   every page these flows visit and fails on serious or critical issues.
 - The stack keeps OTP throttles: about 6 OTP requests per run against 20 per IP per hour, so at most 3 runs an hour.
+- The stack's database keeps earlier runs. One mock national code backs at most one verified account, so the
+  BIXY-04 flow picks one of 10 scripted codes per run; when the reviewer approval starts failing with
+  `DUPLICATE_IDENTITY`, recreate the bixyqa database volume.
 - Windows may reserve the host port 8180 (`netsh interface ipv4 show excludedportrange protocol=tcp`). The test
   does not use the host port, so publish another one and keep the origin:
   `WEB_PORT=8480 COMPOSE_PUBLIC_ORIGIN=http://localhost:8180 docker compose ... up -d`.
