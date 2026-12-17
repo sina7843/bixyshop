@@ -304,7 +304,14 @@ export async function sweepSupport(db: Db, now = new Date()) {
   const resLate = await db
     .select()
     .from(supportTickets)
-    .where(and(inArray(supportTickets.status, [...TICKET_STAFF_TURN]), lte(supportTickets.resolutionDueAt, now)))
+    .where(
+      and(
+        inArray(supportTickets.status, [...TICKET_STAFF_TURN]),
+        lte(supportTickets.resolutionDueAt, now),
+        // Already alerted for this deadline: skip, so old breaches never crowd out new ones.
+        sql`not exists (select 1 from support_alerts a where a.ticket_id = ${supportTickets.id} and a.kind = 'sla.resolution' and a.created_at >= ${supportTickets.resolutionDueAt})`,
+      ),
+    )
     .limit(100)
   for (const t of resLate)
     await db.transaction((tx) =>

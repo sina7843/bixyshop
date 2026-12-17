@@ -266,6 +266,10 @@ describe('SLA escalation and alerts', () => {
     expect(opened.acknowledged).toBeGreaterThan(0)
     expect((await alerts()).every((x) => x.acknowledgedBy === agent2.user.id)).toBe(true)
     expect((await call('POST', `/api/admin/support/alerts/${a[0]!.id}/ack`, agent2.headers)).statusCode).toBe(409)
+    // Resolution deadline missed while it is still the staff's turn: one alert, however often the sweeper runs.
+    const resDue = (await ticketRow(t1.id)).resolutionDueAt!
+    for (const m of [1, 2, 3]) await sweepSupport(testDb, new Date(resDue.getTime() + m * 60_000))
+    expect((await alerts()).filter((x) => x.kind === 'sla.resolution' && x.ticketId === t1.id)).toHaveLength(1)
 
     // Raising priority alerts once even if repeated.
     await ok(call('PATCH', `/api/admin/tickets/${t2.id}`, agent2.headers, { priority: 'urgent' }))
