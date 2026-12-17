@@ -6,6 +6,7 @@ import { runPricingSchedule } from './modules/pricing/service'
 import { sweepOrders } from './modules/orders/service'
 import { reconcilePayments } from './modules/payments/service'
 import { sweepSupport } from './modules/support/service'
+import { sweepOps } from './modules/ops/service'
 
 let config
 try {
@@ -40,8 +41,10 @@ const sweep = () =>
   reconcilePayments(app.db, app.payments)
     // BIXY-06: support SLA escalation runs before the SMS outbox flush of sweepOrders, so its alerts go out in the same sweep.
     .then(async (reconciled) => ({ reconciled, support: await sweepSupport(app.db), ...(await sweepOrders(app.db, app.sms)) }))
+    // BIXY-07: operational alerts (stale rate, low stock, providers, backlog, overdue rows, unanswered payments).
+    .then(async (n) => ({ ...n, ops: await sweepOps(app.db) }))
     .then(
-      (n) => (n.reconciled || n.expired || n.overdue || n.support.escalated) && app.log.info(n, 'order sweep'),
+      (n) => (n.reconciled || n.expired || n.overdue || n.support.escalated || n.ops.raised) && app.log.info(n, 'order sweep'),
       (err) => app.log.error({ err: loggableError(err) }, 'order sweep failed'),
     )
 const sweepTimer = setInterval(sweep, 60_000)

@@ -37,6 +37,7 @@ export const ERROR_CODES = [
   'CALLBACK_INVALID',
   'PAYMENT_UNAVAILABLE',
   'CODE_ALREADY_SHOWN',
+  'CHECKOUT_PAUSED',
   'INTERNAL_ERROR',
 ] as const
 export type ErrorCode = (typeof ERROR_CODES)[number]
@@ -82,6 +83,7 @@ export const ERROR_MESSAGES_FA: Record<ErrorCode, string> = {
   CALLBACK_INVALID: 'امضای درخواست معتبر نیست.',
   PAYMENT_UNAVAILABLE: 'درگاه پرداخت الان در دسترس نیست. کمی بعد دوباره امتحان کنید.',
   CODE_ALREADY_SHOWN: 'کد این ردیف قبلاً یک بار نمایش داده شده است. برای کمک با پشتیبانی تماس بگیرید.',
+  CHECKOUT_PAUSED: 'ثبت سفارش و پرداخت موقتاً متوقف است. کمی بعد دوباره امتحان کنید.',
   INTERNAL_ERROR: 'خطایی رخ داد. کمی بعد دوباره امتحان کنید.',
 }
 

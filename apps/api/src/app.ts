@@ -25,6 +25,7 @@ import { paymentRoutes } from './modules/payments'
 import type { PaymentProvider } from './modules/payments/provider'
 import { fulfillmentRoutes } from './modules/fulfillment'
 import { supportRoutes } from './modules/support'
+import { opsRoutes } from './modules/ops'
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -116,6 +117,7 @@ export async function buildApp(config: Config, opts: BuildAppOptions = {}): Prom
   await app.register(paymentRoutes, { provider: opts.payments })
   await app.register(fulfillmentRoutes)
   await app.register(supportRoutes)
+  await app.register(opsRoutes)
   // BIXY-05: notifications are written in the business transaction; their SMS goes out right after the response.
   app.addHook('onResponse', async (req) => {
     if (req.method !== 'GET') await flushNotifications(app.db, app.sms).catch((err) => app.log.warn({ err: loggableError(err) }, 'sms flush failed'))
