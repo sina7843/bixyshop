@@ -43,7 +43,8 @@ hosting or supplier/publisher approval exists, so nothing here is evidence of re
   owner, run `migrate`, start `api`, check `/api/health`, audit the incident. Two people (one with `settings`).
 - **Drill evidence (2026-12-17, local mock stack `bixyqa9`):** backup written, restore into `bixy_restore_drill1` matched
   the live counts (tables, users, orders, audit events, migrations), a second restore into the same name was refused,
-  a wrong key was refused. See IMPLEMENTATION_STATUS for the counts.
+  a wrong key was refused. Re-run at acceptance on `bixyqa11` (restore into `bixy_restore_b07` = live: 55 tables,
+  7 users, 2 orders, 59 audit events, 12 migrations; existing name and wrong key refused). See IMPLEMENTATION_STATUS.
 - **Untested / blocked:** scheduled backups (cron or the host's job runner), off-site copy, retention of backups,
   RPO/RTO targets (PRD §12 asks for them before sign-off; not approved), a restore on the production hosting.
 
@@ -81,7 +82,7 @@ hosting or supplier/publisher approval exists, so nothing here is evidence of re
 | Migrations documented | PASS | §1 item 8, `docs/bixy-07-contracts.md` |
 | Encrypted backup + restore drill | PASS locally; production BLOCKED | §3 |
 | Live payment adapter (PSP) | BLOCKED | no PSP accepted the business; `LIVE_PAYMENT_ENABLED` refused |
-| Live SMS + CAPTCHA before OTP (F-06) | BLOCKED | no SMS vendor; `LIVE_SMS_ENABLED` refused in production |
+| Live SMS + CAPTCHA before OTP (F-06) | BLOCKED | no SMS vendor; `LIVE_SMS_ENABLED` refused in production; the adapter must forward `SmsMessage.ref` as its idempotency id (outbox is at-least-once) |
 | KYC vendor | BLOCKED | Zohal / Finnotech / api.ir candidates only |
 | Chat vendor pilot | BLOCKED | Chatwoot path exists, not piloted |
 | Publisher / supplier authorisation per product | BLOCKED | only simulated approvals in tests |
@@ -93,4 +94,4 @@ hosting or supplier/publisher approval exists, so nothing here is evidence of re
 PRD-01 (client-voice edits of the protected documents); DECISIONS item 4 (modules scope) and the other unticked
 checklist items; KYC thresholds and retention (legal); refund policy («refund to wallet only», «no withdrawal»);
 support hours and SLA numbers; vendor choices (PSP, SMS, KYC, chat, hosting) and their contracts; per-game publisher
-and supplier approvals; custom staff roles (D-07-1); RPO/RTO and availability targets; dedicated vault keys.
+and supplier approvals; custom staff roles (D-07-1); second approver for KYC threshold changes and a refund amount threshold (D-07-9); RPO/RTO and availability targets; dedicated vault keys.

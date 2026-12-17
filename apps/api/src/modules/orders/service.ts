@@ -152,7 +152,7 @@ export async function flushNotifications(db: DbLike, sms: SmsProvider, now = new
   for (const r of rows.rows) {
     const [u] = await db.select({ phone: users.phoneE164 }).from(users).where(eq(users.id, r.user_id))
     try {
-      if (u) await sms.send({ phoneE164: u.phone, template: r.kind, body: r.body })
+      if (u) await sms.send({ phoneE164: u.phone, template: r.kind, body: r.body, ref: r.id })
       await db.update(notifications).set({ smsSentAt: new Date(), smsNextAt: null, smsError: null }).where(eq(notifications.id, r.id))
       sent++
     } catch (err) {

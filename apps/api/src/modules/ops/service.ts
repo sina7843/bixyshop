@@ -186,7 +186,7 @@ export async function launchGate(db: DbLike, cfg: Config): Promise<{ open: boole
   }
   items.push(
     { id: 'adapter:payment', status: 'BLOCKED', detail: 'ZarinPal / NextPay contracts are disabled stubs; LIVE_PAYMENT_ENABLED is refused by config' },
-    { id: 'adapter:sms', status: 'BLOCKED', detail: 'only the mock SMS provider exists; LIVE_SMS_ENABLED is refused until a vendor adapter and a CAPTCHA/proof-of-work (F-06) exist' },
+    { id: 'adapter:sms', status: 'BLOCKED', detail: 'only the mock SMS provider exists; LIVE_SMS_ENABLED is refused until a vendor adapter and a CAPTCHA/proof-of-work (F-06) exist; the adapter must pass SmsMessage.ref as the idempotency id (the outbox job is at-least-once)' },
     { id: 'adapter:kyc', status: 'BLOCKED', detail: 'no KYC vendor adapter (Zohal, Finnotech, api.ir are candidates); production sends every request to staff review' },
     { id: 'legal', status: 'BLOCKED', detail: 'terms, privacy, refund and delivery pages are drafts awaiting Iran-specific legal review' },
     { id: 'restore-drill', status: 'BLOCKED', detail: 'encrypted backup/restore was drilled on a local mock stack only; production RPO/RTO are not approved (docs/RELEASE.md)' },

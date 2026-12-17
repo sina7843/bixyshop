@@ -42,7 +42,7 @@ export const vendorBody = z.object({
 export const vendorPatchBody = vendorBody.omit({ kind: true, name: true, status: true }).partial().extend({ status: z.enum(['candidate', 'evaluating', 'rejected']).optional() })
 
 /** Tehran calendar dates (YYYY-MM-DD, Gregorian on the wire; the UI shows Jalali). `to` is inclusive. */
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+const day = z.iso.date() // a real calendar day: 2026-02-30 or 2026-13-01 is VALIDATION_FAILED, never a SQL error
 export const reportQuery = z.object({
   from: day.optional(),
   to: day.optional(),

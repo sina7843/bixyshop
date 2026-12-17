@@ -7,7 +7,7 @@ import type { FastifyInstance } from 'fastify'
 import { eq } from 'drizzle-orm'
 import { buildApp } from '../../app'
 import { loadConfig } from '../../config'
-import { auditEvents, categories, notifications, opsAlerts, providerHealth, sessions, smsOutbox, staffMfa, supportTickets, userRoles, users } from '../../db/schema'
+import { auditEvents, categories, notifications, opsAlerts, orderLines, refunds, providerHealth, sessions, smsOutbox, staffMfa, supportTickets, userRoles, users } from '../../db/schema'
 import type { SmsProvider } from '../../core/sms'
 import { createUser, loginAs, testConfig, testDb } from '../../../test/helpers'
 import { MockPaymentProvider } from '../payments/provider'
@@ -112,6 +112,21 @@ describe('overview and reports', () => {
     const customerSession = await call('GET', '/api/admin/dashboard', (await loginAs(['super_admin'], { kind: 'customer', mfa: true })).headers)
     expect(customerSession.statusCode).toBe(403)
     expect((await call('GET', '/api/admin/reports/margin?from=2026-12-10&to=2026-01-01', fin.headers)).statusCode).toBe(422)
+    // Impossible calendar days are a validation error, never a SQL error (500).
+    for (const bad of ['2026-02-30', '2026-13-01', '2026-99-99']) {
+      expect((await call('GET', `/api/admin/dashboard?from=${bad}`, fin.headers)).statusCode, bad).toBe(422)
+      expect((await call('GET', `/api/admin/reports/margin?to=${bad}&format=csv`, fin.headers)).statusCode, bad).toBe(422)
+    }
+
+    // A fully refunded delivered line: revenue nets to 0 and the sunk cost shows as a loss in every view.
+    const [line] = await testDb.select().from(orderLines).where(eq(orderLines.orderId, o.id))
+    await testDb.insert(refunds).values({ orderId: o.id, lineId: line!.id, amountIrr: 25000n, reason: 'test', status: 'approved', decidedAt: new Date() })
+    const after = await ok(call('GET', '/api/admin/dashboard?range=today', fin.headers))
+    expect(after.sales).toMatchObject({ grossIrr: '25000', refundsIrr: '25000', netIrr: '0', expectedMarginIrr: '-20000' })
+    for (const group of ['package', 'game', 'batch'] as const) {
+      const r = await ok(call('GET', `/api/admin/reports/margin?group=${group}&range=month`, fin.headers))
+      expect(r.rows, group).toEqual([expect.objectContaining({ revenueIrr: '25000', refundsIrr: '25000', netIrr: '0', expectedMarginIrr: '-20000', marginBp: -8000 })])
+    }
   })
 })
 
@@ -186,7 +201,8 @@ describe('SMS outbox job', () => {
     const u = await createUser()
     await testDb.insert(notifications).values({ userId: u.id, kind: 'order_paid', body: 'test body' })
     let fail = true
-    const sms: SmsProvider = { name: 'flaky', reportHealth: async () => {}, send: async () => { if (fail) throw new Error('provider timeout +989121234567') } }
+    const refs: (string | undefined)[] = []
+    const sms: SmsProvider = { name: 'flaky', reportHealth: async () => {}, send: async (m) => { refs.push(m.ref); if (fail) throw new Error('provider timeout +989121234567') } }
     let now = Date.now()
     for (let i = 1; i <= SMS_MAX_ATTEMPTS; i++) {
       expect(await flushNotifications(testDb, sms, new Date(now))).toBe(0)
@@ -207,6 +223,9 @@ describe('SMS outbox job', () => {
 
     await testDb.insert(notifications).values({ userId: u.id, kind: 'order_paid', body: 'second' })
     expect(await flushNotifications(testDb, sms)).toBe(1)
+    // Every attempt carries the row id, the idempotency reference a live adapter must forward (at-least-once job).
+    expect(new Set(refs).size).toBe(2)
+    expect(refs.every((r) => /^[0-9a-f-]{36}$/.test(r ?? ''))).toBe(true)
   })
 })
 

@@ -20,7 +20,7 @@ Mock providers only. Nothing here is evidence of readiness for real-money transa
 | Route | Who | Notes |
 |---|---|---|
 | `GET /api/admin/dashboard?range=` | any staff (MFA) | Sections by role: `sales` (finance, rates, settings), `queue` (fulfil), `kyc` (verification), `tickets` (desk roles), `refunds` + `incidents` (finance), `lowStock` (edit), `providersDown` (settings, finance), `alerts` (open alerts the caller may see), `switches` (all). Money as IRR strings |
-| `GET /api/admin/reports/margin` | finance, rates, settings | Rows per game / package / batch: orders, units, revenue, approved refunds, net, expected margin, margin bp, units without a known cost. 50 per page (`hasMore`). `format=csv`: aggregates only (no customer, phone, national code, code value or payment reference), UTF-8 BOM, formula-neutralised cells, 5000 rows max, rate limited 20/h, audited `report.export` |
+| `GET /api/admin/reports/margin` | finance, rates, settings | Rows per game / package / batch: orders, units, revenue, approved refunds, net, expected margin, margin bp, units without a known cost; expected margin = line total − approved refunds − cost (batch rows spread a line's refund over its units). Dates are real calendar days (`z.iso.date()`, else 422). 50 per page (`hasMore`). `format=csv`: aggregates only (no customer, phone, national code, code value or payment reference), UTF-8 BOM, formula-neutralised cells, more than 5000 rows is 422 `TOO_MANY_ROWS` (never a cut file), rate limited 20/h, audited `report.export` |
 | `POST /api/admin/ops/alerts/:id/ack` | staff who can see the alert | once; second = 409 `ALREADY_ACKNOWLEDGED`; audited |
 | `GET /api/admin/settings/modules` | any staff | switches |
 | `PUT /api/admin/settings/modules` | settings | `{ salePaused?, checkoutPaused?, reason }`; referral/loyalty `true` → 409 `RULES_UNDEFINED`; audited before/after with the reason; a new sale pause raises a critical alert |
@@ -52,7 +52,7 @@ and `POST /api/payments/start`. Callbacks, verification, reconciliation, fulfilm
   permission's roles through the notifications outbox (in-app + SMS). Every new alert is audited `ops.alert`.
 - `flushNotifications(db, sms, now)`: claims due rows with `FOR UPDATE SKIP LOCKED` under a 5 min lease, sends,
   marks sent; a failure retries after 1, 2, 4, 8 min (`smsBackoffMs`), the 5th failure is a dead letter
-  (`sms_dead_at`) with an alert. At-least-once (a crash between send and commit can repeat one SMS).
+  (`sms_dead_at`) with an alert. At-least-once (a crash between send and commit can repeat one SMS): every attempt passes `SmsMessage.ref` = notification id, which a live adapter must send as the provider idempotency/reference id.
 
 ## Config
 Production now also refuses `LIVE_SMS_ENABLED` (no SMS adapter, no CAPTCHA/proof-of-work, F-06) and

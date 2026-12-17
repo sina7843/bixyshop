@@ -23,6 +23,9 @@ const me = (req: FastifyRequest) => req.session!.user.id
 const n = (v: unknown) => Number(v ?? 0)
 const irr = (v: unknown) => (v == null ? '0' : String(v).split('.')[0]!)
 
+/** Approved refunds of order line `l` (IRR); a refunded line keeps its sunk cost, so margin = line - refunds - cost. */
+const lineRefunds = sql`coalesce((select sum(f.amount_irr) from refunds f where f.line_id = l.id and f.status = 'approved'), 0)`
+
 const REPORT_PAGE = 50
 const CSV_MAX = 5000
 
@@ -35,6 +38,7 @@ async function marginRows(app: FastifyInstance, q: ReturnType<typeof reportQuery
     const res = await app.db.execute(sql`
       select b.id as key, b.invoice_ref as name, s.name as supplier, p.label, g.name_en as game, b.currency,
         count(*)::int as units, count(distinct o.id)::int as orders, sum(l.unit_price_irr)::text as revenue,
+        round(sum(${lineRefunds} / l.quantity::numeric))::text as refunds,
         case when b.currency = 'USD' and b.usd_irr_rate is null then null
           else round((b.amount_paid_minor + b.fees_minor)::numeric / b.units_received * case when b.currency = 'USD' then b.usd_irr_rate / 100 else 1 end) end::text as unit_cost
       from deliveries d
@@ -45,8 +49,9 @@ async function marginRows(app: FastifyInstance, q: ReturnType<typeof reportQuery
       group by b.id, s.name, p.label, g.name_en order by sum(l.unit_price_irr) desc limit ${limit} offset ${offset}`)
     return res.rows.map((x: any) => {
       const revenue = BigInt(x.revenue)
-      const margin = x.unit_cost == null ? null : revenue - BigInt(x.unit_cost) * BigInt(x.units)
-      return { key: x.key, name: `${x.game} · ${x.label} · ${x.supplier} · ${x.name}`, orders: x.orders, units: x.units, revenueIrr: revenue.toString(), refundsIrr: '0', netIrr: revenue.toString(), unitCostIrr: x.unit_cost, expectedMarginIrr: margin?.toString() ?? null, marginBp: margin == null || revenue === 0n ? null : Number((margin * 10000n) / revenue), costUnknownUnits: margin == null ? x.units : 0 }
+      const refunds = BigInt(irr(x.refunds))
+      const margin = x.unit_cost == null ? null : revenue - refunds - BigInt(x.unit_cost) * BigInt(x.units)
+      return { key: x.key, name: `${x.game} · ${x.label} · ${x.supplier} · ${x.name}`, orders: x.orders, units: x.units, revenueIrr: revenue.toString(), refundsIrr: refunds.toString(), netIrr: (revenue - refunds).toString(), unitCostIrr: x.unit_cost, expectedMarginIrr: margin?.toString() ?? null, marginBp: margin == null || revenue === 0n ? null : Number((margin * 10000n) / revenue), costUnknownUnits: margin == null ? x.units : 0 }
     })
   }
   const key = q.group === 'game' ? sql`g.id` : sql`p.id`
@@ -54,8 +59,8 @@ async function marginRows(app: FastifyInstance, q: ReturnType<typeof reportQuery
   const res = await app.db.execute(sql`
     select ${key} as key, ${name} as name, count(distinct o.id)::int as orders, sum(l.quantity)::int as units,
       sum(l.line_total_irr)::text as revenue,
-      coalesce(sum((select sum(f.amount_irr) from refunds f where f.line_id = l.id and f.status = 'approved')), 0)::text as refunds,
-      sum(case when sp.inputs->>'costIrr' is not null then l.line_total_irr - round((sp.inputs->>'costIrr')::numeric * l.quantity) end)::text as margin,
+      coalesce(sum(${lineRefunds}), 0)::text as refunds,
+      sum(case when sp.inputs->>'costIrr' is not null then l.line_total_irr - ${lineRefunds} - round((sp.inputs->>'costIrr')::numeric * l.quantity) end)::text as margin,
       sum(case when sp.inputs->>'costIrr' is null then l.quantity else 0 end)::int as unknown
     from order_lines l join orders o on o.id = l.order_id join sku_prices sp on sp.id = l.sku_price_id
     join packages p on p.id = l.package_id join games g on g.id = p.game_id
@@ -97,7 +102,7 @@ export async function opsRoutes(app: FastifyInstance): Promise<void> {
       const s = await one(sql`
         select count(*)::int as orders, coalesce(sum(o.total_irr), 0)::text as gross,
           (select coalesce(sum(f.amount_irr), 0) from refunds f where f.status = 'approved' and ${inRange('f.decided_at', r)})::text as refunds,
-          (select coalesce(sum(case when sp.inputs->>'costIrr' is not null then l.line_total_irr - round((sp.inputs->>'costIrr')::numeric * l.quantity) end), 0)
+          (select coalesce(sum(case when sp.inputs->>'costIrr' is not null then l.line_total_irr - ${lineRefunds} - round((sp.inputs->>'costIrr')::numeric * l.quantity) end), 0)
              from order_lines l join orders o2 on o2.id = l.order_id join sku_prices sp on sp.id = l.sku_price_id where o2.paid_at is not null and ${inRange('o2.paid_at', r)})::text as margin,
           (select coalesce(sum(case when sp.inputs->>'costIrr' is null then l.quantity else 0 end), 0)
              from order_lines l join orders o2 on o2.id = l.order_id join sku_prices sp on sp.id = l.sku_price_id where o2.paid_at is not null and ${inRange('o2.paid_at', r)})::int as unknown
@@ -132,12 +137,13 @@ export async function opsRoutes(app: FastifyInstance): Promise<void> {
     }
     if (has(req, 'edit')) {
       const low = await app.db.execute(sql`
-        select p.id, p.label, g.name_en as game, p.low_stock_threshold as threshold,
+        select * from (select p.id, p.label, g.name_en as game, p.low_stock_threshold as threshold,
           coalesce((select sum(b.units_available) from supplier_batches b where b.package_id = p.id
             and b.supplier_id = (select pr.supplier_id from publisher_policy_reviews pr where pr.package_id = p.id and pr.status = 'approved' order by pr.decided_at desc limit 1)
             and (b.expires_at is null or b.expires_at > now())), 0)::int as available
-        from packages p join games g on g.id = p.game_id where p.listed and p.available and not g.is_demo`)
-      out.lowStock = (low.rows as { available: number; threshold: number }[]).filter((x) => x.available <= x.threshold).slice(0, 20)
+        from packages p join games g on g.id = p.game_id where p.listed and p.available and not g.is_demo) s
+        where s.available <= s.threshold order by s.available limit 20`)
+      out.lowStock = low.rows
     }
     if (has(req, 'settings', 'finance')) {
       const down = await app.db.execute(sql`select provider, kind, status::text as status, checked_at as "checkedAt" from provider_health where status in ('down', 'degraded')`)
@@ -164,7 +170,9 @@ export async function opsRoutes(app: FastifyInstance): Promise<void> {
     const r = reportRange(q)
     if (q.format === 'csv') {
       await enforceRateLimit(app.db, `report:csv:${me(req)}`, { limit: 20, windowSeconds: 3600 })
-      const rows = await marginRows(app, q, r, CSV_MAX, 0)
+      const rows = await marginRows(app, q, r, CSV_MAX + 1, 0)
+      // Never a silently cut file: finance sums it. A narrower range or group is asked for instead.
+      if (rows.length > CSV_MAX) throw new AppError('VALIDATION_FAILED', { details: { reason: 'TOO_MANY_ROWS', max: CSV_MAX } })
       await writeAudit(app.db, { actorUserId: me(req), ipHash: req.ipHash, action: 'report.export', targetType: 'report', targetId: `margin:${q.group}`, metadata: { ...r, rows: rows.length } })
       // Aggregates only: no customer, phone, national code, code value or payment reference is ever exported.
       const head = ['group', 'key', 'name', 'orders', 'units', 'revenue_irr', 'refunds_irr', 'net_irr', 'unit_cost_irr', 'expected_margin_irr', 'margin_bp', 'cost_unknown_units']

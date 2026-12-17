@@ -27,7 +27,7 @@ none is evidence of real-money readiness.
 | # | Criterion | Automated evidence | Status |
 |---|---|---|---|
 | 1 | Exchange rate | `pricing.test.ts` «previews and publishes: FX_BASED and USD-cost BULK change; FIXED_IRR and IRR-cost BULK do not», `orders.test.ts` «… the IRR price stays fixed after an FX update», E2E rate change | PASS (mock); live rate feed not approved |
-| 2 | True bulk cost | `engine.test.ts` «BULK_COST uses the $80 actually paid, not the $100 face value», `ops.test.ts` overview/margin report (expected margin from the actual batch cost, by package/game/batch) | PASS (mock) |
+| 2 | True bulk cost | `engine.test.ts` «BULK_COST uses the $80 actually paid, not the $100 face value», `ops.test.ts` overview/margin report (expected margin from the actual batch cost, by package/game/batch; a refunded line counts its sunk cost) | PASS (mock) |
 | 3 | Formula / margin controls | `engine.test.ts` guards, `pricing.test.ts` «invalid formulas never publish; negative margins need a second person» | PASS (mock) |
 | 4 | KYC by total | `engine.test.ts` «total >= A triggers…», `kyc.test.ts` on real quotes, `orders.test.ts` «a required level holds the order» | PASS (mock) |
 | 5 | KYC by item | `engine.test.ts` «a single SKU >= B triggers…», `kyc.test.ts` | PASS (mock) |
