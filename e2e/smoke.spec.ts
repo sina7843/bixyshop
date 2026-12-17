@@ -171,6 +171,7 @@ test('BIXY-04: a customer asks for verification; the mock provider is down, so i
 const BUYER = phone('581')
 let topupOrder = 0
 let ticketNo = 0
+let buyerOtpAt = 0
 
 async function buyOne(page: Page, pkg: RegExp, fields: Record<string, string> = {}) {
   await page.goto('/games/mock-arcade-test?fixture=off')
@@ -192,6 +193,7 @@ async function buyOne(page: Page, pkg: RegExp, fields: Record<string, string> = 
 }
 
 test('BIXY-05: a customer buys a code (shown once) and a player top-up through the mock gateway', async ({ page }) => {
+  buyerOtpAt = Date.now()
   await otpLogin(page, BUYER, '/account/profile')
   await expect(page).toHaveURL(/\/account\/profile$/)
   // Code package: delivered automatically after the server verified the mock payment.
@@ -237,7 +239,7 @@ test('BIXY-05: a customer buys a code (shown once) and a player top-up through t
 test('BIXY-06: a guest sends the contact form; it becomes a ticket with a tracking number', async ({ page }) => {
   await page.goto('/contact?fixture=off')
   await page.getByLabel('موبایل یا ایمیل').fill(phone('591'))
-  await page.getByLabel('پیام').fill('سؤال درباره خرید گیفت‌کارت')
+  await page.getByRole('textbox', { name: 'پیام' }).fill('سؤال درباره خرید گیفت‌کارت')
   await page.getByRole('button', { name: 'ارسال پیام' }).click()
   await expect(page.getByRole('status').filter({ hasText: /شماره پیگیری/ })).toBeVisible()
   await expectAxeClean(page)
@@ -447,9 +449,12 @@ test('staff logs in, must enroll TOTP, then reaches the admin panel', async ({ p
 })
 
 test('BIXY-06: after signing in again the customer finds the staff reply on the ticket', async ({ page }) => {
+  test.setTimeout(150_000)
   expect(ticketNo, 'the BIXY-05 customer test opened a ticket').toBeGreaterThan(0)
-  await otpLogin(page, BUYER, '/account/support?fixture=off')
-  await expect(page).toHaveURL(/\/account\/support/)
+  await page.waitForTimeout(Math.max(0, buyerOtpAt + 62_000 - Date.now())) // OTP resend cooldown of the buyer's phone
+  await otpLogin(page, BUYER, '/account/support')
+  await expect(page).toHaveURL(/\/account\/support$/) // anchored: /login?next=/account/support must not match
+  await page.goto('/account/support?fixture=off')
   await expect(page.getByRole('link', { name: /شارژ ردیف ۱ هنوز نرسیده است/ })).toBeVisible()
   await expectAxeClean(page)
   await page.goto(`/account/support/${ticketNo}?fixture=off`)

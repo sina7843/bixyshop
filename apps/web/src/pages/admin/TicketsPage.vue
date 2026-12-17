@@ -156,6 +156,8 @@ function more() {
   if (!live) return notConnected('TicketsPage:اقدام‌های بیشتر')
   void act(() => adminPatch(ticketId(), { status: 'ESCALATED' }), closing, 'تیکت ارجاع شد.')
 }
+// The trigger's accessible name carries its visible text («مسئول: …», WCAG 2.5.3).
+const assigneeName = computed(() => fx.value?.assignees.find((a) => a.value === assignee.value)?.label ?? 'مسئول تیکت')
 function assign(v: string) {
   assignee.value = v
   if (live) void act(() => adminAssign(ticketId(), v || null), closing, 'مسئول تیکت عوض شد.')
@@ -184,7 +186,7 @@ function assign(v: string) {
             <b class="tk-subject">{{ fx.ticket.subject }}</b>
             <span class="tk-sub">{{ fx.ticket.customer }}<template v-if="fx.ticket.orderRef">، سفارش <bdi class="bx-id">#{{ fx.ticket.orderRef }}</bdi></template></span>
           </div>
-          <Select :value="assignee" size="sm" :options="fx.assignees" aria-label="مسئول تیکت" @update:value="assign" />
+          <Select :value="assignee" size="sm" :options="fx.assignees" :aria-label="assigneeName" @update:value="assign" />
           <Button variant="ghost" size="sm" icon="check-circle" :loading="closing" @click="closeTicket">بستن تیکت</Button>
         </header>
         <div class="tk-thread">
@@ -242,7 +244,7 @@ function assign(v: string) {
       <div class="tk-m-status">
         <StatusChip :tone="fx.ticket.status.tone" size="sm">{{ fx.ticket.status.label }}</StatusChip>
         <div class="tk-grow"></div>
-        <Select :value="assignee" size="sm" :options="fx.assignees" aria-label="مسئول تیکت" @update:value="assign" />
+        <Select :value="assignee" size="sm" :options="fx.assignees" :aria-label="assigneeName" @update:value="assign" />
       </div>
 
       <div class="tk-m-thread">
