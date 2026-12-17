@@ -22,6 +22,8 @@ if (!code) throw new Error(`provisioning printed no enrollment code:\n${out}`)
 const pin = inApi('printenv', 'MOCK_INBOX_PIN').trim()
 // BIXY-02: the fictional, browse-only demo catalog (idempotent) for e2e/catalog.spec.ts.
 inApi('node', '--import', 'tsx', 'src/cli/seed-demo.ts')
+// BIXY-05: the mock-sale game (simulated approval, tests only); each run adds 5 codes / units.
+inApi('node', '--import', 'tsx', 'src/cli/seed-mock-sale.ts')
 
 // Inside the container, localhost:8180 is forwarded to web:8080 on the compose network, so the page origin is
 // http://localhost:8180 like on the host and the api's Origin/CSRF check sees the real value.

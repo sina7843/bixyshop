@@ -2,7 +2,7 @@
 import BxPicture from '@/ds/_Picture.vue'
 // s2-game: game page (P02). Mobile board: stage2/Main.dc.html, desktop board: stage2/GameDesktop.dc.html.
 import { computed, nextTick, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import LoginFields from '@/components/LoginFields.vue'
 import PageState from '@/components/PageState.vue'
 import { Accordion, Breadcrumb, Button, BuyBar, Notice, PackagePicker, ProgressSteps, RadioGroup, SegmentedControl, StatusChip, Tabs, TextField } from '@/ds'
@@ -10,7 +10,8 @@ import type { Tone } from '@/ds/StatusChip.vue'
 import OrderFields from '@/components/OrderFields.vue'
 import { checkOrderFields, FULFILLMENT_LABELS_FA, PLATFORM_LABELS_FA, REGION_LABELS_FA, type OrderFieldDef, type PublicGameDetail, type PublicPackage } from '@bixyshop/shared'
 import { useScreen } from '@/fixtures'
-import { api, errorMessage } from '@/lib/api'
+import { ApiError, api, errorMessage } from '@/lib/api'
+import { cartAdd } from '@/lib/orders'
 import { asset } from '@/lib/assets'
 import { etaFa, irrToToman, unavailableLabel } from '@/lib/catalog'
 import { faDigits } from '@/lib/format'
@@ -167,20 +168,25 @@ const buyReason = computed(() =>
 )
 const idOk = computed(() => !!fx.value && gameId.value === fx.value.account.value)
 
+const router = useRouter()
+const adding = ref(false)
 async function addToCart() {
-  // API: POST /cart/rows { packageId, account fields } — one row = one package for one game account (BIXY-05).
-  // V-04: «رمز» values are not sent until PRD-01 allows them (docs/stage-notes/BIXY-05.md).
-  if (livePkg.value) {
-    touched.value = true
-    try {
-      // The server re-checks the identifiers (BIXY-02); nothing is stored yet.
-      await api(`/api/packages/${livePkg.value.id}/fields/check`, { method: 'POST', body: { values: values.value } })
-    } catch (e) {
-      toast(errorMessage(e), 'err')
-      return
-    }
+  // BIXY-05: POST /api/cart/lines { packageId, fields }: one row = one package for one game account; the server
+  // re-checks the identifiers. V-04: «رمز» values are never sent (PRD-01 open, docs/stage-notes/BIXY-05.md).
+  if (!livePkg.value) return notConnected('GamePage:addToCart')
+  touched.value = true
+  adding.value = true
+  try {
+    await api(`/api/packages/${livePkg.value.id}/fields/check`, { method: 'POST', body: { values: values.value } })
+    await cartAdd(livePkg.value.id, values.value)
+    toast('به سبد اضافه شد')
+    await router.push({ name: 'cart' })
+  } catch (e) {
+    if (e instanceof ApiError && e.errorCode === 'UNAUTHENTICATED') return void router.push({ name: 'login', query: { next: route.fullPath } })
+    toast(errorMessage(e), 'err')
+  } finally {
+    adding.value = false
   }
-  notConnected('GamePage:addToCart')
 }
 </script>
 
@@ -229,7 +235,7 @@ async function addToCart() {
         </div>
 
         <div class="gp-buy">
-          <BuyBar :amount="pkg?.price ?? 0" :sticky="false" :disabled="!!buyReason" :disabled-reason="buyReason" @action="addToCart" />
+          <BuyBar :amount="pkg?.price ?? 0" :sticky="false" :disabled="!!buyReason" :disabled-reason="buyReason" :loading="adding" @action="addToCart" />
         </div>
       </section>
 
@@ -296,7 +302,7 @@ async function addToCart() {
       </section>
 
       <Teleport defer to="#bx-bottom-slot">
-        <BuyBar :amount="pkg?.price ?? 0" :disabled="!!buyReason" :disabled-reason="buyReason" @action="addToCart" />
+        <BuyBar :amount="pkg?.price ?? 0" :disabled="!!buyReason" :disabled-reason="buyReason" :loading="adding" @action="addToCart" />
       </Teleport>
     </template>
 

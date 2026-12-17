@@ -35,6 +35,8 @@ export const ERROR_CODES = [
   'KYC_REQUEST_OPEN',
   'KYC_LEVEL_NOT_ALLOWED',
   'CALLBACK_INVALID',
+  'PAYMENT_UNAVAILABLE',
+  'CODE_ALREADY_SHOWN',
   'INTERNAL_ERROR',
 ] as const
 export type ErrorCode = (typeof ERROR_CODES)[number]
@@ -78,6 +80,8 @@ export const ERROR_MESSAGES_FA: Record<ErrorCode, string> = {
   KYC_REQUEST_OPEN: 'درخواست احراز قبلی شما هنوز در حال بررسی است.',
   KYC_LEVEL_NOT_ALLOWED: 'این سطح احراز الان برای شما در دسترس نیست.',
   CALLBACK_INVALID: 'امضای درخواست معتبر نیست.',
+  PAYMENT_UNAVAILABLE: 'درگاه پرداخت الان در دسترس نیست. کمی بعد دوباره امتحان کنید.',
+  CODE_ALREADY_SHOWN: 'کد این ردیف قبلاً یک بار نمایش داده شده است. برای کمک با پشتیبانی تماس بگیرید.',
   INTERNAL_ERROR: 'خطایی رخ داد. کمی بعد دوباره امتحان کنید.',
 }
 

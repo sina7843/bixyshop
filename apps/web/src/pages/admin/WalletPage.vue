@@ -8,11 +8,45 @@ import { useScreen } from '@/fixtures'
 import { toLatinDigits } from '@bixyshop/shared'
 import { formatToman } from '@/lib/format'
 import { isDesktop } from '@/lib/viewport'
-import { notConnected } from '@/lib/toast'
+import { notConnected, toast } from '@/lib/toast'
+import { errorMessage } from '@/lib/api'
+import { adminRefunds, adminWalletTx, faWhen, refundDecide, toman } from '@/lib/orders'
+import { faDigits } from '@/lib/format'
+
+type Fixture = typeof import('@/fixtures/screens/s5-admin-wallet').default
+type Pending = Fixture['pending'][number] & { id?: string; mine?: boolean }
+const KIND_TONE: Record<string, string> = { refund: 'info', adjust: 'warn', topup: 'ok', payment: 'neutral' }
+
+// BIXY-05 loader (finance): refunds waiting for a second person, and the wallet ledger. Manual adjustment (D8) and
+// top-ups are not built; their form stays and answers «not connected».
+async function load(): Promise<Fixture> {
+  const [{ refunds }, { transactions }] = [await adminRefunds('requested'), await adminWalletTx()]
+  const pending = refunds.map((r) => ({
+    id: r.id,
+    mine: r.mine,
+    title: r.lineNo ? `سفارش ${r.number}، ردیف ${faDigits(r.lineNo)} (${r.label})` : `سفارش ${r.number}، پرداخت دیرهنگام یا تکراری`,
+    order: String(r.number),
+    meta: `${r.reason}، ${faWhen(r.createdAt)}${r.mine ? '، درخواست شما (تأیید با همکار دیگر)' : ''}`,
+    amount: toman(r.amountIrr),
+  }))
+  const total = (n: number) => `${formatToman(n)}`
+  return {
+    mobile: { stats: [{ icon: 'alert', tone: 'warn', label: 'برگشت وجه منتظر', value: faDigits(pending.length), hint: '' }] },
+    desktop: { stats: [{ icon: 'alert', tone: 'warn', label: 'برگشت وجه منتظر تأیید', value: faDigits(pending.length), hint: '' }] },
+    kinds: [{ label: 'همه' }, { label: 'شارژ کیف پول' }, { label: 'پرداخت سفارش' }, { label: 'برگشت وجه' }, { label: 'اصلاح کیف پول' }],
+    pending,
+    tx: transactions.map((t) => {
+      const a = toman(t.amountIrr)
+      return { ref: t.id.slice(0, 8).toUpperCase(), date: faWhen(t.createdAt), phone: t.phone ?? '', note: t.reason ?? '', kind: t.kindFa, tone: KIND_TONE[t.kind] ?? 'neutral', amount: (a < 0 ? '−' : '+') + total(Math.abs(a)), credit: a >= 0, by: 'سیستم', status: t.status }
+    }),
+    pages: 1,
+    adjust: { kinds: [{ value: 'add', label: 'افزایش' }, { value: 'sub', label: 'کاهش' }], kind: 'add', phone: '', customer: '', balance: 0, amount: '', reasonPlaceholder: 'اصلاح دستی هنوز فعال نیست' },
+  } as unknown as Fixture
+}
 import { canCustomer } from '@/lib/session'
 import { useRoute } from 'vue-router'
 
-const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s5-admin-wallet').default>('s5-admin-wallet')
+const { data: fx, state: screen, retry } = useScreen<Fixture>('s5-admin-wallet', { load })
 const stats = computed(() => (fx.value ? (isDesktop.value ? fx.value.desktop : fx.value.mobile).stats : []))
 
 // API: GET /admin/wallet/transactions?kind=&q=&page= will do this on the server; until then tab and search narrow the loaded rows.
@@ -31,11 +65,20 @@ const rows = computed(() => {
 
 // DS-12: approve and reject run only after the confirm dialog (reject needs a reason).
 // API: POST /admin/wallet/refunds/:id/approve | /reject { reason }
-type Pending = (typeof import('@/fixtures/screens/s5-admin-wallet').default)['pending'][number]
 const decide = ref<{ kind: 'approve' | 'reject'; item: Pending } | null>(null)
-function confirmDecision() {
-  if (decide.value) notConnected(decide.value.kind === 'approve' ? 'WalletPage:approveRefund' : 'WalletPage:rejectRefund')
+async function confirmDecision(reason?: string) {
+  const d = decide.value
   decide.value = null
+  if (!d) return
+  if (!d.item.id) return notConnected(d.kind === 'approve' ? 'WalletPage:approveRefund' : 'WalletPage:rejectRefund')
+  try {
+    // The server refuses the requester (separation of duties) and a second decision.
+    await refundDecide(d.item.id, d.kind, reason)
+    toast(d.kind === 'approve' ? 'برگشت وجه تأیید شد و به کیف پول مشتری رفت' : 'درخواست برگشت وجه رد شد')
+    await retry()
+  } catch (e) {
+    toast(errorMessage(e), 'err')
+  }
 }
 
 // D8: manual increase/decrease stays, only for «مالی» (same check as C14), with a required reason and a confirm step.

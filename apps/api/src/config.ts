@@ -81,6 +81,8 @@ function productionProblems(c: Config): string[] {
     // BIXY-04: no KYC vendor adapter exists (Zohal, Finnotech, api.ir are candidates only); production has no
     // automatic check, every request goes to staff review.
     if (c.LIVE_KYC_ENABLED) p.push('LIVE_KYC_ENABLED: no approved KYC provider adapter exists')
+    // BIXY-05: ZarinPal / NextPay are disabled contracts until a PSP accepts the business and credentials are approved.
+    if (c.LIVE_PAYMENT_ENABLED) p.push('LIVE_PAYMENT_ENABLED: no approved payment provider adapter exists')
   } else if (c.LIVE_PAYMENT_ENABLED || c.LIVE_KYC_ENABLED || c.LIVE_SMS_ENABLED || c.LIVE_SUPPORT_ENABLED || c.PRODUCTION_CHECKOUT_ENABLED) {
     // Staging runs mocks only; a live gate there would mean real money or identity data on a mock-SMS system.
     p.push('LIVE_* and PRODUCTION_CHECKOUT_ENABLED must stay false in staging')

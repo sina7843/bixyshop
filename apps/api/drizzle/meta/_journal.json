@@ -64,6 +64,13 @@
       "when": 1797348337283,
       "tag": "0008_kyc_identity_unique",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797350306624,
+      "tag": "0009_orders",
+      "breakpoints": true
     }
   ]
 }

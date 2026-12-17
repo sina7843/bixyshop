@@ -13,7 +13,8 @@ test('Persian RTL catalog: home, directory, category, game page with browse-only
   await page.goto('/?fixture=off')
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
   await expect(page.getByRole('heading', { name: 'دسته‌ها' })).toBeVisible()
-  await expect(page.getByRole('link', { name: /Nova Raiders \(demo\)/ })).toBeVisible()
+  // The home list is short and earlier runs' E2E games pile up on the stack's database, so check a demo game that sorts first.
+  await expect(page.getByRole('link', { name: /Demo Gift Card/ })).toBeVisible()
   await expectAxeClean(page)
 
   await page.getByRole('link', { name: /گیفت‌کارت/ }).first().click()

@@ -10,9 +10,72 @@ import { useScreen } from '@/fixtures'
 import { asset } from '@/lib/assets'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
-import { copied, notConnected } from '@/lib/toast'
+import { copied, notConnected, toast } from '@/lib/toast'
+import { ApiError, errorMessage } from '@/lib/api'
+import { adminQueue, faWhen, lineChip, rowAction, type QueueRow } from '@/lib/orders'
+import { staff } from '@/lib/session'
+import { faDigits } from '@/lib/format'
+import { levelChip } from '@bixyshop/shared'
 
-const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s2-colleague-queue').default>('s2-colleague-queue')
+type Fixture = typeof import('@/fixtures/screens/s2-colleague-queue').default
+const TAKEN_NOTICE = (id: string) => ({ title: 'این ردیف را همکار دیگری برداشت', text: `ردیف ‎#${id} را همکار دیگری زودتر برداشت. ردیف بعدی صف را بردارید.` })
+const lostClaim = ref<string | null>(null)
+
+// BIXY-05 loader: the shared queue of paid rows (codes go out automatically and never appear here), my rows,
+// follow-ups and today's deliveries. The server decides who holds a row; first claim wins.
+async function load(): Promise<Fixture> {
+  const tabs = ['queue', 'mine', 'followup', 'done'] as const
+  const res = [] as Awaited<ReturnType<typeof adminQueue>>[]
+  for (const t of tabs) res.push(await adminQueue(t))
+  const seen = new Set<string>()
+  const all: QueueRow[] = []
+  for (const r of res.flatMap((x) => x.rows)) if (!seen.has(`${r.number}-${r.lineNo}`)) seen.add(`${r.number}-${r.lineNo}`), all.push(r)
+  const c = res[0]!.counts
+  const state = (r: QueueRow) => (r.assignee?.me ? 'mine' : r.assignee && r.status === 'in_progress' ? 'taken' : 'free')
+  const base = (r: QueueRow) => ({
+    orderId: String(r.number),
+    game: r.gameName,
+    pkg: r.label,
+    account: r.fields[0]?.value ?? '—',
+    payment: 'confirmed',
+    verification: levelChip(r.level, null),
+    fulfillment: lineChip(r.status),
+    ago: faWhen(r.updatedAt),
+    state: r.held ? 'taken' : state(r),
+  })
+  const notice = lostClaim.value ? TAKEN_NOTICE(lostClaim.value) : null
+  const tabItems = [{ label: 'در صف', count: c.queue }, { label: 'مال من', count: c.mine }, { label: 'نیازمند پیگیری', count: c.followup }, { label: 'واریز شده', count: c.done }]
+  return {
+    title: 'صف مشترک',
+    lead: 'ردیف‌هایی که پرداختشان تأیید شده و منتظر انجام‌اند. هر ردیف یک بسته برای یک اکانت است.',
+    mobile: {
+      header: { title: 'پنل همکاران', user: staff.value?.name ?? 'همکار', notifications: 0 },
+      tabs: tabItems.map((t) => ({ ...t, label: t.label === 'نیازمند پیگیری' ? 'پیگیری' : t.label })),
+      chips: [],
+      notice,
+      cards: all.map((r) => ({ ...base(r), row: r.lineNo, of: r.of, service: '', owner: r.assignee ? (r.assignee.me ? 'شما' : r.assignee.name) : '' })),
+      tabBar: null,
+    },
+    desktop: {
+      panel: null,
+      stats: [
+        { icon: 'layers', tone: 'brand', label: 'در صف', value: faDigits(c.queue), hint: '' },
+        { icon: 'user', tone: 'brand', label: 'مال من', value: faDigits(c.mine), hint: '' },
+        { icon: 'alert', tone: 'warn', label: 'نیازمند پیگیری', value: faDigits(c.followup), hint: '' },
+        { icon: 'check-circle', tone: 'ok', label: 'واریز شد امروز', value: faDigits(c.done), hint: '' },
+      ],
+      tabs: tabItems,
+      search: 'جست‌وجوی سفارش، آی‌دی یا بازی',
+      chips: [],
+      notice,
+      rows: all.map((r) => ({ ...base(r), id: `${r.number}-${r.lineNo}`, rowFa: `${faDigits(r.lineNo)} از ${faDigits(r.of)}`, owner: r.assignee ? (r.assignee.me ? 'شما' : r.assignee.name) : '—' })),
+      page: 1,
+      pages: 1,
+    },
+  } as unknown as Fixture
+}
+
+const { data: fx, state: screen, retry } = useScreen<Fixture>('s2-colleague-queue', { load })
 const router = useRouter()
 // V-04: `?state=login` adds a login-delivery row (staging review state).
 const route = useRoute()
@@ -29,7 +92,7 @@ useShell(() => {
   return {
     header: false,
     tab: 0,
-    tabs: fx.value ? fx.value.mobile.tabBar.map((t) => ({ ...t })) : null,
+    tabs: fx.value?.mobile.tabBar ? fx.value.mobile.tabBar.map((t) => ({ ...t })) : null,
     panel: p && isDesktop.value ? { ...p, sections: p.sections.map((s) => ({ ...s, items: s.items.map((i) => ({ ...i })) })), flush: true } : null,
   }
 })
@@ -45,12 +108,29 @@ const chipList = computed<FilterChip[]>({
 
 // Rows whose claim request is in flight. The server answers mine | taken (first claim wins).
 const claiming = reactive(new Set<string>())
-function claim(id: string) {
-  notConnected('QueuePage:claim')
+const live = computed(() => !!fx.value && !fx.value.desktop.panel)
+async function claim(id: string) {
+  if (!live.value) return notConnected('QueuePage:claim')
+  const [order, row] = id.split('-')
+  claiming.add(id)
+  try {
+    await rowAction(order!, Number(row), 'claim')
+    lostClaim.value = null
+    toast('ردیف برداشته شد')
+  } catch (e) {
+    if (e instanceof ApiError && (e.details as { reason?: string })?.reason === 'TAKEN') lostClaim.value = id
+    else toast(errorMessage(e), 'err')
+  } finally {
+    claiming.delete(id)
+  }
+  await retry()
 }
 const refreshing = ref(false)
-function refresh() {
-  notConnected('QueuePage:refresh')
+async function refresh() {
+  if (!live.value) return notConnected('QueuePage:refresh')
+  refreshing.value = true
+  await retry()
+  refreshing.value = false
 }
 
 const clearFilters = () => ((tab.value = 0), (query.value = ''))
@@ -60,14 +140,15 @@ const orderTo = (orderId: string) => `/admin/orders/${orderId}`
 function visible<T extends { state: string; fulfillment: string; game: string; account: string }>(list: readonly T[], idOf: (r: T) => string): T[] {
   const q = query.value.trim().toLowerCase()
   return list.filter((r) => {
+    if (tab.value === 0 && r.fulfillment === 'done') return false
     if (tab.value === 1 && r.state !== 'mine') return false
     if (tab.value === 2 && r.fulfillment !== 'followup') return false
     if (tab.value === 3 && r.fulfillment !== 'done') return false
     return !q || idOf(r).includes(q) || r.account.includes(q) || r.game.toLowerCase().includes(q)
   })
 }
-const cards = computed(() => (fx.value ? visible(loginState.value ? [...fx.value.mobile.cards, fx.value.mobile.loginCard] : fx.value.mobile.cards, (c) => `${c.orderId}-${c.row}`) : []))
-const rows = computed(() => (fx.value ? visible(loginState.value ? [...fx.value.desktop.rows, fx.value.desktop.loginRow] : fx.value.desktop.rows, (r) => r.id) : []))
+const cards = computed(() => (fx.value ? visible(loginState.value && fx.value.mobile.loginCard ? [...fx.value.mobile.cards, fx.value.mobile.loginCard] : fx.value.mobile.cards, (c) => `${c.orderId}-${c.row}`) : []))
+const rows = computed(() => (fx.value ? visible(loginState.value && fx.value.desktop.loginRow ? [...fx.value.desktop.rows, fx.value.desktop.loginRow] : fx.value.desktop.rows, (r) => r.id) : []))
 // Only the assignee of a row in progress may reveal its «رمز» field.
 const canReveal = (r: { state: string; fulfillment: string }) => 'secret' in r && r.state === 'mine' && r.fulfillment === 'progress'
 </script>
@@ -96,7 +177,7 @@ const canReveal = (r: { state: string; fulfillment: string }) => 'secret' in r &
         <StatCard v-for="s in fx.desktop.stats" :key="s.label" :icon="s.icon" :tone="s.tone" :label="s.label" :value="s.value" :hint="s.hint || undefined" />
       </div>
 
-      <Notice tone="warn" :title="fx.desktop.notice.title">{{ fx.desktop.notice.text }}</Notice>
+      <Notice v-if="fx.desktop.notice" tone="warn" :title="fx.desktop.notice.title">{{ fx.desktop.notice.text }}</Notice>
 
       <section class="q-panel" :aria-label="fx.title">
         <div class="q-panel__bar">
@@ -157,7 +238,7 @@ const canReveal = (r: { state: string; fulfillment: string }) => 'secret' in r &
     <template v-else>
       <Tabs v-model:active="tab" :items="[...fx.mobile.tabs]" />
       <FilterBar v-model:chips="chipList" v-model:query="query" />
-      <Notice tone="warn" :title="fx.mobile.notice.title">{{ fx.mobile.notice.text }}</Notice>
+      <Notice v-if="fx.mobile.notice" tone="warn" :title="fx.mobile.notice.title">{{ fx.mobile.notice.text }}</Notice>
       <div class="q-cards">
         <template v-for="c in cards" :key="`${c.orderId}-${c.row}`">
           <QueueCard

@@ -3,6 +3,8 @@ import { loadConfig } from './config'
 import { PRUNE_EVERY_MS, pruneHousekeeping } from './core/prune'
 import { loggableError } from './core/redact'
 import { runPricingSchedule } from './modules/pricing/service'
+import { sweepOrders } from './modules/orders/service'
+import { reconcilePayments } from './modules/payments/service'
 
 let config
 try {
@@ -32,6 +34,17 @@ const schedule = () =>
 const scheduleTimer = setInterval(schedule, 60_000)
 scheduleTimer.unref()
 app.addHook('onClose', async () => clearInterval(scheduleTimer))
+// BIXY-05: order expiry (stock and KYC exposure released), payment reconciliation, paid-not-delivered alarm, SMS outbox.
+const sweep = () =>
+  reconcilePayments(app.db, app.payments)
+    .then(async (reconciled) => ({ reconciled, ...(await sweepOrders(app.db, app.sms)) }))
+    .then(
+      (n) => (n.reconciled || n.expired || n.overdue) && app.log.info(n, 'order sweep'),
+      (err) => app.log.error({ err: loggableError(err) }, 'order sweep failed'),
+    )
+const sweepTimer = setInterval(sweep, 60_000)
+sweepTimer.unref()
+app.addHook('onClose', async () => clearInterval(sweepTimer))
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {
     app.close().finally(() => process.exit(0))

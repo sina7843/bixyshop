@@ -133,8 +133,15 @@ test('customer logs in with the mock SMS code, edits profile, is refused admin A
   await expectAxeClean(page)
 })
 
-// BIXY-04 mock test codes (valid checksums): 0000000<d>… scripts the mock provider, d = 3 → unavailable.
-const KYC_UNAVAILABLE = '0000000310'
+// BIXY-04 mock test codes (valid checksums): the 8th digit scripts the mock provider, d = 3 → unavailable.
+// One identity backs at most one verified account and the stack's database keeps earlier runs, so the 9th digit
+// varies with the run (`00000003<d>` + check digit; d = 1 was used by the BIXY-04 runs).
+// ponytail: only 10 such codes exist; a long-lived stack DB eventually repeats one (then recreate the bixyqa volume).
+const withCheck = (nine: string) => {
+  const r = [...nine].reduce((s, d, i) => s + Number(d) * (10 - i), 0) % 11
+  return nine + String(r < 2 ? r : 11 - r)
+}
+const KYC_UNAVAILABLE = STACK ? withCheck(`00000003${'023456789'[Number(RUN) % 9]}`) : '0000000310'
 const KYC_CUSTOMER = phone('571')
 
 test('BIXY-04: a customer asks for verification; the mock provider is down, so it waits for staff (fail closed)', async ({ page }) => {
@@ -159,7 +166,61 @@ test('BIXY-04: a customer asks for verification; the mock provider is down, so i
   expect((await page.request.get('/api/admin/verifications')).status()).toBe(403)
 })
 
+// BIXY-05: the mock purchase path on the fictional `mock-arcade-test` game (seed-mock-sale: simulated approval for
+// tests only). Mock gateway, nothing real is charged. The staff test below delivers the top-up row from the queue.
+const BUYER = phone('581')
+let topupOrder = 0
+
+async function buyOne(page: Page, pkg: RegExp, fields: Record<string, string> = {}) {
+  await page.goto('/games/mock-arcade-test?fixture=off')
+  await page.getByRole('radio', { name: pkg }).click()
+  for (const [label, v] of Object.entries(fields)) await page.getByLabel(label).fill(v)
+  await page.getByRole('button', { name: 'افزودن به سبد' }).first().click()
+  await expect(page).toHaveURL(/\/cart/)
+  await expect(page.getByRole('heading', { name: 'سبد خرید' })).toBeVisible()
+  await expect(page.getByText(/قیمت‌ها تا .* ثابت‌اند/).first()).toBeVisible()
+  await expectAxeClean(page)
+  await page.getByRole('button', { name: 'ادامه و پرداخت' }).last().click()
+  await expect(page).toHaveURL(/\/payment\/gateway\?authority=MOCK/)
+  await expect(page.getByRole('heading', { name: 'درگاه پرداخت آزمایشی' })).toBeVisible()
+  await expectAxeClean(page)
+  await page.getByRole('button', { name: 'پرداخت موفق' }).click()
+  await expect(page).toHaveURL(/\/payment\/result\?payment=/)
+  await expect(page.getByRole('heading', { name: 'پرداخت تأیید شد' })).toBeVisible()
+  await expectAxeClean(page)
+}
+
+test('BIXY-05: a customer buys a code (shown once) and a player top-up through the mock gateway', async ({ page }) => {
+  await otpLogin(page, BUYER, '/account/profile')
+  await expect(page).toHaveURL(/\/account\/profile$/)
+  // Code package: delivered automatically after the server verified the mock payment.
+  await buyOne(page, /کد ۱۰ سکه/)
+  await page.getByRole('link', { name: 'پیگیری سفارش' }).click()
+  await expect(page.getByRole('heading', { name: /^سفارش/ })).toBeVisible()
+  await page.getByRole('button', { name: /نمایش کد ردیف/ }).click()
+  await expect(page.getByText(/^MOCK-[0-9A-F]{12}$/)).toBeVisible()
+  await expect(page.getByText('این کد فقط همین یک بار نمایش داده می‌شود؛ آن را جای امنی نگه دارید.')).toBeVisible()
+  await expectAxeClean(page)
+  await page.goto(`${new URL(page.url()).pathname}?fixture=off`) // a fresh load: the server says the code was shown
+  await expect(page.getByText(/کد این ردیف .* نمایش داده شد/)).toBeVisible()
+  await expect(page.getByRole('button', { name: /نمایش کد ردیف/ })).toHaveCount(0)
+
+  // Player top-up: paid, then it waits in the colleague queue.
+  await buyOne(page, /شارژ ۶۰ سکه/, { 'آی‌دی بازی': '51234567' })
+  const orders = (await (await page.request.get('/api/orders')).json()).orders as { number: number; status: string; lines: { label: string }[] }[]
+  const t = orders.find((o) => o.lines[0]?.label === 'شارژ ۶۰ سکه')!
+  expect(t.status).toBe('FULFILLMENT_PENDING')
+  topupOrder = t.number
+  await page.goto('/account/orders?fixture=off')
+  await expect(page.getByText(`#${t.number}`).first()).toBeVisible()
+  await expectAxeClean(page)
+  // A customer cannot reach the fulfilment or refund side.
+  expect((await page.request.get('/api/admin/queue')).status()).toBe(403)
+  expect((await page.request.post(`/api/admin/orders/${t.number}/rows/1/refund`, { data: { reason: 'x' } })).status()).toBe(403)
+})
+
 test('staff logs in, must enroll TOTP, then reaches the admin panel', async ({ page }) => {
+  test.setTimeout(180_000)
   staffOtpAt = Date.now()
   await otpLogin(page, STAFF_PHONE, '/admin')
   await expect(page).toHaveURL(/\/auth\/mfa/)
@@ -304,6 +365,27 @@ test('staff logs in, must enroll TOTP, then reaches the admin panel', async ({ p
   await expect(page.getByRole('status').filter({ hasText: 'تأییدشده' })).toBeVisible()
   const done = (await (await page.request.get(`/api/admin/verifications/${mine.id}`)).json()).request
   expect(done).toMatchObject({ status: 'approved', source: 'manual', nationalCode: null, currentLevel: 2 })
+
+  // BIXY-05: the paid top-up row waits in the shared queue; staff take it and record the delivery.
+  expect(topupOrder, 'the BIXY-05 customer test ran first').toBeGreaterThan(0)
+  await page.goto('/admin/queue?fixture=off')
+  await expect(page.getByRole('heading', { name: 'صف مشترک' })).toBeVisible()
+  const qcard = page.locator('article.bx-queue').filter({ hasText: `#${topupOrder}` })
+  await expectAxeClean(page)
+  await qcard.getByRole('button', { name: 'برداشتن' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'ردیف برداشته شد' })).toBeVisible()
+  await page.goto(`/admin/orders/${topupOrder}?fixture=off`)
+  await expect(page.getByRole('heading', { name: new RegExp(`سفارش.*${topupOrder}`) })).toBeVisible()
+  await expect(page.getByText('51234567')).toBeVisible() // fulfilment identifiers for `fulfil`
+  await expectAxeClean(page)
+  await page.getByRole('button', { name: /ثبت انجام ردیف/ }).first().click()
+  await expect(page.getByRole('status').filter({ hasText: 'انجام ردیف ثبت شد' })).toBeVisible()
+  expect((await (await page.request.get(`/api/admin/orders/${topupOrder}`)).json()).order.status).toBe('DELIVERED')
+  await page.goto('/admin/orders?fixture=off')
+  await expect(page.getByText(`#${topupOrder}`).first()).toBeVisible()
+  await page.goto('/admin/wallet?fixture=off')
+  await expect(page.getByRole('heading').first()).toBeVisible()
+  await expectAxeClean(page)
   await page.goto('/admin')
 
   // S-05: the mobile «بیشتر» sheet ends with «خروج».

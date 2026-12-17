@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { bigint, boolean, check, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
-import { FULFILLMENT_TYPES, GAME_STATUSES, PACKAGE_TAGS, ROLES, STORED_FIELD_TYPES } from '@bixyshop/shared'
+import { FULFILLMENT_TYPES, GAME_STATUSES, LINE_STATUSES, ORDER_STATUSES, PACKAGE_TAGS, PAYMENT_STATUSES, ROLES, STORED_FIELD_TYPES } from '@bixyshop/shared'
 
 const tz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' })
 const createdAt = () => tz('created_at').notNull().defaultNow()
@@ -740,4 +740,274 @@ export const kycProviderEvents = pgTable('kyc_provider_events', {
   provider: text('provider').notNull(),
   requestId: uuid('request_id'),
   receivedAt: tz('received_at').notNull().defaultNow(),
+})
+
+// ---- BIXY-05 cart, orders, payments, fulfilment, refunds, wallet, notifications --------------------------------
+
+export const orderStatus = pgEnum('order_status', ORDER_STATUSES)
+export const lineStatus = pgEnum('order_line_status', LINE_STATUSES)
+export const paymentStatus = pgEnum('payment_status', PAYMENT_STATUSES)
+
+/** The customer's cart: one row = one package for one game account (identifiers checked on the server). */
+export const cartLines = pgTable(
+  'cart_lines',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    packageId: uuid('package_id')
+      .notNull()
+      .references(() => packages.id, { onDelete: 'cascade' }),
+    quantity: integer('quantity').notNull().default(1),
+    fields: jsonb('fields').$type<Record<string, string>>().notNull().default({}),
+    createdAt: createdAt(),
+    updatedAt: tz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [index('cart_lines_user_idx').on(t.userId, t.createdAt), check('cart_lines_qty', sql`${t.quantity} between 1 and 10`)],
+)
+
+/** PRD orders: the quote snapshot, the KYC decision it was paid under and the payment deadline (= the stock hold). */
+export const orders = pgTable(
+  'orders',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    number: bigint('number', { mode: 'number' }).generatedAlwaysAsIdentity({ startWith: 1001 }).notNull().unique(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    status: orderStatus('status').notNull(),
+    /** One order per quote (idempotent checkout). */
+    quoteId: uuid('quote_id')
+      .notNull()
+      .unique()
+      .references(() => priceQuotes.id, { onDelete: 'restrict' }),
+    kycEvaluationId: uuid('kyc_evaluation_id').notNull(),
+    requiredLevel: smallint('required_level').notNull(),
+    currency: text('currency').notNull().default('IRR'),
+    subtotalIrr: bigint('subtotal_irr', { mode: 'bigint' }).notNull(),
+    feesIrr: bigint('fees_irr', { mode: 'bigint' }).notNull(),
+    taxIrr: bigint('tax_irr', { mode: 'bigint' }).notNull(),
+    totalIrr: bigint('total_irr', { mode: 'bigint' }).notNull(),
+    quoteSnapshot: jsonb('quote_snapshot').$type<Record<string, unknown>>().notNull(),
+    /** Fulfilment paused: payer_mismatch (verification releases) or dispute (finance releases). */
+    holdReason: text('hold_reason'),
+    /** Payment deadline: the stock hold (or, for a KYC-held order, the quote) expires then. */
+    expiresAt: tz('expires_at'),
+    paidAt: tz('paid_at'),
+    createdAt: createdAt(),
+    updatedAt: tz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [
+    index('orders_user_idx').on(t.userId, t.createdAt),
+    index('orders_status_idx').on(t.status, t.createdAt),
+    uniqueIndex('orders_open_unpaid_uq').on(t.userId).where(sql`${t.status} in ('KYC_REQUIRED', 'REVIEW_REQUIRED', 'PAYMENT_PENDING', 'PAYMENT_FAILED')`),
+    check('orders_amounts', sql`${t.totalIrr} >= 0 and ${t.totalIrr} = ${t.subtotalIrr} + ${t.feesIrr} + ${t.taxIrr}`),
+  ],
+)
+
+/**
+ * PRD order_lines, which are also the fulfilment jobs (one job per line: status, assignee, attempts, ETA, alarm).
+ * Prices, SKU price, publication, rule and FX version are copied from the quote line and never change.
+ */
+export const orderLines = pgTable(
+  'order_lines',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'restrict' }),
+    lineNo: integer('line_no').notNull(),
+    packageId: uuid('package_id')
+      .notNull()
+      .references(() => packages.id, { onDelete: 'restrict' }),
+    gameName: text('game_name').notNull(),
+    label: text('label').notNull(),
+    fulfillmentType: fulfillmentType('fulfillment_type').notNull(),
+    quantity: integer('quantity').notNull(),
+    unitPriceIrr: bigint('unit_price_irr', { mode: 'bigint' }).notNull(),
+    lineTotalIrr: bigint('line_total_irr', { mode: 'bigint' }).notNull(),
+    skuPriceId: uuid('sku_price_id').notNull(),
+    publicationId: uuid('publication_id').notNull(),
+    ruleId: uuid('rule_id'),
+    fxRateVersionId: uuid('fx_rate_version_id'),
+    /** Minimum identifiers of the fulfilment method ([{ key, label, value }]); «رمز» is never accepted. */
+    fields: jsonb('fields').$type<{ key: string; label: string; value: string }[]>().notNull(),
+    cartLineId: uuid('cart_line_id'),
+    holdId: uuid('hold_id'),
+    status: lineStatus('status').notNull().default('awaiting_payment'),
+    assigneeId: uuid('assignee_id'),
+    attempts: integer('attempts').notNull().default(0),
+    lastError: text('last_error'),
+    etaAt: tz('eta_at'),
+    alertedAt: tz('alerted_at'),
+    updatedAt: tz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('order_lines_no_uq').on(t.orderId, t.lineNo),
+    index('order_lines_status_idx').on(t.status),
+    check('order_lines_amounts', sql`${t.quantity} between 1 and 10 and ${t.unitPriceIrr} > 0 and ${t.lineTotalIrr} = ${t.unitPriceIrr} * ${t.quantity}`),
+  ],
+)
+
+/** Structured, append-only order history (customer timeline + audit). */
+export const orderEvents = pgTable(
+  'order_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'restrict' }),
+    lineId: uuid('line_id'),
+    kind: text('kind').notNull(),
+    fromStatus: text('from_status'),
+    toStatus: text('to_status'),
+    actorUserId: uuid('actor_user_id'),
+    note: text('note'),
+    customerVisible: boolean('customer_visible').notNull().default(true),
+    metadata: jsonb('metadata').$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: createdAt(),
+  },
+  (t) => [index('order_events_order_idx').on(t.orderId, t.createdAt)],
+)
+
+/** PRD payments (attempts): one live attempt per order; merchant ref and provider refs are unique. */
+export const payments = pgTable(
+  'payments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'restrict' }),
+    provider: text('provider').notNull(),
+    status: paymentStatus('status').notNull().default('created'),
+    amountIrr: bigint('amount_irr', { mode: 'bigint' }).notNull(),
+    currency: text('currency').notNull().default('IRR'),
+    merchantRef: text('merchant_ref').notNull().unique(),
+    authority: text('authority').unique(),
+    providerTxnId: text('provider_txn_id').unique(),
+    feeIrr: bigint('fee_irr', { mode: 'bigint' }),
+    failureReason: text('failure_reason'),
+    correlationId: uuid('correlation_id').notNull().defaultRandom(),
+    verifiedAt: tz('verified_at'),
+    createdAt: createdAt(),
+    updatedAt: tz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [
+    index('payments_order_idx').on(t.orderId),
+    index('payments_status_idx').on(t.status, t.updatedAt),
+    uniqueIndex('payments_live_uq').on(t.orderId).where(sql`${t.status} in ('created', 'pending', 'unknown')`),
+    check('payments_amount', sql`${t.amountIrr} > 0`),
+  ],
+)
+
+/** PRD payment_events + reconciliation_events: callbacks (unique provider event id), verifications, reconciliations. */
+export const paymentEvents = pgTable(
+  'payment_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    paymentId: uuid('payment_id'),
+    provider: text('provider').notNull(),
+    eventId: text('event_id'),
+    kind: text('kind').notNull(),
+    result: text('result'),
+    detail: jsonb('detail').$type<Record<string, unknown>>().notNull().default({}),
+    actorUserId: uuid('actor_user_id'),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('payment_events_event_uq').on(t.provider, t.eventId), index('payment_events_payment_idx').on(t.paymentId, t.createdAt)],
+)
+
+/** PRD deliveries: at most one per line (a line is never delivered twice); evidence is staff-only. */
+export const deliveries = pgTable('deliveries', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  lineId: uuid('line_id')
+    .notNull()
+    .unique()
+    .references(() => orderLines.id, { onDelete: 'restrict' }),
+  kind: text('kind').notNull(),
+  unitIds: uuid('unit_ids').array().notNull().default(sql`'{}'::uuid[]`),
+  evidence: jsonb('evidence').$type<Record<string, unknown>>().notNull(),
+  deliveredBy: uuid('delivered_by'),
+  createdAt: createdAt(),
+  /** Code lines: when the buyer saw the codes (shown once). */
+  disclosedAt: tz('disclosed_at'),
+})
+
+/** PRD refunds: requested by staff (or the system for a late payment), decided by a different finance person. */
+export const refunds = pgTable(
+  'refunds',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'restrict' }),
+    lineId: uuid('line_id'),
+    paymentId: uuid('payment_id'),
+    amountIrr: bigint('amount_irr', { mode: 'bigint' }).notNull(),
+    method: text('method').notNull().default('wallet'),
+    reason: text('reason').notNull(),
+    status: text('status').notNull().default('requested'),
+    previousLineStatus: text('previous_line_status'),
+    requestedBy: uuid('requested_by'),
+    decidedBy: uuid('decided_by'),
+    decisionNote: text('decision_note'),
+    createdAt: createdAt(),
+    decidedAt: tz('decided_at'),
+  },
+  (t) => [
+    index('refunds_status_idx').on(t.status, t.createdAt),
+    // One open and at most one approved refund per line / per late payment: nothing is refunded twice.
+    uniqueIndex('refunds_line_open_uq').on(t.lineId).where(sql`${t.status} in ('requested', 'approved') and ${t.lineId} is not null`),
+    uniqueIndex('refunds_payment_open_uq').on(t.paymentId).where(sql`${t.status} in ('requested', 'approved') and ${t.paymentId} is not null`),
+    check('refunds_amount', sql`${t.amountIrr} > 0`),
+  ],
+)
+
+/** Wallet ledger (DECISIONS item 9): append-only; only `done` rows count; the balance never goes below zero. */
+export const walletTransactions = pgTable(
+  'wallet_transactions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    kind: text('kind').notNull(),
+    status: text('status').notNull().default('done'),
+    amountIrr: bigint('amount_irr', { mode: 'bigint' }).notNull(),
+    balanceAfterIrr: bigint('balance_after_irr', { mode: 'bigint' }).notNull(),
+    refundId: uuid('refund_id').unique(),
+    orderId: uuid('order_id'),
+    /** Internal reason (staff only); the customer sees the kind and the amount. */
+    reason: text('reason'),
+    actorUserId: uuid('actor_user_id'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('wallet_tx_user_idx').on(t.userId, t.createdAt), check('wallet_tx_balance', sql`${t.balanceAfterIrr} >= 0`)],
+)
+
+/** In-app notifications, also the SMS outbox (sms_sent_at null = not sent yet). */
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    body: text('body').notNull(),
+    orderId: uuid('order_id'),
+    createdAt: createdAt(),
+    readAt: tz('read_at'),
+    smsSentAt: tz('sms_sent_at'),
+  },
+  (t) => [index('notifications_user_idx').on(t.userId, t.createdAt), index('notifications_sms_idx').on(t.smsSentAt)],
+)
+
+/** Reviewable settings (refund policy), changed only with `settings` and audited. */
+export const appSettings = pgTable('app_settings', {
+  key: text('key').primaryKey(),
+  value: jsonb('value').$type<Record<string, unknown>>().notNull(),
+  updatedBy: uuid('updated_by'),
+  updatedAt: tz('updated_at').notNull().defaultNow(),
 })

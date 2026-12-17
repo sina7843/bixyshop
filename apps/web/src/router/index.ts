@@ -27,6 +27,8 @@ const routes: RouteRecordRaw[] = [
       { path: 'login', name: 'login', component: () => import('@/pages/store/LoginPage.vue') },
       { path: 'checkout/verify', name: 'checkout-verify', component: () => import('@/pages/store/CheckoutVerifyPage.vue') },
       { path: 'payment/result', name: 'payment-result', component: () => import('@/pages/store/PaymentResultPage.vue') },
+      // BIXY-05: the mock PSP's bank page (no approved PSP exists; the API refuses it in production).
+      { path: 'payment/gateway', name: 'payment-gateway', component: () => import('@/pages/store/MockGatewayPage.vue') },
       { path: 'blog', name: 'blog', component: () => import('@/pages/store/BlogPage.vue') },
       { path: 'blog/:articleSlug', name: 'article', component: () => import('@/pages/store/ArticlePage.vue') },
       { path: 'search', name: 'search', component: () => import('@/pages/store/SearchPage.vue') },

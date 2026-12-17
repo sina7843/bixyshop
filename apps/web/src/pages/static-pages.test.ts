@@ -93,7 +93,8 @@ describe('wallet top-up result with fixtures off (F-UI-09)', () => {
 
 describe('screens without an API in this build (ST-01)', () => {
   it('a store screen is unavailable, with the way home', async () => {
-    const html = await render((await import('./account/OrdersPage.vue')).default, '/account/orders')
+    // Orders load from the server since BIXY-05; support stays without an API until BIXY-06.
+    const html = await render((await import('./account/SupportPage.vue')).default, '/account/support')
     expect(html).toContain('این بخش هنوز آماده نیست')
     expect(html).toContain('به‌زودی فعال می‌شود.')
     expect(html).toContain('بازگشت به خانه')

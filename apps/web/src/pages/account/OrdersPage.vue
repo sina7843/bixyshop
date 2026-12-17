@@ -10,8 +10,50 @@ import { formatToman } from '@/lib/format'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
+import { kycStatus } from '@/lib/kyc'
+import { faWhen, ordersList, toman, walletGet, type OrderDto } from '@/lib/orders'
+import { levelChip } from '@bixyshop/shared'
 
-const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s4-account-orders').default>('s4-account-orders')
+type Fixture = typeof import('@/fixtures/screens/s4-account-orders').default
+type Card = Fixture['desktop']['orders'][number]
+
+/** One order card: payment chip, rows done, the fulfilment summary (D36: refunded/cancelled are finished). */
+function card(o: OrderDto): Card {
+  const unpaid = ['KYC_REQUIRED', 'REVIEW_REQUIRED', 'PAYMENT_PENDING'].includes(o.status)
+  const status = o.status === 'REFUNDED' ? 'refunded' : o.status === 'CANCELLED' || o.status === 'QUOTE_EXPIRED' ? 'canceled' : o.status === 'PAYMENT_FAILED' ? 'failed' : unpaid ? 'unpaid' : undefined
+  return {
+    id: String(o.number),
+    date: faWhen(o.createdAt),
+    total: toman(o.totalIrr),
+    payment: status === 'refunded' ? 'refunded' : unpaid || status === 'failed' || status === 'canceled' ? 'pending' : 'confirmed',
+    done: o.lines.filter((l) => l.status === 'delivered').length,
+    rows: o.lines.length,
+    items: o.lines.map((l) => `${l.label} ${l.gameName}`),
+    ...(status ? { status } : {}),
+  } as Card
+}
+// BIXY-05 loader: the buyer's orders (server paging), wallet balance and verification chip.
+async function load(): Promise<Fixture> {
+  const [list, wallet, kyc] = [await ordersList(1), await walletGet(), await kycStatus()]
+  const orders = list.orders.map(card)
+  const finished = orders.filter((o) => o.status === 'refunded' || o.status === 'canceled' || o.done >= o.rows).length
+  const board = { orders, page: list.page, pages: list.pages }
+  return {
+    cartCount: 0,
+    user: 'حساب من',
+    walletBalance: toman(wallet.balanceIrr),
+    verification: levelChip(kyc.level, kyc.request),
+    filters: [
+      { label: 'همه', count: list.total },
+      { label: 'در حال انجام', count: orders.length - finished },
+      { label: 'انجام‌شده', count: finished },
+    ],
+    mobile: board,
+    desktop: board,
+  } as unknown as Fixture
+}
+
+const { data: fx, state: screen, retry } = useScreen<Fixture>('s4-account-orders', { load, isEmpty: (d) => !d.desktop.orders.length })
 
 useShell(() => ({ tab: 3, user: fx.value?.user ?? null, cartCount: fx.value?.cartCount ?? null }))
 

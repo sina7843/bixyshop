@@ -1,15 +1,39 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import PageState from '@/components/PageState.vue'
-import { Breadcrumb, Button, DeliveryRow, KeyValueList, Notice, PaymentChip } from '@/ds'
+import { Breadcrumb, Button, DeliveryRow, KeyValueList, Notice, PaymentChip, ProgressSteps } from '@/ds'
 import { useScreen } from '@/fixtures'
-import { formatToman } from '@/lib/format'
+import { errorMessage } from '@/lib/api'
+import { formatToman, faDigits } from '@/lib/format'
+import { accountOf, faWhen, lineChip, lineUpdated, orderGet, paymentChip, paymentStart, revealCode, toman, ORDER_STATUS_FA, type OrderDto } from '@/lib/orders'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
-import { copied } from '@/lib/toast'
+import { copied, toast } from '@/lib/toast'
 
-const { data: fx, state: screen, retry } = useScreen<typeof import('@/fixtures/screens/s3-order-detail').default>('s3-order-detail')
+type Fixture = typeof import('@/fixtures/screens/s3-order-detail').default
+type Screen = Omit<Fixture, 'loginRow'> & { loginRow?: Fixture['rows'][number]; live?: OrderDto }
+
+const route = useRoute()
+const router = useRouter()
+
+// BIXY-05 loader: the buyer's order (receipt, rows, payments, timeline). The design link uses the order number.
+async function load(): Promise<Screen> {
+  const { order: o } = await orderGet(String(route.params.orderId ?? ''))
+  const delivered = o.lines.filter((l) => l.status === 'delivered').length
+  return {
+    user: 'حساب من',
+    cartCount: 0,
+    orderNo: `#${o.number}`,
+    payment: paymentChip(o.status, o.payments),
+    meta: `${faWhen(o.createdAt)}، ${faDigits(o.lines.length)} ردیف، ${faDigits(delivered)} ردیف واریز شد`,
+    rows: o.lines.map((l) => ({ index: l.lineNo, of: o.lines.length, pkg: l.label, game: l.gameName, account: accountOf(l), payment: paymentChip(o.status, o.payments), fulfillment: lineChip(l.status), updated: lineUpdated(l) })),
+    pay: { total: toman(o.totalIrr), fromWallet: 0, fromGateway: toman(o.totalIrr), coupon: '', gatewayRef: o.payments.find((p) => p.status === 'paid')?.refId ?? '' },
+    live: o,
+  } as unknown as Screen
+}
+const { data: fx, state: screen, retry } = useScreen<Screen>('s3-order-detail', { load })
+const live = computed(() => fx.value?.live ?? null)
 
 useShell(() => ({ nav: null, tab: 3, footer: 'none', cartCount: fx.value?.cartCount ?? null, user: fx.value?.user ?? null }))
 
@@ -19,15 +43,21 @@ const crumbs = computed(() => [
   fx.value?.orderNo ?? '',
 ])
 
-const toman = (n: number) => `${formatToman(n)} تومان`
+const tomanText = (n: number) => `${formatToman(n)} تومان`
 
 const pay = computed(() => {
   const p = fx.value?.pay
   if (!p) return []
+  if (live.value)
+    return [
+      { label: 'مبلغ کل', value: tomanText(p.total) },
+      { label: 'وضعیت', value: ORDER_STATUS_FA[live.value.status] },
+      ...(p.gatewayRef ? [{ label: 'کد پیگیری درگاه', value: p.gatewayRef, ltr: true, copy: true }] : []),
+    ]
   return [
-    { label: 'مبلغ کل', value: toman(p.total) },
-    { label: 'از کیف پول', value: toman(p.fromWallet) },
-    { label: 'از درگاه', value: toman(p.fromGateway) },
+    { label: 'مبلغ کل', value: tomanText(p.total) },
+    { label: 'از کیف پول', value: tomanText(p.fromWallet) },
+    { label: 'از درگاه', value: tomanText(p.fromGateway) },
     { label: 'کد تخفیف', value: p.coupon, ltr: true },
     { label: 'کد پیگیری درگاه', value: p.gatewayRef, ltr: true, copy: true },
   ]
@@ -35,11 +65,40 @@ const pay = computed(() => {
 
 // V-04: `?state=login` adds a login-delivery row (staging review state); the server sends «رمز» masked.
 type Row = NonNullable<typeof fx.value>['rows'][number]
-const rows = computed<Row[]>(() => (!fx.value ? [] : route.query.state === 'login' ? [...fx.value.rows, fx.value.loginRow] : fx.value.rows))
+const rows = computed<Row[]>(() => (!fx.value ? [] : route.query.state === 'login' && fx.value.loginRow ? [...fx.value.rows, fx.value.loginRow] : fx.value.rows))
 
 // Customers cannot edit or cancel a placed order: the only action is a support request, which carries the order (C2).
-const route = useRoute()
 const support = computed(() => ({ name: 'account-support-new', query: { order: String(route.params.orderId ?? '') } }))
+
+// DESIGN REVIEW NEEDED (BIXY-05): one-time code disclosure, payment of an unpaid order and the timeline have no board.
+const codes = reactive<Record<number, string[]>>({})
+const busy = ref('')
+const lineOf = (index: number) => live.value?.lines.find((l) => l.lineNo === index)
+async function showCode(index: number) {
+  if (!live.value) return
+  busy.value = `code-${index}`
+  try {
+    codes[index] = (await revealCode(live.value.id, index)).codes
+  } catch (e) {
+    toast(errorMessage(e), 'err')
+  } finally {
+    busy.value = ''
+  }
+}
+const payable = computed(() => live.value?.status === 'PAYMENT_PENDING' || live.value?.status === 'PAYMENT_FAILED')
+const held = computed(() => live.value?.status === 'KYC_REQUIRED' || live.value?.status === 'REVIEW_REQUIRED')
+async function payNow() {
+  busy.value = 'pay'
+  try {
+    await router.push((await paymentStart(live.value!.id)).redirectUrl)
+  } catch (e) {
+    toast(errorMessage(e), 'err')
+    await retry()
+  } finally {
+    busy.value = ''
+  }
+}
+const timeline = computed(() => (live.value?.events ?? []).map((e, i, all) => ({ title: e.titleFa, note: faWhen(e.at), state: (i === all.length - 1 ? 'current' : 'done') as 'current' | 'done' })))
 </script>
 
 <template>
@@ -57,7 +116,24 @@ const support = computed(() => ({ name: 'account-support-new', query: { order: S
     <div class="od__cols">
       <section class="od__rows">
         <h2>ردیف‌ها</h2>
-        <DeliveryRow v-for="r in rows" :key="r.index" v-bind="r" />
+        <template v-for="r in rows" :key="r.index">
+          <DeliveryRow v-bind="r" />
+          <div v-if="lineOf(r.index)?.fulfillmentType === 'code' && lineOf(r.index)?.status === 'delivered'" class="od__code">
+            <template v-if="codes[r.index]">
+              <bdi v-for="c in codes[r.index]" :key="c" class="bx-id od__code-value">{{ c }}</bdi>
+              <span class="od__code-note">این کد فقط همین یک بار نمایش داده می‌شود؛ آن را جای امنی نگه دارید.</span>
+            </template>
+            <Button v-else-if="lineOf(r.index)?.codeAvailable" variant="secondary" size="sm" icon="eye" :loading="busy === `code-${r.index}`" @click="showCode(r.index)">نمایش کد ردیف {{ faDigits(r.index) }}</Button>
+            <span v-else class="od__code-note">کد این ردیف {{ faWhen(lineOf(r.index)?.codeShownAt) }} نمایش داده شد.</span>
+          </div>
+        </template>
+        <Notice v-if="held" tone="warn" title="در انتظار احراز">پیش از پرداخت، احراز هویت این خرید لازم است.</Notice>
+        <Button v-if="held && live" variant="primary" size="lg" :block="!isDesktop" icon="shield" :to="`/checkout/verify?quote=${live.quoteId}&order=${live.id}`">ادامه احراز</Button>
+        <Button v-if="payable" variant="primary" size="lg" :block="!isDesktop" icon="lock" :loading="busy === 'pay'" @click="payNow">پرداخت سفارش</Button>
+        <section v-if="timeline.length" class="od__card">
+          <h2>روند سفارش</h2>
+          <ProgressSteps :steps="timeline" />
+        </section>
       </section>
 
       <aside class="od__side">
@@ -86,6 +162,22 @@ const support = computed(() => ({ name: 'account-support-new', query: { order: S
   flex-direction: column;
   gap: 20px;
   padding: var(--space-4) var(--space-4) var(--space-8);
+}
+.od__code {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 4px;
+}
+.od__code-value {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.od__code-note {
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--fg-3);
 }
 .od__head {
   display: flex;

@@ -334,7 +334,7 @@ export async function syncLegacyRule(tx: DbLike, pkgId: string, by: { userId: st
 }
 
 /** After a cost change (new batch, approved supplier change): re-price the package if its rule is cost-based. */
-export async function repriceIfCostBased(tx: DbLike, pkgId: string, actorUserId: string) {
+export async function repriceIfCostBased(tx: DbLike, pkgId: string, actorUserId: string | null) {
   const [p] = await tx.select({ id: packages.id, gameId: packages.gameId }).from(packages).where(eq(packages.id, pkgId))
   if (!p) return null
   const rule = (await effectiveRules(tx, [p])).get(pkgId)
