@@ -21,6 +21,7 @@ import {
 } from '@/ds'
 import { fixturesOn, useScreen } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
+import { DEFAULT_LEVELS, levelName } from '@bixyshop/shared'
 import { copied, notConnected, toast } from '@/lib/toast'
 import { errorMessage } from '@/lib/api'
 import { faWhen, orderChip } from '@/lib/orders'
@@ -87,7 +88,7 @@ async function load(): Promise<Fixture> {
     cust: d
       ? [
           { label: 'موبایل', value: d.customer.phone ?? '—', ltr: true },
-          { label: 'سطح احراز', value: d.customer.level === null ? 'مهمان' : `سطح ${faDigits(d.customer.level)}` },
+          { label: 'سطح احراز', value: levelName(DEFAULT_LEVELS, d.customer.level ?? 0) },
           { label: 'تیکت‌ها', value: `${faDigits(d.customer.tickets)} تیکت` },
         ]
       : [],
@@ -99,6 +100,9 @@ async function load(): Promise<Fixture> {
 
 const { data: fx, state: screen, retry } = useScreen<Fixture>('s5-admin-tickets', { load, isEmpty: (d) => !d.tickets.length && !d.ticket && !d.tabsTop.some((x) => x.count) })
 const live = !fixturesOn
+// QA-04: live messages may carry the customer's screenshot (the board's sample has none).
+type Message = NonNullable<Fixture['ticket']>['thread'][number] & { attachment?: { id: string; fileName: string } | null }
+const thread = computed(() => (fx.value?.ticket?.thread ?? []) as Message[])
 watch(tab, () => live && void retry())
 watch(() => [route.query.ticket, route.query.customer], () => live && void retry())
 
@@ -192,9 +196,9 @@ function assign(v: string) {
           <Button variant="ghost" size="sm" icon="check-circle" :loading="closing" @click="closeTicket">بستن تیکت</Button>
         </header>
         <div class="tk-thread">
-          <template v-for="(m, i) in fx.ticket.thread" :key="i">
+          <template v-for="(m, i) in thread" :key="i">
             <div v-if="m.kind === 'note'" class="tk-note"><b>{{ m.author ?? noteAuthor }}</b>{{ m.text }}</div>
-            <ChatBubble v-else :sender="m.sender" :name="m.name" :time="m.time">{{ m.text }}</ChatBubble>
+            <ChatBubble v-else :sender="m.sender" :name="m.name" :time="m.time"><template v-if="m.attachment"><a class="tk-file" :href="`/api/support/attachments/${m.attachment.id}`" download>{{ m.text }}</a></template><template v-else>{{ m.text }}</template></ChatBubble>
           </template>
         </div>
         <div class="tk-compose">
@@ -205,7 +209,7 @@ function assign(v: string) {
           </div>
           <TextField v-model:value="reply" :label="fieldLabel" multiline :rows="3" />
           <div class="tk-send">
-            <span class="tk-hint tk-grow">تیکت پیوست ندارد. پاسخ با پیامک هم به مشتری خبر داده می‌شود.</span>
+            <span class="tk-hint tk-grow">{{ live ? '' : 'تیکت پیوست ندارد. ' }}پاسخ با پیامک هم به مشتری خبر داده می‌شود.</span>
             <Button variant="primary" size="sm" icon="send" :loading="sending" @click="send">ارسال پاسخ</Button>
           </div>
         </div>
@@ -217,7 +221,7 @@ function assign(v: string) {
         <b v-if="fx.order" class="tk-info-h tk-info-h2">سفارش مرتبط</b>
         <RouterLink v-if="fx.order" class="tk-order" :to="orderTo">
           <b><bdi class="bx-id">#{{ fx.order.ref }}</bdi>، {{ fx.order.rows }}</b>
-          <FulfillmentChip :status="fx.order.status" size="sm" />
+          <FulfillmentChip v-if="fx.order.status" :status="fx.order.status" size="sm" />
           <span class="tk-hint">{{ fx.order.line }}</span>
         </RouterLink>
       </aside>
@@ -250,9 +254,9 @@ function assign(v: string) {
       </div>
 
       <div class="tk-m-thread">
-        <template v-for="(m, i) in fx.ticket.thread" :key="i">
+        <template v-for="(m, i) in thread" :key="i">
           <div v-if="m.kind === 'note'" class="tk-note"><b>{{ m.author ?? noteAuthor }}</b>{{ m.text }}</div>
-          <ChatBubble v-else :sender="m.sender" :name="m.name" :time="m.time">{{ m.text }}</ChatBubble>
+          <ChatBubble v-else :sender="m.sender" :name="m.name" :time="m.time"><template v-if="m.attachment"><a class="tk-file" :href="`/api/support/attachments/${m.attachment.id}`" download>{{ m.text }}</a></template><template v-else>{{ m.text }}</template></ChatBubble>
         </template>
       </div>
 
@@ -337,6 +341,10 @@ function assign(v: string) {
 .tk-link {
   color: var(--brand-fg);
   text-decoration: none;
+}
+.tk-file {
+  color: inherit;
+  text-decoration: underline;
 }
 .tk-thread {
   flex-grow: 1;

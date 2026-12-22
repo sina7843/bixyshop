@@ -1,6 +1,6 @@
 // BIXY-06 client: support tickets, the contact form, the chat widget config, staff tickets and canned replies.
 // The server decides every state and who may see what; the browser maps them to the design chips.
-import type { TicketStatus as ServerStatus } from '@bixyshop/shared'
+import { ATTACHMENTS_PER_TICKET, type TicketStatus as ServerStatus } from '@bixyshop/shared'
 import type { ChatSender } from '@/ds/ChatBubble.vue'
 import type { Tone } from '@/ds/StatusChip.vue'
 import type { TicketStatus as Chip } from '@/ds/TicketItem.vue'
@@ -50,6 +50,13 @@ export const ticketCreate = (b: { category: string; orderId?: string | null; row
 export const ticketReply = (id: string, body: string) => api<{ ticket: CustomerTicket }>(`/api/support/tickets/${id}/messages`, { method: 'POST', body: { body } })
 export const contactSend = (b: { name?: string; contact: string; subject?: string; message: string }) => api<{ ticket: { number: number; expectedReplyBy: string | null; hoursNote: string } }>('/api/support/contact', { method: 'POST', body: b })
 
+// QA-20: the server's reason in words the customer can act on.
+const ATTACH_FA: Record<string, string> = {
+  ATTACHMENT_TYPE: 'این فایل پذیرفته نمی‌شود. تصویر PNG، JPG یا WebP بفرستید.',
+  ATTACHMENT_LIMIT: `برای هر تیکت تا ${ATTACHMENTS_PER_TICKET.toLocaleString('fa-IR')} تصویر می‌توانید بفرستید.`,
+  ATTACHMENT_INFECTED: 'این تصویر در بررسی امنیتی مشکل داشت و فرستاده نشد. تصویر دیگری بفرستید.',
+  TICKET_CLOSED: 'این تیکت بسته شده است. برای ادامه، تیکت تازه بزنید.',
+}
 /** Screenshot upload: raw image body (the server sniffs the type, scans it and limits size and count). */
 export async function ticketAttach(id: string, file: File): Promise<{ ticket: CustomerTicket }> {
   const csrf = getCsrfToken()
@@ -61,7 +68,7 @@ export async function ticketAttach(id: string, file: File): Promise<{ ticket: Cu
   }).catch(() => null)
   const data = res ? await res.json().catch(() => null) : null
   if (res?.ok) return data
-  throw new ApiError(res?.status ?? 0, data?.errorCode ?? 'NETWORK', res?.status === 413 ? 'تصویر بزرگ‌تر از ۱ مگابایت است.' : (data?.messageFa ?? 'تصویر فرستاده نشد.'))
+  throw new ApiError(res?.status ?? 0, data?.errorCode ?? 'NETWORK', res?.status === 413 ? 'تصویر بزرگ‌تر از ۱ مگابایت است.' : (ATTACH_FA[data?.details?.reason] ?? data?.messageFa ?? 'تصویر فرستاده نشد.'))
 }
 
 // ---- staff ---------------------------------------------------------------------------------------------------

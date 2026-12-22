@@ -1,7 +1,7 @@
 // BIXY-05 payments (PRD §4.1): server-side payment creation, server-to-server verification as the only proof,
 // idempotent callbacks and reconciliation. A browser redirect never moves an order; only a verified `paid` result
 // with the expected amount, currency and merchant reference does, and only once.
-import { and, count, eq, inArray, lte } from 'drizzle-orm'
+import { and, asc, count, eq, inArray, lte } from 'drizzle-orm'
 import { KYC_HELD, LIVE_PAYMENT, type KycDecision } from '@bixyshop/shared'
 import type { Config } from '../../config'
 import type { Db, DbLike } from '../../db/client'
@@ -129,6 +129,7 @@ export async function reconcilePayments(db: Db, provider: PaymentProvider, now =
     .select({ id: payments.id })
     .from(payments)
     .where(and(inArray(payments.status, [...LIVE_PAYMENT]), lte(payments.updatedAt, new Date(now.getTime() - 60_000))))
+    .orderBy(asc(payments.updatedAt)) // oldest answer first, so a backlog over 50 never starves
     .limit(50)
   for (const s of stale) await applyVerification(db, provider, s.id, 'reconcile', null, now)
   return stale.length

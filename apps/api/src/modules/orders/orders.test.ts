@@ -158,7 +158,9 @@ describe('payment proof', () => {
     const pay3 = await start(c.headers, o.id)
     await ok(call('POST', `/api/payments/mock/${authorityOf(pay3.redirectUrl)}/complete`, c.headers, { outcome: 'unknown' }))
     expect((await getOrder(c.headers, o.id)).status).toBe('PAYMENT_PENDING')
-    expect(await reconcilePayments(testDb, psp, new Date(Date.now() + 120_000))).toBe(1)
+    // As in server.ts: the sweep takes the provider from the root instance (QA-01), not from this test.
+    expect(app.payments).toBe(psp)
+    expect(await reconcilePayments(testDb, app.payments, new Date(Date.now() + 120_000))).toBe(1)
     const after = await getOrder(c.headers, o.id)
     expect(after.status).toBe('FULFILLMENT_PENDING')
     expect(after.payments.map((x: { status: string }) => x.status)).toEqual(['failed', 'failed', 'paid'])
@@ -407,6 +409,10 @@ describe('manual fulfilment, failures, disputes and refunds', () => {
     expect(await ok(call('GET', '/api/account/wallet', c.headers))).toMatchObject({ balanceIrr: '3000000', transactions: [{ kind: 'refund', kindFa: 'برگشت وجه', amountIrr: '3000000' }] })
     expect(JSON.stringify((await ok(call('GET', '/api/account/wallet', c.headers))).transactions)).not.toContain('منصرف') // internal reason is staff-only
     expect((await getOrder(c.headers, o.id)).status).toBe('REFUNDED')
+    // QA-10: the customers list shows the balance to finance only.
+    const listed = async (h: H) => (await ok(call('GET', '/api/admin/customers', h))).customers.find((x: { id: string }) => x.id === c.user.id)
+    expect((await listed(fin.headers)).walletBalanceIrr).toBe('3000000')
+    expect((await listed((await loginAs(['support_agent'])).headers)).walletBalanceIrr).toBeNull()
     const audits = (await testDb.select().from(auditEvents).where(sql`${auditEvents.action} like 'refund.%'`)).map((a) => a.action)
     expect(audits.sort()).toEqual(['refund.approve', 'refund.request'])
     // Refund policy: only `settings` changes it; delivered lines then become ineligible.

@@ -2,7 +2,7 @@
 // Shared admin / colleague panel shell: desktop PanelSidebar, mobile top bar + TabBar.
 // A page whose permission the signed-in colleague lacks is replaced by the no-access state
 // (UI gating only: the server rejects unpermitted actions). The page renders its own <main class="adm-page">.
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import NavSheet, { type NavSheetItem } from '@/components/NavSheet.vue'
 import SampleNotice from '@/components/SampleNotice.vue'
@@ -12,7 +12,7 @@ import PanelSidebar, { type PanelSidebarSection } from '@/ds/PanelSidebar.vue'
 import TabBar, { type TabBarItem } from '@/ds/TabBar.vue'
 import { asset } from '@/lib/assets'
 import type { CustomerAction } from '@bixyshop/shared'
-import { adminBadges, can, canCustomer, logout, staff, type AdminPermission } from '@/lib/session'
+import { adminBadges, can, canCustomer, designSession, loadAdminBadges, logout, staff, type AdminPermission } from '@/lib/session'
 import { shell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
 import NoAccessView from '@/pages/admin/NoAccessView.vue'
@@ -25,14 +25,14 @@ const logoDark = asset('Logos/bixy-fa-horizontal-on-dark.svg')
 const symbol = asset('Logos/bixy-symbol-orange.svg')
 
 /** `customer`: a customer-data page, gated by the shared canOnCustomer (F-11) instead of `permission`. */
-type NavItem = { icon: string; label: string; to: string; badge?: number } & ({ permission: AdminPermission } | { customer: CustomerAction })
+type NavItem = { icon: string; label: string; to: string; badge?: 'queue' | 'verification' | 'tickets' } & ({ permission: AdminPermission } | { customer: CustomerAction })
 const nav: { title?: string; items: NavItem[] }[] = [
   { items: [{ icon: 'home', label: 'داشبورد', to: '/admin', permission: 'view' }] },
   {
     title: 'سفارش‌ها',
     items: [
       { icon: 'receipt', label: 'سفارش‌ها', to: '/admin/orders', permission: 'view' },
-      { icon: 'layers', label: 'صف مشترک', to: '/admin/queue', permission: 'fulfil', badge: adminBadges.queue },
+      { icon: 'layers', label: 'صف مشترک', to: '/admin/queue', permission: 'fulfil', badge: 'queue' },
     ],
   },
   {
@@ -47,7 +47,7 @@ const nav: { title?: string; items: NavItem[] }[] = [
     title: 'مشتریان',
     items: [
       { icon: 'users', label: 'مشتریان', to: '/admin/customers', customer: 'view' },
-      { icon: 'shield', label: 'بررسی احراز', to: '/admin/verification', permission: 'verification', badge: adminBadges.verification },
+      { icon: 'shield', label: 'بررسی احراز', to: '/admin/verification', permission: 'verification', badge: 'verification' },
       { icon: 'wallet', label: 'کیف پول و تراکنش‌ها', to: '/admin/wallet', permission: 'finance' },
       { icon: 'upload', label: 'ورود پروفایل قدیمی', to: '/admin/customers/import', permission: 'settings' },
     ],
@@ -55,7 +55,7 @@ const nav: { title?: string; items: NavItem[] }[] = [
   {
     title: 'پشتیبانی و محتوا',
     items: [
-      { icon: 'chat', label: 'تیکت‌ها', to: '/admin/tickets', permission: 'view', badge: adminBadges.tickets },
+      { icon: 'chat', label: 'تیکت‌ها', to: '/admin/tickets', permission: 'view', badge: 'tickets' },
       { icon: 'image', label: 'بنرها و صفحه اصلی', to: '/admin/content/banners', permission: 'content' },
       { icon: 'file', label: 'متن‌ها و پیامک‌ها', to: '/admin/content/texts', permission: 'content' },
       // Only the article editor is designed (A14); the list of articles is not in the handoff yet.
@@ -83,7 +83,7 @@ const colleagueNav: { title?: string; items: NavItem[] }[] = [
   {
     title: 'سفارش‌ها',
     items: [
-      { icon: 'layers', label: 'صف مشترک', to: '/admin/queue', permission: 'fulfil', badge: adminBadges.queue },
+      { icon: 'layers', label: 'صف مشترک', to: '/admin/queue', permission: 'fulfil', badge: 'queue' },
       { icon: 'receipt', label: 'سفارش‌ها', to: '/admin/orders', permission: 'view' },
     ],
   },
@@ -99,16 +99,16 @@ const colleagueNav: { title?: string; items: NavItem[] }[] = [
     title: 'مشتریان',
     items: [
       { icon: 'users', label: 'مشتریان', to: '/admin/customers', customer: 'view' },
-      { icon: 'shield', label: 'بررسی احراز', to: '/admin/verification', permission: 'verification', badge: adminBadges.verification },
+      { icon: 'shield', label: 'بررسی احراز', to: '/admin/verification', permission: 'verification', badge: 'verification' },
     ],
   },
-  { title: 'پشتیبانی', items: [{ icon: 'chat', label: 'تیکت‌ها', to: '/admin/tickets', permission: 'view', badge: adminBadges.tickets }] },
+  { title: 'پشتیبانی', items: [{ icon: 'chat', label: 'تیکت‌ها', to: '/admin/tickets', permission: 'view', badge: 'tickets' }] },
 ]
 
 const sections = computed<PanelSidebarSection[]>(() =>
   (can('settings') ? nav : colleagueNav).map((s) => ({
     title: s.title,
-    items: s.items.map((i) => ({ icon: i.icon, label: i.label, to: i.to, badge: i.badge || undefined, active: i.to === activeTo.value, locked: 'customer' in i ? !canCustomer(i.customer) : !can(i.permission) })),
+    items: s.items.map((i) => ({ icon: i.icon, label: i.label, to: i.to, badge: (i.badge && adminBadges[i.badge]) || undefined, active: i.to === activeTo.value, locked: 'customer' in i ? !canCustomer(i.customer) : !can(i.permission) })),
   })),
 )
 
@@ -119,7 +119,8 @@ const tabs = computed<TabBarItem[]>(
     shell.value.tabs ?? [
       { icon: 'home', label: 'داشبورد', to: '/admin' },
       { icon: 'receipt', label: 'سفارش‌ها', to: '/admin/orders' },
-      { icon: 'layers', label: 'صف', to: '/admin/queue', badge: adminBadges.queue || undefined },
+      // QA-27: only for those who may open it.
+      ...(can('fulfil') ? [{ icon: 'layers', label: 'صف', to: '/admin/queue', badge: adminBadges.queue || undefined }] : []),
       { icon: 'chat', label: 'تیکت‌ها', to: '/admin/tickets', badge: adminBadges.tickets || undefined },
       // No destination: a button that opens the «بیشتر» sheet (S-05).
       { icon: 'menu', label: 'بیشتر' },
@@ -142,20 +143,21 @@ const onTabPress = (n: number) => {
   if (t && !t.to && !t.href) moreOpen.value = true
 }
 
+// QA-23: fresh counts on every page change.
+watch(() => route.path, () => void loadAdminBadges(), { immediate: true })
+// Real alerts are listed on the dashboard; the boards draw no alerts page.
+const openAlerts = () => (designSession ? notConnected('AdminLayout:اعلان‌ها') : void router.push('/admin'))
+
 // S-06: POST /api/auth/logout (CSRF header from the session), then the login page.
 async function signOut() {
   moreOpen.value = false
   await logout()
   await router.push({ name: 'login' })
 }
+// The tab whose page is open; everything else belongs to the last tab, «بیشتر».
 const tabFromRoute = computed(() => {
-  if (denied.value) return 4
-  const p = route.path
-  if (p === '/admin') return 0
-  if (p.startsWith('/admin/orders')) return 1
-  if (p.startsWith('/admin/queue')) return 2
-  if (p.startsWith('/admin/tickets')) return 3
-  return 4
+  const hit = denied.value ? -1 : tabs.value.findIndex((t) => typeof t.to === 'string' && (t.to === '/admin' ? route.path === '/admin' : route.path.startsWith(t.to)))
+  return hit < 0 ? tabs.value.length - 1 : hit
 })
 const activeTab = computed(() => (typeof shell.value.tab === 'number' && shell.value.tab >= 0 && !denied.value ? shell.value.tab : tabFromRoute.value))
 </script>
@@ -182,7 +184,7 @@ const activeTab = computed(() => (typeof shell.value.tab === 'number' && shell.v
         <span v-if="staff">{{ staff.name }}، {{ staff.roleShort }}</span>
       </div>
       <IconButton @click="notConnected('AdminLayout:جست‌وجو')" icon="search" label="جست‌وجو" variant="ghost" />
-      <IconButton @click="notConnected('AdminLayout:اعلان‌ها')" icon="bell" label="اعلان‌ها" :badge="adminBadges.notifications || undefined" />
+      <IconButton @click="openAlerts" icon="bell" label="اعلان‌ها" :badge="adminBadges.notifications || undefined" />
     </header>
     <SampleNotice class="adm__sample" />
     <NoAccessView v-if="denied" />

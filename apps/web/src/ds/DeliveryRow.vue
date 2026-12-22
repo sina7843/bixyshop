@@ -21,7 +21,8 @@ withDefaults(
     game: string
     account?: DeliveryAccountItem[]
     payment?: DeliveryPaymentStatus
-    fulfillment?: DeliveryFulfillmentStatus
+    /** null: not paid yet, no chip */
+    fulfillment?: DeliveryFulfillmentStatus | null
     updated?: string
     note?: string
   }>(),
@@ -30,10 +31,10 @@ withDefaults(
 </script>
 
 <template>
-  <div :class="['bx-delivery', `is-${fulfillment}`]">
+  <div :class="['bx-delivery', fulfillment && `is-${fulfillment}`]">
     <div class="bx-delivery__head">
       <span class="bx-delivery__idx">ردیف {{ faDigits(index) }}{{ of ? ` از ${faDigits(of)}` : '' }}</span>
-      <FulfillmentChip :status="fulfillment" size="sm" />
+      <FulfillmentChip v-if="fulfillment" :status="fulfillment" size="sm" />
     </div>
     <div class="bx-delivery__title">
       <b><slot name="pkg">{{ pkg }}</slot></b>

@@ -9,7 +9,7 @@ export interface DeliveryRowItem {
   price?: number
   account: DeliveryAccountItem[]
   payment: DeliveryPaymentStatus
-  fulfillment: DeliveryFulfillmentStatus
+  fulfillment: DeliveryFulfillmentStatus | null
   updated: string
   /** V-04: the signed-in staff is the row's assignee (server-computed). */
   mine?: boolean
@@ -30,6 +30,7 @@ import { faDigits, formatToman } from '@/lib/format'
 import { isDesktop } from '@/lib/viewport'
 import { copied, notConnected, toast } from '@/lib/toast'
 import { can } from '@/lib/session'
+import { DEFAULT_LEVELS, levelName } from '@bixyshop/shared'
 import { api, errorMessage } from '@/lib/api'
 import { accountOf, adminOrder, faWhen, lineChip, orderChip, paymentChip, rowAction, toman, LINE_STATUS_FA, ORDER_STATUS_FA } from '@/lib/orders'
 
@@ -51,7 +52,7 @@ async function load(): Promise<Screen> {
     placedAt: faWhen(o.createdAt),
     customer: [
       { label: 'موبایل', value: d.customer.phone, ltr: true, copy: true },
-      { label: 'سطح احراز', value: `سطح ${faDigits(d.customer.level)} (لازم برای این سفارش: ${faDigits(o.requiredLevel)})` },
+      { label: 'سطح احراز', value: `${levelName(DEFAULT_LEVELS, d.customer.level)} (لازم برای این سفارش: ${levelName(DEFAULT_LEVELS, o.requiredLevel)})` },
       { label: 'سفارش‌های پرداخت‌شده', value: `${faDigits(d.customer.paidOrders)} سفارش` },
       { label: 'وضعیت سفارش', value: ORDER_STATUS_FA[o.status] + (o.holdReason ? ` (توقف: ${o.holdReason === 'dispute' ? 'اعتراض بانکی' : 'کارت پرداخت‌کننده‌ی دیگر'})` : '') },
     ],
@@ -154,7 +155,7 @@ async function act(action: 'done' | 'followup' | 'refund' | 'assign' | 'reassign
         <h1>سفارش <bdi class="bx-id">{{ fx.number }}</bdi></h1>
         <template v-if="isDesktop">
           <PaymentChip :status="fx.payment" />
-          <FulfillmentChip :status="fx.fulfillment" />
+          <FulfillmentChip v-if="fx.fulfillment" :status="fx.fulfillment" />
           <span class="od-date">ثبت: {{ fx.placedAt }}</span>
         </template>
         <IconButton @click="menuOpen = true" v-else icon="dots" label="اقدام‌های بیشتر" variant="ghost" />
@@ -168,7 +169,7 @@ async function act(action: 'done' | 'followup' | 'refund' | 'assign' | 'reassign
 
     <div v-if="!isDesktop" class="od-chips">
       <PaymentChip :status="fx.payment" size="sm" />
-      <FulfillmentChip :status="fx.fulfillment" size="sm" />
+      <FulfillmentChip v-if="fx.fulfillment" :status="fx.fulfillment" size="sm" />
       <span class="od-date">{{ fx.placedAt }}</span>
     </div>
 

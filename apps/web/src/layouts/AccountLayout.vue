@@ -2,14 +2,14 @@
 // Customer panel chrome inside the store shell: desktop aside (account, navigation, sign-out),
 // mobile «حساب من» heading with pill tabs. The page renders its own <main class="acct-page">.
 // A full-screen sub-page (mobile chat) switches the chrome off with useShell({ chrome: false }).
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BxLink from '@/ds/_Link.vue'
 import Button from '@/ds/Button.vue'
 import Icon from '@/ds/Icon.vue'
 import Tabs from '@/ds/Tabs.vue'
 import VerificationChip from '@/ds/VerificationChip.vue'
-import { customer, designSession, logout } from '@/lib/session'
+import { customer, designSession, loadVerification, logout } from '@/lib/session'
 import { shell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
 
@@ -25,6 +25,8 @@ const nav = [
 ]
 
 const active = computed(() => nav.findIndex((n) => route.path === n.to || route.path.startsWith(n.to + '/')))
+// QA-06: the level can change between pages (a request sent, a review finished).
+watch(() => route.path, () => void loadVerification(), { immediate: true })
 const go = (index: number) => router.push(nav[index].to)
 
 // Under `?fixture=design` the button is only drawn (QA must not sign anyone out).
@@ -58,7 +60,7 @@ onMounted(() => {
         <span class="acct__avatar"><Icon name="user" :size="22" /></span>
         <div class="acct__id">
           <bdi class="bx-id">{{ customer?.phone }}</bdi>
-          <VerificationChip v-if="customer" :status="customer.verification" size="sm" />
+          <VerificationChip v-if="customer && customer.verification !== 'none'" :status="customer.verification" size="sm" />
         </div>
       </div>
       <nav class="acct__nav" aria-label="بخش‌های حساب">

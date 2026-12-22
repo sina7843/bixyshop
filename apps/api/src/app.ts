@@ -22,7 +22,7 @@ import { kycRoutes, type KycPluginOptions } from './modules/kyc'
 import { orderRoutes } from './modules/orders'
 import { flushNotifications } from './modules/orders/service'
 import { paymentRoutes } from './modules/payments'
-import type { PaymentProvider } from './modules/payments/provider'
+import { defaultPaymentProvider, type PaymentProvider } from './modules/payments/provider'
 import { fulfillmentRoutes } from './modules/fulfillment'
 import { supportRoutes } from './modules/support'
 import { opsRoutes } from './modules/ops'
@@ -32,6 +32,8 @@ declare module 'fastify' {
     config: Config
     db: Db
     sms: SmsProvider
+    /** On the root instance (QA-01): the reconciliation sweep of server.ts reads it, not only the payment routes. */
+    payments: PaymentProvider
   }
   interface FastifyRequest {
     /** Live session or null (set by the global session loader). */
@@ -78,6 +80,7 @@ export async function buildApp(config: Config, opts: BuildAppOptions = {}): Prom
   app.decorate('config', config)
   app.decorate('db', db)
   app.decorate('sms', opts.sms ?? new MockSmsProvider(db))
+  app.decorate('payments', opts.payments ?? defaultPaymentProvider(config))
   app.decorateRequest('session', null)
   app.decorateRequest('ipHash', {
     getter(this: { ip: string; server: FastifyInstance }) {
@@ -114,7 +117,7 @@ export async function buildApp(config: Config, opts: BuildAppOptions = {}): Prom
   await app.register(pricingRoutes)
   await app.register(kycRoutes, opts.kyc ?? {})
   await app.register(orderRoutes)
-  await app.register(paymentRoutes, { provider: opts.payments })
+  await app.register(paymentRoutes)
   await app.register(fulfillmentRoutes)
   await app.register(supportRoutes)
   await app.register(opsRoutes)

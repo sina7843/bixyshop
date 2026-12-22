@@ -11,7 +11,7 @@ import { useScreen } from '@/fixtures'
 import { faDigits, formatToman, samePhone } from '@/lib/format'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
-import { adminOrders, faWhen, lineChip, orderChip, paymentChip, toman } from '@/lib/orders'
+import { ORDER_STATUS_FA, adminOrders, faWhen, lineChip, orderChip, paymentChip, toman } from '@/lib/orders'
 import { levelChip } from '@bixyshop/shared'
 
 const route = useRoute()
@@ -38,7 +38,7 @@ async function load(): Promise<Fixture> {
       total: toman(o.totalIrr),
       payment: paymentChip(o.status),
       ful: paid ? (o.lines.length === 1 ? lineChip(o.lines[0]!.status) : orderChip(o.lines)) : null,
-      rows: paid ? `${done} از ${o.lines.length} انجام شد` : (o.status === 'KYC_REQUIRED' || o.status === 'REVIEW_REQUIRED' ? 'در انتظار احراز' : 'منتظر پرداخت'),
+      rows: paid ? `${faDigits(done)} از ${faDigits(o.lines.length)} انجام شد` : o.status === 'REVIEW_REQUIRED' ? 'در انتظار احراز' : o.status === 'PAYMENT_PENDING' ? 'منتظر پرداخت' : ORDER_STATUS_FA[o.status],
       owner: owners.length ? owners.join('، ') : paid ? 'بدون مسئول' : '—',
       sel: false,
     }
@@ -49,7 +49,7 @@ async function load(): Promise<Fixture> {
     page: r.page,
     pages: r.pages,
     mobile: { chips: [], rows },
-    desktop: { chips: [], rows, shown: `${rows.length} از ${r.total} سفارش` },
+    desktop: { chips: [], rows, shown: `${faDigits(rows.length)} از ${faDigits(r.total)} سفارش` },
   } as unknown as Fixture
 }
 

@@ -70,11 +70,13 @@ export function paymentChip(status: OrderStatus, payments: { status: string }[] 
   if (status === 'PAYMENT_FAILED' || status === 'CANCELLED' || status === 'QUOTE_EXPIRED') return 'failed'
   return payments.at(-1)?.status === 'unknown' ? 'unknown' : 'pending'
 }
-export function lineChip(s: LineStatus): DeliveryFulfillmentStatus {
-  return ({ awaiting_payment: 'queue', queued: 'queue', in_progress: 'progress', failed: 'followup', refund_pending: 'followup', delivered: 'done', refunded: 'canceled', cancelled: 'canceled' } as const)[s]
+/** null (QA-28, D3): an unpaid row is not in the queue, so it has no fulfilment chip. */
+export function lineChip(s: LineStatus): DeliveryFulfillmentStatus | null {
+  return ({ awaiting_payment: null, queued: 'queue', in_progress: 'progress', failed: 'followup', refund_pending: 'followup', delivered: 'done', refunded: 'canceled', cancelled: 'canceled' } as const)[s]
 }
 /** Whole-order fulfilment chip (D36: refunded/cancelled count as finished). */
-export function orderChip(lines: { status: LineStatus }[]): DeliveryFulfillmentStatus {
+export function orderChip(lines: { status: LineStatus }[]): DeliveryFulfillmentStatus | null {
+  if (lines.every((l) => l.status === 'awaiting_payment')) return null
   const done = lines.filter((l) => l.status === 'delivered').length
   if (lines.every((l) => l.status === 'refunded' || l.status === 'cancelled')) return 'canceled'
   if (lines.some((l) => l.status === 'failed' || l.status === 'refund_pending')) return 'followup'
@@ -87,5 +89,7 @@ export const toman = (irr: string | null | undefined) => (irr ? Number(BigInt(ir
 export const faWhen = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleString('fa-IR-u-ca-persian', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Tehran' }) : ''
 export const accountOf = (l: { fields: { label: string; value: string }[] }) => l.fields.map((f) => ({ label: f.label, value: f.value, ltr: /^[\x20-\x7e]+$/.test(f.value) }))
+/** System-written refund reasons (QA-15); anything else is a colleague's own text. */
+export const refundReasonFa = (r: string) => (r === 'late_or_duplicate_payment' ? 'پرداخت دیرهنگام یا تکراری' : r)
 export const lineUpdated = (l: { status: LineStatus; updatedAt: string }) => `${LINE_STATUS_FA[l.status]}، ${faWhen(l.updatedAt)}`
 export { ORDER_STATUS_FA, LINE_STATUS_FA }

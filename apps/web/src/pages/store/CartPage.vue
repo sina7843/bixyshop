@@ -8,7 +8,7 @@ import { useScreen } from '@/fixtures'
 import { ApiError, errorMessage } from '@/lib/api'
 import { asset } from '@/lib/assets'
 import { kycGate, kycStatus, levelLabel } from '@/lib/kyc'
-import { cartGet, cartQuote, cartRemove, checkoutCart, faWhen, toman, walletGet } from '@/lib/orders'
+import { cartGet, cartQuote, cartRemove, checkoutCart, faWhen, toman, walletGet, type CartLineDto } from '@/lib/orders'
 import { useShell } from '@/lib/shell'
 import { theme } from '@/lib/theme'
 import { isDesktop } from '@/lib/viewport'
@@ -16,7 +16,7 @@ import { notConnected, toast } from '@/lib/toast'
 import { faDigits } from '@/lib/format'
 
 type Fixture = typeof import('@/fixtures/screens/s2-cart').default
-type Row = { id: string | number; slug: string; game: string; pkg: string; cover: string; fields: { label: string; value: string; ltr: boolean }[]; price: number; oldPrice?: number; priceChanged?: boolean }
+type Row = { id: string | number; slug: string; game: string; pkg: string; cover: string; fields: { label: string; value: string; ltr: boolean }[]; price: number; oldPrice?: number; priceChanged?: boolean; error?: string }
 type Screen = Omit<Fixture, 'rows' | 'loginRow' | 'split' | 'coupon' | 'verification' | 'payment'> & {
   rows: readonly Row[]
   loginRow?: Row
@@ -24,10 +24,32 @@ type Screen = Omit<Fixture, 'rows' | 'loginRow' | 'split' | 'coupon' | 'verifica
   coupon: { value: string; state: 'idle' | 'applied' | 'error'; message: string }
   verification: { status: 'none' | 'unverified' | 'l1' | 'l2' | 'pending' | 'fix'; text: string }
   payment: { value: PaymentMethodValue; wallet: number }
-  live?: { quoteId: string; expiresAt: string }
+  /** quoteId '' = the cart cannot be quoted as it is; `blocked` says why */
+  live?: { quoteId: string; expiresAt: string; blocked?: string }
 }
 
 const router = useRouter()
+
+// QA-24: the unit price (toman) each row was last shown with in this browser. `seen` keeps the values the page opened
+// with, so the «قیمت به‌روز شد» note stays while the customer edits the cart and is gone on the next visit.
+const PRICES_KEY = 'bx-cart-prices'
+const seen: Record<string, number> = {}
+try {
+  Object.assign(seen, JSON.parse(localStorage.getItem(PRICES_KEY) ?? '{}'))
+} catch {
+  /* no storage: no comparison */
+}
+function comparePrice(id: string, unit: number, quantity: number) {
+  const old = (seen[id] ??= unit)
+  return old === unit ? {} : { priceChanged: true, oldPrice: old * quantity }
+}
+function rememberPrices(prices: [string, number][]) {
+  try {
+    localStorage.setItem(PRICES_KEY, JSON.stringify(Object.fromEntries(prices)))
+  } catch {
+    /* no storage */
+  }
+}
 
 // BIXY-05 loader: the server cart, a fresh signed quote of it (the amounts the customer will pay), the KYC gate on
 // that quote (no commitment) and the wallet balance. Every amount is IRR on the wire and toman on screen.
@@ -47,22 +69,43 @@ async function load(): Promise<Screen> {
     desktop: { priceNote: '', disclaimer: 'درگاه آزمایشی: هیچ پرداخت واقعی انجام نمی‌شود. مبلغ نهایی همین پیش‌فاکتور است.' },
   }
   if (!lines.length) return { ...base, rows: [], verification: { status: 'none', text: '' }, payment: { value: 'gateway', wallet: 0 }, total: 0, lines: [] } as unknown as Screen
-  const quote = (await cartQuote()).quote
+  const row = (l: CartLineDto) => ({
+    id: l.id,
+    slug: l.gameSlug,
+    game: l.gameName,
+    pkg: l.label,
+    cover: l.image ?? 'Banners/game-placeholder.png',
+    fields: l.fields.map((f) => ({ label: f.label, value: f.value, ltr: /^[\x20-\x7e]+$/.test(f.value) })),
+  })
+  let quote
+  try {
+    quote = (await cartQuote()).quote
+  } catch (e) {
+    // QA-07: a cart the server refuses to price (a sold-out package, too many of one) still opens, so the customer
+    // can remove the row; an error page here would lock the cart for good.
+    const d = e instanceof ApiError && e.status === 409 ? (e.details as { reason?: string; packages?: { packageId: string }[] } | undefined) : undefined
+    if (!d?.packages && d?.reason !== 'QUANTITY_LIMIT') throw e
+    const refused = new Set(d.packages?.map((p) => p.packageId))
+    const rest = lines.filter((l) => !refused.has(l.packageId))
+    const total = rest.reduce((s, l) => s + toman(l.unitPriceIrr) * l.quantity, 0)
+    return {
+      ...base,
+      rows: lines.map((l) => ({ ...row(l), price: toman(l.unitPriceIrr) * l.quantity, error: refused.has(l.packageId) ? 'این بسته الان قابل خرید نیست. ردیف را حذف کنید.' : undefined })),
+      verification: { status: 'none', text: 'بعد از اصلاح سبد مشخص می‌شود' },
+      payment: { value: 'gateway', wallet: 0 },
+      total,
+      lines: [{ label: `جمع ${faDigits(rest.length)} ردیف قابل خرید`, value: total }],
+      live: { quoteId: '', expiresAt: '', blocked: refused.size ? 'یک یا چند بسته‌ی سبد الان قابل خرید نیست. آن ردیف را حذف کنید تا بتوانید پرداخت کنید.' : 'از هر بسته در یک سفارش حداکثر ۱۰ عدد می‌توانید بخرید. یک ردیف را حذف کنید.' },
+    } as unknown as Screen
+  }
   const [gate, status, wallet] = [await kycGate(quote.id), await kycStatus(), await walletGet()]
   const unit = new Map(quote.lines.map((l) => [l.packageId, toman(l.unitPriceIrr)]))
   const until = `قیمت‌ها تا ${faWhen(quote.expiresAt)} ثابت‌اند؛ بعد از آن پیش‌فاکتور تازه می‌گیرید.`
   const ev = gate.evaluation
+  rememberPrices(lines.map((l) => [l.id, unit.get(l.packageId) ?? 0]))
   return {
     ...base,
-    rows: lines.map((l) => ({
-      id: l.id,
-      slug: l.gameSlug,
-      game: l.gameName,
-      pkg: l.label,
-      cover: l.image ?? 'Banners/game-placeholder.png',
-      fields: l.fields.map((f) => ({ label: f.label, value: f.value, ltr: /^[\x20-\x7e]+$/.test(f.value) })),
-      price: (unit.get(l.packageId) ?? 0) * l.quantity,
-    })),
+    rows: lines.map((l) => ({ ...row(l), price: (unit.get(l.packageId) ?? 0) * l.quantity, ...comparePrice(l.id, unit.get(l.packageId) ?? 0, l.quantity) })),
     verification: {
       status: ev.paymentAllowed ? (status.level >= 3 ? 'l2' : status.level === 2 ? 'l1' : 'unverified') : 'pending',
       text: ev.paymentAllowed ? `لازم: ${levelLabel(status.levels, ev.requiredLevel)}، سطح شما کافی است` : `لازم: ${levelLabel(status.levels, ev.requiredLevel)}؛ پیش از پرداخت احراز می‌کنید`,
@@ -83,12 +126,15 @@ const coupon = ref('')
 const method = ref<PaymentMethodValue>('gateway')
 const paying = ref(false)
 const payError = ref('')
+/** QA-08: the earlier unpaid order that blocks this one. */
+const openOrder = ref('')
 watch(
   fx,
   (d) => {
     if (!d) return
     coupon.value = d.coupon.value
     method.value = d.payment.value
+    payError.value = d.live?.blocked ?? ''
   },
   { immediate: true },
 )
@@ -136,14 +182,18 @@ function changeMethod(value: PaymentMethodValue) {
 }
 async function pay() {
   if (!fx.value?.live) return notConnected('CartPage:pay')
+  if (fx.value.live.blocked) return toast(fx.value.live.blocked, 'err')
   paying.value = true
   payError.value = ''
+  openOrder.value = ''
   try {
     const next = await checkoutCart(fx.value.live.quoteId)
     if (next.to.startsWith('/payment/gateway') || next.to.startsWith('/checkout')) await router.push(next.to)
     else location.assign(next.to) // a real PSP page (none is approved)
   } catch (e) {
-    if (e instanceof ApiError && (e.errorCode === 'QUOTE_EXPIRED' || e.errorCode === 'QUOTE_CONFIRMATION_REQUIRED' || (e.errorCode === 'CONFLICT' && (e.details as { reason?: string })?.reason === 'CART_CHANGED'))) {
+    const d = e instanceof ApiError ? (e.details as { reason?: string; orderId?: string } | undefined) : undefined
+    if (d?.reason === 'PAYMENT_IN_PROGRESS' && d.orderId) openOrder.value = d.orderId
+    else if (e instanceof ApiError && (e.errorCode === 'QUOTE_EXPIRED' || e.errorCode === 'QUOTE_CONFIRMATION_REQUIRED' || (e.errorCode === 'CONFLICT' && d?.reason === 'CART_CHANGED'))) {
       // Quote expiry asks for re-acceptance: a new quote, shown here, then «ادامه و پرداخت» again.
       await retry()
       payError.value = 'مهلت پیش‌فاکتور تمام شد یا سبد عوض شد. مبلغ تازه را ببینید و دوباره «ادامه و پرداخت» را بزنید.'
@@ -173,6 +223,7 @@ async function pay() {
           :price="r.price"
           :old-price="r.oldPrice"
           :price-changed="r.priceChanged"
+          :error="r.error"
           @edit="editRow(r.id)"
           @remove="removeRow(r.id)"
         />
@@ -189,13 +240,18 @@ async function pay() {
             <b class="cart-verify__title">احراز برای این سبد</b>
             <span class="cart-verify__desc">{{ fx.verification.text }}</span>
           </div>
-          <VerificationChip :status="fx.verification.status" />
+          <VerificationChip v-if="!fx.live?.blocked" :status="fx.verification.status" />
         </div>
         <section class="cart-pay">
           <h2>روش پرداخت</h2>
           <PaymentMethod v-model:value="method" :wallet-balance="fx.payment.wallet" :total="fx.total" @change="changeMethod" />
         </section>
         <OrderSummary :lines="fx.lines" :total="fx.total" :split="fx.split" />
+        <!-- DESIGN REVIEW NEEDED: QA-08 -->
+        <Notice v-if="openOrder" tone="warn" title="یک سفارش دیگر منتظر پرداخت است" role="alert">
+          اول پرداخت آن سفارش را تمام کنید، یا صبر کنید تا مهلتش بگذرد. سبد شما دست‌نخورده می‌ماند.
+          <template #action><Button variant="secondary" size="sm" icon="receipt" :to="`/account/orders/${openOrder}`">دیدن سفارش</Button></template>
+        </Notice>
         <p v-if="payError" class="cart-note cart-note--err" role="alert">{{ payError }}</p>
         <template v-if="isDesktop">
           <Notice v-if="fx.desktop.priceNote" tone="warn">{{ fx.desktop.priceNote }}</Notice>

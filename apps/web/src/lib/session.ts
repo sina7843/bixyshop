@@ -1,9 +1,9 @@
 // Who is signed in: the real session from GET /api/auth/me. With `?fixture=design` (the design QA
 // contract, dev and staging only) the sample people of the design boards are signed in instead.
 // Without a session the panels fail closed; permissions here only shape the UI, the server enforces them.
-import { computed, shallowRef } from 'vue'
-import { canOnCustomer, toLocalMobile, type CustomerAction, type MeResponse, type Role, type SessionUser } from '@bixyshop/shared'
-import { api, setCsrfToken } from '@/lib/api'
+import { computed, reactive, shallowRef } from 'vue'
+import { canOnCustomer, levelChip, toLocalMobile, type CustomerAction, type KycStatusDto, type MeResponse, type Role, type SessionUser } from '@bixyshop/shared'
+import { api, setCsrfLoader, setCsrfToken } from '@/lib/api'
 import { fixtureRole } from '@/fixtures'
 import { sampleAdmin, sampleAdminBadges, sampleCustomer, sampleLimitedStaff } from '@/fixtures/shell'
 
@@ -49,11 +49,21 @@ const roleLabels: [Role, string][] = [
 ]
 const adminPermissions = new Set<string>(['view', 'edit', 'fulfil', 'assign', 'finance', 'rates', 'verification', 'content', 'settings'])
 
+const verification = shallowRef<CustomerSession['verification']>('none')
+
 export const customer = computed<CustomerSession | null>(() => {
   if (designSession) return sampleCustomer
-  // ponytail: KYC arrives in a later stage, so every real account is «احرازنشده» until then.
-  return me.value ? { phone: displayPhone(me.value.phone), verification: 'unverified' } : null
+  // `none` until the level is known (loadVerification), so the panel never claims a wrong level.
+  return me.value ? { phone: displayPhone(me.value.phone), verification: verification.value } : null
 })
+
+/** QA-06: the account panel's level chip, from GET /api/kyc/status. The last known level stays on a failed load. */
+export async function loadVerification() {
+  const user = me.value?.id
+  if (designSession || !user) return
+  const s = await api<KycStatusDto>('/api/kyc/status').catch(() => null)
+  if (s && me.value?.id === user) verification.value = levelChip(s.level, s.request)
+}
 
 export const staff = computed<StaffSession | null>(() => {
   if (designSession) return fixtureRole === 'limited-staff' ? sampleLimitedStaff : sampleAdmin
@@ -71,8 +81,16 @@ export const staff = computed<StaffSession | null>(() => {
   }
 })
 
-// ponytail: no counters exist before the order stages; real badges come with their APIs.
-export const adminBadges = designSession ? sampleAdminBadges : { queue: 0, verification: 0, tickets: 0, notifications: 0 }
+/** Open-work counters of the admin navigation (QA-23): the server sends only the sections of the colleague's role. */
+const noBadges = { queue: 0, verification: 0, tickets: 0, notifications: 0 }
+export const adminBadges = reactive({ ...(designSession ? sampleAdminBadges : noBadges) })
+// ponytail: the dashboard answer carries the counts; give them their own endpoint if its sales queries get slow.
+export async function loadAdminBadges() {
+  if (designSession || !staff.value) return
+  const user = me.value?.id
+  const d = await api<{ queue?: { open: number }; kyc?: { waiting: number }; tickets?: { unanswered: number }; alerts: unknown[] }>('/api/admin/dashboard').catch(() => null)
+  if (d && me.value?.id === user) Object.assign(adminBadges, { queue: d.queue?.open ?? 0, verification: d.kyc?.waiting ?? 0, tickets: d.tickets?.unanswered ?? 0, notifications: d.alerts.length })
+}
 
 export const can = (permission?: AdminPermission): boolean => !!staff.value && (!permission || staff.value.permissions.includes(permission))
 
@@ -87,6 +105,10 @@ export function safeNext(next: unknown, fallback = '/account'): string {
 let pending: Promise<SessionUser | null> | null = null
 
 export function setSession(user: SessionUser | null, csrfToken: string | null) {
+  if (user?.id !== me.value?.id) {
+    verification.value = 'none'
+    if (!designSession) Object.assign(adminBadges, noBadges)
+  }
   me.value = user
   setCsrfToken(csrfToken)
   pending = Promise.resolve(user)
@@ -113,6 +135,8 @@ export function loadSession(force = false): Promise<SessionUser | null> {
   pending = p
   return p
 }
+
+setCsrfLoader(() => loadSession())
 
 export async function logout() {
   // The cookies are cleared server-side; locally we forget the session whatever the response.

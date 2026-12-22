@@ -196,6 +196,11 @@ h2 {
   color: var(--brand-fg);
   font-weight: 700;
 }
+@media (hover: hover) {
+  .contact__link:hover {
+    text-decoration-thickness: 2px;
+  }
+}
 .contact__pair {
   display: contents;
 }

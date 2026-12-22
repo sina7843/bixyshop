@@ -193,6 +193,8 @@ async function recheck() {
         </template>
         <template v-else-if="fx.status === 'unknown' || fx.status === 'pending'">
           <Button variant="secondary" size="lg" :block="!isDesktop" icon="refresh" :loading="busy" @click="recheck">بررسی دوباره</Button>
+          <!-- QA-08: the order page has the way back to the gateway while the payment is still open -->
+          <Button v-if="live" variant="ghost" :size="isDesktop ? 'lg' : 'md'" :block="!isDesktop" icon="receipt" :to="`/account/orders/${live.order.id}`">دیدن سفارش</Button>
           <Button variant="ghost" :size="isDesktop ? 'lg' : 'md'" :block="!isDesktop" icon="chat" to="/account/support">تماس با پشتیبانی</Button>
         </template>
         <template v-else>

@@ -134,7 +134,7 @@ export async function sweepOps(db: Db, now = new Date()) {
     from packages p join games g on g.id = p.game_id
     where p.listed and p.available and not g.is_demo and g.status = 'published'`)
   for (const p of low.rows.filter((r) => r.n <= r.at))
-    alerts.push({ key: `low_stock:${p.id}:${day}`, kind: 'low_stock', severity: p.n === 0 ? 'critical' : 'warn', permission: 'edit', subjectType: 'package', subjectId: p.id, text: `بیکسی‌شاپ: موجودی «${p.label}» ${p.game} به ${p.n} رسید.` })
+    alerts.push({ key: `low_stock:${p.id}:${day}`, kind: 'low_stock', severity: p.n === 0 ? 'critical' : 'warn', permission: 'edit', subjectType: 'package', subjectId: p.id, text: `بیکسی‌شاپ: موجودی «${p.label}» ${p.game} به ${p.n.toLocaleString('fa-IR')} رسید.` })
 
   const down = await db.execute<{ provider: string; kind: string; status: string; at: string }>(sql`select provider, kind, status::text, checked_at::text as at from provider_health where status in ('down', 'degraded')`)
   for (const p of down.rows)
@@ -144,7 +144,7 @@ export async function sweepOps(db: Db, now = new Date()) {
     await db.execute<{ n: number }>(sql`select count(*)::int as n from support_tickets where status in ('OPEN', 'WAITING_FOR_STAFF', 'ESCALATED') and first_responded_at is null and first_response_due_at < ${now.toISOString()}::timestamptz`)
   ).rows
   if ((backlog?.n ?? 0) >= SUPPORT_BACKLOG_AT)
-    alerts.push({ key: `support_backlog:${day}:${new Intl.DateTimeFormat('en-GB', { timeZone: TEHRAN, hour: '2-digit', hourCycle: 'h23' }).format(now)}`, kind: 'support_backlog', permission: 'desk', text: `بیکسی‌شاپ: ${backlog!.n} تیکت از مهلت اولین پاسخ گذشته‌اند.` })
+    alerts.push({ key: `support_backlog:${day}:${new Intl.DateTimeFormat('en-GB', { timeZone: TEHRAN, hour: '2-digit', hourCycle: 'h23' }).format(now)}`, kind: 'support_backlog', permission: 'desk', text: `بیکسی‌شاپ: ${backlog!.n.toLocaleString('fa-IR')} تیکت از مهلت اولین پاسخ گذشته‌اند.` })
 
   const overdue = await db.execute<{ id: string; number: number; line_no: number }>(sql`
     select l.id, o.number, l.line_no from order_lines l join orders o on o.id = l.order_id

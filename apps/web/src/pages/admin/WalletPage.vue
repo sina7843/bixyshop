@@ -10,7 +10,7 @@ import { formatToman } from '@/lib/format'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected, toast } from '@/lib/toast'
 import { errorMessage } from '@/lib/api'
-import { adminRefunds, adminWalletTx, faWhen, refundDecide, toman } from '@/lib/orders'
+import { adminRefunds, adminWalletTx, faWhen, refundDecide, refundReasonFa, toman } from '@/lib/orders'
 import { faDigits } from '@/lib/format'
 
 type Fixture = typeof import('@/fixtures/screens/s5-admin-wallet').default
@@ -26,7 +26,7 @@ async function load(): Promise<Fixture> {
     mine: r.mine,
     title: r.lineNo ? `سفارش ${r.number}، ردیف ${faDigits(r.lineNo)} (${r.label})` : `سفارش ${r.number}، پرداخت دیرهنگام یا تکراری`,
     order: String(r.number),
-    meta: `${r.reason}، ${faWhen(r.createdAt)}${r.mine ? '، درخواست شما (تأیید با همکار دیگر)' : ''}`,
+    meta: `${refundReasonFa(r.reason)}، ${faWhen(r.createdAt)}${r.mine ? '، درخواست شما (تأیید با همکار دیگر)' : ''}`,
     amount: toman(r.amountIrr),
   }))
   const total = (n: number) => `${formatToman(n)}`
@@ -37,7 +37,7 @@ async function load(): Promise<Fixture> {
     pending,
     tx: transactions.map((t) => {
       const a = toman(t.amountIrr)
-      return { ref: t.id.slice(0, 8).toUpperCase(), date: faWhen(t.createdAt), phone: t.phone ?? '', note: t.reason ?? '', kind: t.kindFa, tone: KIND_TONE[t.kind] ?? 'neutral', amount: (a < 0 ? '−' : '+') + total(Math.abs(a)), credit: a >= 0, by: 'سیستم', status: t.status }
+      return { ref: t.id.slice(0, 8).toUpperCase(), date: faWhen(t.createdAt), phone: t.phone ?? '', note: refundReasonFa(t.reason ?? ''), kind: t.kindFa, tone: KIND_TONE[t.kind] ?? 'neutral', amount: (a < 0 ? '−' : '+') + total(Math.abs(a)), credit: a >= 0, by: 'سیستم', status: t.status }
     }),
     pages: 1,
     adjust: { kinds: [{ value: 'add', label: 'افزایش' }, { value: 'sub', label: 'کاهش' }], kind: 'add', phone: '', customer: '', balance: 0, amount: '', reasonPlaceholder: 'اصلاح دستی هنوز فعال نیست' },

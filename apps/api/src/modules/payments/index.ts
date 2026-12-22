@@ -9,13 +9,10 @@ import { safeEqual } from '../../core/crypto'
 import { enforceRateLimit } from '../../core/rate-limit'
 import { requireAuth, requirePermission } from '../../core/auth-hooks'
 import { findOrder } from '../fulfillment/service'
-import { MockPaymentProvider, defaultPaymentProvider, paymentCallbackSignature, type PaymentProvider } from './provider'
+import { MockPaymentProvider, paymentCallbackSignature } from './provider'
 import { applyVerification, openDispute, startPayment } from './service'
 import { assertCheckoutOpen } from '../ops/service'
 
-export interface PaymentPluginOptions {
-  provider?: PaymentProvider
-}
 const CALLBACK_SKEW_SECONDS = 300
 
 const uuidParam = (v: unknown) => {
@@ -24,15 +21,8 @@ const uuidParam = (v: unknown) => {
   return s
 }
 
-declare module 'fastify' {
-  interface FastifyInstance {
-    payments: PaymentProvider
-  }
-}
-
-export async function paymentRoutes(app: FastifyInstance, opts: PaymentPluginOptions): Promise<void> {
-  const provider = opts.provider ?? defaultPaymentProvider(app.config)
-  app.decorate('payments', provider)
+export async function paymentRoutes(app: FastifyInstance): Promise<void> {
+  const provider = app.payments
   const auth = { preHandler: requireAuth }
 
   const ownPayment = async (id: string, userId: string) => {
