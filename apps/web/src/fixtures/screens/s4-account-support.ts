@@ -52,7 +52,7 @@ export default {
     { q: 'چرا برای این خرید احراز خواسته شد؟', a: 'وقتی مبلغ یک خرید یا مجموع خریدهای حساب از سقف تعیین‌شده بگذرد، احراز لازم می‌شود.' },
   ],
   // mobile board: response-hours card
-  hours: { title: 'ساعت پاسخ‌گویی', text: 'هر روز ۹ تا ۲۴ (نمونه). پاسخ تیکت را با پیامک هم خبر می‌دهیم.' },
+  hours: { title: 'ساعت پاسخ‌گویی', text: 'هر روز ۹ تا ۲۴. پاسخ تیکت را با پیامک هم خبر می‌دهیم.' },
   // desktop board: the open ticket beside the list
   thread: {
     ticketId: '1',
@@ -63,6 +63,6 @@ export default {
     statusTone: 'ok' as Tone,
     statusLabel: 'پاسخ داده شد',
     messages,
-    note: 'تیکت پیوست ندارد. ساعت پاسخ‌گویی: هر روز ۹ تا ۲۴ (نمونه).',
+    note: 'تیکت پیوست ندارد. ساعت پاسخ‌گویی: هر روز ۹ تا ۲۴.',
   },
 }

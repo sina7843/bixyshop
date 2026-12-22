@@ -130,7 +130,7 @@ const adjustWrap = computed(() =>
     <div class="wal-head">
       <div class="wal-head__text">
         <h1>کیف پول و تراکنش‌ها</h1>
-        <p v-if="isDesktop" class="wal-head__lead">همه حرکت‌های کیف پول مشتریان. هر اصلاح دستی با دلیل و نام ثبت‌کننده می‌ماند. ارقام نمونه‌اند.</p>
+        <p v-if="isDesktop" class="wal-head__lead">همه حرکت‌های کیف پول مشتریان. هر اصلاح دستی با دلیل و نام ثبت‌کننده می‌ماند.</p>
       </div>
       <IconButton v-if="!isDesktop && canWallet" icon="edit" label="اصلاح دستی کیف پول" @click="sheet = true" />
     </div>

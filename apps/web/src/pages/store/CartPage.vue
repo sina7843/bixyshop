@@ -350,6 +350,17 @@ async function pay() {
   flex-direction: column;
   gap: 10px;
 }
+/* «روش پرداخت» is written once: the heading shows, the radio group keeps its own legend for screen readers only. */
+.cart-pay :deep(.bx-radios > legend) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .cart-pay h2 {
   margin: 0;
   font-size: 18px;

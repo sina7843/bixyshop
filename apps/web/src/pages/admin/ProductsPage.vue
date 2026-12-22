@@ -236,7 +236,7 @@ const packLink = (i: number) => {
     <div class="prd__head">
       <div class="prd__titles">
         <h1 class="prd__h1">بازی‌ها و بسته‌ها</h1>
-        <p v-if="isDesktop" class="prd__lead">قیمت‌ها، فیلدهای فرم سفارش و تصویر هر بازی. ارقام نمونه‌اند.</p>
+        <p v-if="isDesktop" class="prd__lead">قیمت‌ها، فیلدهای فرم سفارش و تصویر هر بازی.</p>
       </div>
       <Button v-if="isDesktop" variant="secondary" size="sm" icon="plus" @click="addGame">بازی یا خدمت جدید</Button>
       <IconButton v-else icon="plus" label="بازی یا خدمت جدید" @click="addGame" />

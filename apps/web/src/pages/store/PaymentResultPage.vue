@@ -78,7 +78,7 @@ const staticResult: Record<Status, ResultData> = {
   },
   failed: {
     status: 'failed', image: 'States/payment-failed.png', title: 'پرداخت انجام نشد', tab: 2,
-    ...both(plain('سفارشی ثبت نشد و سبد شما دست‌نخورده است. سهم کیف پول کم نشد. اگر مبلغی از حساب بانکی شما کم شده، بانک آن را برمی‌گرداند (مدت دقیق: منتظر تأیید فنی).')),
+    ...both(plain('سفارشی ثبت نشد و سبد شما دست‌نخورده است. سهم کیف پول کم نشد. اگر مبلغی از حساب بانکی شما کم شده، بانک آن را برمی‌گرداند.')),
   },
   pending: {
     status: 'pending', image: 'States/payment-pending.png', title: 'پرداخت در انتظار تأیید', tab: 3,
@@ -102,7 +102,7 @@ const walletResult: Record<Exclude<Status, 'canceled'>, ResultData> = {
   },
   failed: {
     status: 'failed', image: 'States/payment-failed.png', title: 'شارژ انجام نشد', tab: 4,
-    ...both(plain('موجودی کیف پول تغییری نکرد. اگر مبلغی از حساب بانکی شما کم شده، بانک آن را برمی‌گرداند (مدت دقیق: منتظر تأیید فنی).')),
+    ...both(plain('موجودی کیف پول تغییری نکرد. اگر مبلغی از حساب بانکی شما کم شده، بانک آن را برمی‌گرداند.')),
   },
   pending: {
     status: 'pending', image: 'States/payment-pending.png', title: 'شارژ در انتظار تأیید', tab: 4,

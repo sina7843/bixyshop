@@ -188,7 +188,7 @@ function assign(v: string) {
 
       <section v-if="fx.ticket" class="tk-conv" :aria-label="fx.ticket.subject">
         <header class="tk-conv-head">
-          <div class="tk-title">
+          <div class="tk-title tk-title--full">
             <b class="tk-subject">{{ fx.ticket.subject }}</b>
             <span class="tk-sub">{{ fx.ticket.customer }}<template v-if="fx.ticket.orderRef">، سفارش <bdi class="bx-id">#{{ fx.ticket.orderRef }}</bdi></template></span>
           </div>
@@ -313,6 +313,7 @@ function assign(v: string) {
 }
 .tk-conv-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   padding: 12px 16px;
@@ -322,6 +323,14 @@ function assign(v: string) {
   display: flex;
   flex-direction: column;
   flex-grow: 1;
+  min-width: 0;
+}
+/* The subject takes the whole first line; the assignee and «بستن تیکت» share the next one. */
+.tk-title--full {
+  flex: 1 0 100%;
+}
+.tk-conv-head > :nth-child(2) {
+  flex: 1 1 0;
   min-width: 0;
 }
 .tk-subject {
