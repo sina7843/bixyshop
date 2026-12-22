@@ -58,6 +58,9 @@ variants listed here; any other failure is a regression. The designer re-exports
 | `s5-admin-products` (all 4, already over the gate from V-01/V-04/F-UI-08: mobile-light 9.16 %, desktop-light 1.69 %) | F-IMG-01 | new art (F-IMG-01): package image buttons show the package image (`Currency/currency-uc-1..4.png`, `pass-premium.png`, object-fit contain, label «تغییر تصویر بسته …»). |
 | `s4-home` (all 4, already over the gate from F-IMG-01; mobile-light 10.61 %) | F-IMG-02 | The hero is a 7-slide carousel (scroll-snap track, slide 1 = the board banner at the right, other slides hidden at rest): 7 dots instead of 3, each dot a 24×24 button (WCAG 2.5.8 / axe target-size; the task's transparent ::before is not counted by axe and would overlap the 5px gaps), so the dots are 24px apart (were 11px) at the same height. |
 | `s5-admin-banners` (all 4: page 1455 px taller on mobile, 891 px on desktop) | F-IMG-02 | Banner list has the 7 rows after the topup row (6 «فعال» game banners + «گیفت‌کارت گوگل پلی» پیش‌نویس) with their desktop light/dark thumbnails; «گیفت‌کارت‌ها» and «پیشنهاد ویژه» follow; target Select has 5 more game pages. |
+| `s2-cart` (all 4 over the gate: mobile-light 3.14 %, desktop-light 2.05 %; mobile was already over from F-IMG-01) | fix pack 2026-12-22 | «روش پرداخت» is written once: the heading shows, the radio group's legend is for screen readers only, so the rows below move up. |
+| `s4-contact` (all 4 over the gate: mobile-light 7.79 %, desktop-light 1.31 %; mobile was already over from D32) | fix pack 2026-12-22 (QA-12, QA-13) | The intro and the chat card say the message becomes a ticket when nobody is online; the internal note about the admin panel is removed. |
+| `s5-admin-tickets` desktop ×2 (desktop-light 1.22 %, desktop-dark 2.76 %), mobile under the gate | fix pack 2026-12-22 (QA-21) | Ticket header: the subject has its own line; the assignee and «بستن تیکت» share the next one. |
 
 ## New UI
 
