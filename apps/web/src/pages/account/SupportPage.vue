@@ -53,6 +53,9 @@ async function load(): Promise<Fixture> {
 
 const { data: fx, state: screen, retry } = useScreen<Fixture>('s4-account-support', { load, isEmpty: (d) => !d.tickets.length })
 const router = useRouter()
+// Live messages may carry a screenshot (the board's sample has none).
+type Message = Fixture['thread']['messages'][number] & { attachment?: { id: string; fileName: string } | null }
+const thread = computed(() => (fx.value?.thread?.messages ?? []) as Message[])
 
 useShell(() => ({ tab: 4, user: fx.value?.user ?? null, cartCount: fx.value?.cartCount ?? null }))
 
@@ -164,6 +167,8 @@ watch(
   },
   { immediate: true },
 )
+// The chat's ticket fallback only changes the route while this page stays open.
+watch(() => route.name, (n) => n === 'account-support-new' && !ticketOpen.value && screen.value !== 'loading' && newTicket())
 // A customer without tickets lands on the empty state; the form from an order link still opens.
 watch(screen, (s) => s === 'empty' && route.name === 'account-support-new' && !ticketOpen.value && newTicket())
 </script>
@@ -231,7 +236,7 @@ watch(screen, (s) => s === 'empty' && route.name === 'account-support-new' && !t
           <Button v-if="fx.thread.orderRef" variant="ghost" size="sm" icon="receipt" :to="{ name: 'account-order', params: { orderId: fx.thread.orderRef } }">جزئیات سفارش</Button>
         </header>
         <div class="sup-thread__body">
-          <ChatBubble v-for="(m, i) in fx.thread.messages" :key="i" :sender="m.sender" :name="m.name" :time="m.time">{{ m.text }}</ChatBubble>
+          <ChatBubble v-for="(m, i) in thread" :key="i" :sender="m.sender" :name="m.name" :time="m.time"><a v-if="m.attachment" class="sup-file" :href="`/api/support/attachments/${m.attachment.id}`" download>{{ m.text }}</a><template v-else>{{ m.text }}</template></ChatBubble>
         </div>
         <div class="sup-thread__foot">
           <ChatComposer v-if="(fx.thread as { canReply?: boolean }).canReply !== false" v-model:value="draft" :note="fx.thread.note" @send="send" />
@@ -241,7 +246,13 @@ watch(screen, (s) => s === 'empty' && route.name === 'account-support-new' && !t
     </div>
   </main>
   <PageState v-else :state="screen" :empty="{ title: 'تیکتی ندارید', text: 'سؤال یا مشکلی دارید؟' }" @retry="retry">
-    <template #action><Button variant="primary" icon="plus" @click="newTicket">تیکت جدید</Button></template>
+    <!-- QA-09 (V-05): chat first, the ticket second, as in the page head -->
+    <template #action>
+      <div class="sup-actions sup-actions--empty">
+        <Button variant="primary" icon="chat" @click="startChat">شروع گفت‌وگو</Button>
+        <Button variant="secondary" icon="plus" @click="newTicket">تیکت جدید</Button>
+      </div>
+    </template>
   </PageState>
   <!-- DESIGN REVIEW NEEDED: F-UI-06 -->
   <FormDialog v-if="ticketOpen" title="تیکت جدید" submit-label="فرستادن تیکت" @submit="sendTicket" @close="ticketOpen = false">
@@ -256,6 +267,8 @@ watch(screen, (s) => s === 'empty' && route.name === 'account-support-new' && !t
 .sup-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
 .sup-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .sup-title { font-size: 18px; line-height: 28px; font-weight: 800; }
+.sup-actions--empty { justify-content: center; }
+.sup-file { color: inherit; text-decoration: underline; }
 
 .sup-grid, .sup-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .sup-list { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }

@@ -110,6 +110,7 @@ export async function orderDto(db: DbLike, o: OrderRow, staff: readonly string[]
       id: p.id,
       status: p.status,
       amountIrr: p.amountIrr.toString(),
+      walletIrr: p.walletIrr.toString(),
       refId: seeRefs ? p.providerTxnId : p.providerTxnId ? MASK : null,
       createdAt: p.createdAt.toISOString(),
       verifiedAt: iso(p.verifiedAt),

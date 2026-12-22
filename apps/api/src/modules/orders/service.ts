@@ -381,7 +381,7 @@ export async function consumeHolds(tx: DbLike, lines: LineRow[]) {
 }
 
 /** The verified payment's order: PAID → lines queued → FULFILLMENT_PENDING; codes go out at once (unless held). */
-export async function markPaid(tx: DbLike, o: OrderRow, emptied: Set<string>, payer: { mismatch: boolean }, now = new Date()) {
+export async function markPaid(tx: DbLike, o: OrderRow, emptied: Set<string>, payer: { mismatch: boolean; walletRisk?: boolean }, now = new Date()) {
   let u = await setStatus(tx, o, 'PAID', null, 'payment verified', { paidAt: now })
   const lines = await tx.select().from(orderLines).where(eq(orderLines.orderId, o.id))
   const eta = new Map((await tx.select({ id: packages.id, eta: packages.etaMinutes }).from(packages).where(inArray(packages.id, lines.map((l) => l.packageId)))).map((p) => [p.id, p.eta]))
@@ -394,6 +394,12 @@ export async function markPaid(tx: DbLike, o: OrderRow, emptied: Set<string>, pa
     await raiseFlag(tx, o.userId, 'payer_mismatch', `کارت پرداخت سفارش ${o.number} به موبایل دیگری تعلق دارد`, null)
     await orderEvent(tx, o.id, 'risk.payer_mismatch', { visible: false })
     u = (await tx.update(orders).set({ holdReason: 'payer_mismatch' }).where(eq(orders.id, o.id)).returning())[0]!
+  }
+  if (payer.walletRisk && !u.holdReason) {
+    // Wallet money of a customer with an open payer-mismatch or chargeback flag: a risk reviewer releases it first,
+    // so a top-up with someone else's card never becomes goods without the check a card payment gets.
+    await orderEvent(tx, o.id, 'risk.wallet', { visible: false })
+    u = (await tx.update(orders).set({ holdReason: 'wallet_risk' }).where(eq(orders.id, o.id)).returning())[0]!
   }
   u = await setStatus(tx, u, 'FULFILLMENT_PENDING', null)
   await notify(tx, o.userId, 'order_paid', SMS_TEXT.paid(o.number), o.id)

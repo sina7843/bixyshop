@@ -172,6 +172,7 @@ describe('operational alerts', () => {
     expect((await sweepOps(testDb)).raised).toBe(0) // the second sweep is inert
     const rows = await testDb.select().from(opsAlerts)
     expect(rows.filter((a) => a.kind === 'low_stock')).toHaveLength(1)
+    expect(rows.find((a) => a.kind === 'low_stock')!.text).toContain('به ۱ رسید') // QA-16: counts in Persian digits
     const down = rows.find((a) => a.kind === 'provider_down')!
     expect(down).toMatchObject({ severity: 'critical', permission: 'settings' })
     // Critical: in-app + SMS outbox for every active super admin, once.

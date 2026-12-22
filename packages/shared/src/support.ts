@@ -72,7 +72,7 @@ export const DEFAULT_SUPPORT_POLICY: SupportPolicy = {
   hours: { start: 9, end: 24 },
   firstResponseMinutes: { low: 24 * 60, normal: 4 * 60, high: 30, urgent: 15 },
   resolutionHours: { low: 72, normal: 48, high: 24, urgent: 8 },
-  note: 'هر روز ۹ تا ۲۴ (نمونه). پاسخ تیکت را با پیامک هم خبر می‌دهیم.',
+  note: 'هر روز ۹ تا ۲۴. پاسخ تیکت را با پیامک هم خبر می‌دهیم.',
 }
 
 /** Iran has had no daylight saving time since 2022: Tehran is UTC+03:30 all year. */

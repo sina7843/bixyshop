@@ -12,6 +12,7 @@ import {
   appealBody,
   approveBody,
   callbackBody,
+  canOnCustomer,
   decideBody,
   exceptionBody,
   gameKycBody,
@@ -40,6 +41,7 @@ import {
   riskFlags,
   userRoles,
   users,
+  walletTransactions,
 } from '../../db/schema'
 import { AppError } from '../../core/errors'
 import { writeAudit } from '../../core/audit'
@@ -554,6 +556,16 @@ export async function kycRoutes(app: FastifyInstance, opts: KycPluginOptions): P
             .groupBy(kycExposures.userId),
         ]
       : [[], []]
+    // QA-10: the balance (sum of posted wallet transactions) only for those who act on wallets; null = not allowed.
+    const seesWallet = canOnCustomer(perms, 'wallet')
+    const wallets =
+      seesWallet && ids.length
+        ? await app.db
+            .select({ userId: walletTransactions.userId, balance: sql<string>`sum(${walletTransactions.amountIrr})::text` })
+            .from(walletTransactions)
+            .where(and(inArray(walletTransactions.userId, ids), eq(walletTransactions.status, 'done')))
+            .groupBy(walletTransactions.userId)
+        : []
     const policy = await currentPolicy(app.db)
     return {
       levels: policy.levels,
@@ -565,6 +577,7 @@ export async function kycRoutes(app: FastifyInstance, opts: KycPluginOptions): P
           createdAt: u.createdAt.toISOString(),
           kycLevel: profiles.find((p) => p.userId === u.id)?.level ?? 1,
           accountTotalIrr: totals.find((t) => t.userId === u.id)?.total ?? '0',
+          walletBalanceIrr: seesWallet ? (wallets.find((t) => t.userId === u.id)?.balance ?? '0') : null,
         })),
     }
   })

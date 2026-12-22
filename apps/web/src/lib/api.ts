@@ -24,11 +24,18 @@ let csrfToken: string | null = null
 export const setCsrfToken = (token: string | null) => {
   csrfToken = token
 }
+// QA-02: on a direct load a page may send its first POST before /auth/me has answered; such a write waits for the
+// session, so it carries the token. session.ts registers the loader (this file cannot import it: import cycle).
+let loadToken: (() => Promise<unknown>) | null = null
+export const setCsrfLoader = (load: () => Promise<unknown>) => {
+  loadToken = load
+}
 /** For requests that cannot go through api() (raw file uploads). */
 export const getCsrfToken = () => csrfToken
 
 export async function api<T>(path: string, options: { method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'; body?: unknown } = {}): Promise<T> {
   const method = options.method ?? 'GET'
+  if (method !== 'GET' && !csrfToken) await loadToken?.()
   const headers: Record<string, string> = { accept: 'application/json' }
   if (options.body !== undefined) headers['content-type'] = 'application/json'
   if (method !== 'GET' && csrfToken) headers['x-csrf-token'] = csrfToken

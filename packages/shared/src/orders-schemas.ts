@@ -1,6 +1,6 @@
 // BIXY-05 request schemas (zod): cart, orders, payments, provider callbacks, fulfilment, refunds.
 import { z } from 'zod'
-import { MOCK_OUTCOMES, ORDER_TABS } from './orders'
+import { MOCK_OUTCOMES, ORDER_TABS, PAYMENT_METHODS } from './orders'
 
 const BAD_CHAR = /(?!‌)[\p{Cc}\p{Cf}]/u
 const text = (max: number) =>
@@ -13,7 +13,14 @@ const fieldValues = z.record(z.string().max(40), z.string().max(200)).refine((r)
 export const cartLineBody = z.strictObject({ packageId: z.uuid(), quantity: z.number().int().min(1).max(10).default(1), fields: fieldValues.default({}) })
 export const cartLineUpdateBody = z.strictObject({ quantity: z.number().int().min(1).max(10).optional(), fields: fieldValues.optional() })
 export const orderCreateBody = z.strictObject({ quoteId: z.uuid() })
-export const paymentStartBody = z.strictObject({ orderId: z.uuid() })
+/** Without `method` a live attempt continues, else the split of the last attempt is used (a retry), else the gateway. */
+export const paymentStartBody = z.strictObject({ orderId: z.uuid(), method: z.enum(PAYMENT_METHODS).optional() })
+/** IRR as an integer string of whole tomans (1 toman = 10 IRR). */
+const wholeToman = z.string().regex(/^[1-9]\d{0,13}0$/, 'IRR, whole tomans')
+export const walletTopupBody = z.strictObject({ amountIrr: wholeToman })
+export const walletPolicyBody = z
+  .strictObject({ topupMinIrr: wholeToman, topupMaxIrr: wholeToman.nullable() })
+  .refine((v) => v.topupMaxIrr === null || BigInt(v.topupMaxIrr) >= BigInt(v.topupMinIrr), { path: ['topupMaxIrr'], message: 'below the minimum' })
 export const mockCompleteBody = z.strictObject({ outcome: z.enum(MOCK_OUTCOMES) })
 
 /** Signed provider callback (mock contract; a real PSP adapter maps its own format onto this). */

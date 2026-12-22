@@ -10,7 +10,8 @@ import PageState from '@/components/PageState.vue'
 import { fixturesOn, useScreen } from '@/fixtures'
 import { isDesktop } from '@/lib/viewport'
 import { copied, notConnected } from '@/lib/toast'
-import { api } from '@/lib/api'
+import { ApiError, api, errorMessage } from '@/lib/api'
+import { toman } from '@/lib/orders'
 import { canCustomer } from '@/lib/session'
 import { useRoute } from 'vue-router'
 
@@ -42,10 +43,10 @@ watch(
 )
 
 // S-10: without fixtures (production, ?fixture=off) the list is the real GET /api/admin/users. That endpoint returns
-// name, phone (masked unless canOnCustomer 'fullPhone'), status and sign-up date; level, wallet and cap columns
-// come with BIXY-04/05 (stage notes) and show «—». Staff accounts are not customers and are left out.
-interface AdminCustomersResponse { levels: KycLevelConfig[]; customers: { id: string; phone: string; displayName: string | null; status: 'active' | 'blocked'; createdAt: string; kycLevel: number; accountTotalIrr: string }[] }
-type LiveRow = { id: string; name: string; phone: string; status: 'active' | 'blocked'; created: string; level: string; cap: string }
+// name, phone (masked unless canOnCustomer 'fullPhone'), status and sign-up date; level, account total and
+// (with «مالی») the wallet balance. Staff accounts are not customers and are left out.
+interface AdminCustomersResponse { levels: KycLevelConfig[]; customers: { id: string; phone: string; displayName: string | null; status: 'active' | 'blocked'; createdAt: string; kycLevel: number; accountTotalIrr: string; walletBalanceIrr: string | null }[] }
+type LiveRow = { id: string; name: string; phone: string; status: 'active' | 'blocked'; created: string; level: string; wallet: string; cap: string }
 const liveColumns = [
   { key: 'name', label: 'مشتری' },
   { key: 'phone', label: 'موبایل', ltr: true },
@@ -57,7 +58,7 @@ const liveColumns = [
 ]
 async function fetchLive(): Promise<LiveRow[]> {
   // BIXY-04: GET /api/admin/customers (`view`, staff left out by the server) adds the KYC level and the account
-  // total since sign-up (D5). The wallet column comes with BIXY-05.
+  // total since sign-up (D5). QA-10: the balance is null (shown as «—») without «مالی».
   const r = await api<AdminCustomersResponse>('/api/admin/customers')
   return r.customers.map((u) => ({
     id: u.id,
@@ -66,11 +67,12 @@ async function fetchLive(): Promise<LiveRow[]> {
     status: u.status,
     created: new Date(u.createdAt).toLocaleDateString('fa-IR-u-ca-persian', { dateStyle: 'medium' }),
     level: levelLabel(r.levels, u.kycLevel),
+    wallet: u.walletBalanceIrr === null ? '—' : `${formatToman(toman(u.walletBalanceIrr))} تومان`,
     cap: `${formatToman(irrToToman(u.accountTotalIrr) ?? '0')} تومان`,
   }))
 }
 // ST-01: the live list has the same loading / empty / error states (15 s timeout) as every screen.
-const { data: live, state: liveState, retry: loadLive } = useScreen<LiveRow[]>('admin-customers-live', {
+const { data: live, state: liveState, error: liveError, retry: loadLive } = useScreen<LiveRow[]>('admin-customers-live', {
   load: fixturesOn || !canCustomer('view') ? undefined : fetchLive,
   isEmpty: (rows) => !rows.length,
 })
@@ -223,12 +225,12 @@ function confirmBlock() {
   <main v-else-if="!fixturesOn && liveState !== 'unavailable'" class="adm-page cus">
     <h1 class="cus__h1">مشتریان</h1>
     <Notice v-if="liveState === 'error'" tone="err" title="بارگذاری نشد">
-      اتصال را بررسی کنید و دوباره امتحان کنید.
+      {{ liveError instanceof ApiError ? errorMessage(liveError) : 'اتصال را بررسی کنید و دوباره امتحان کنید.' }}
       <template #action><Button variant="secondary" size="sm" icon="refresh" @click="loadLive">تلاش دوباره</Button></template>
     </Notice>
     <div v-else-if="liveState === 'loading' || !live" class="cus__live-wait" aria-busy="true"><Skeleton :height="48" /><Skeleton :height="48" /><Skeleton :height="48" /></div>
     <EmptyState v-else-if="liveState === 'empty'" title="هنوز موردی ثبت نشده" />
-    <DataTable v-else :columns="liveColumns" :rows="live.map((r) => ({ ...r, wallet: '—' }))" row-key="id" label="فهرست مشتریان">
+    <DataTable v-else :columns="liveColumns" :rows="live" row-key="id" label="فهرست مشتریان">
       <template #cell-phone="{ value }"><bdi class="bx-id" dir="ltr">{{ value }}</bdi></template>
       <template #cell-status="{ value }">
         <StatusChip :tone="value === 'active' ? 'ok' : 'err'" size="sm">{{ value === 'active' ? 'فعال' : 'مسدود' }}</StatusChip>

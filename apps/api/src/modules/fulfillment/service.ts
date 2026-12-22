@@ -131,12 +131,21 @@ export async function setRefundPolicy(db: Db, a: Actor, value: { deliveredRefund
   })
 }
 
+/**
+ * Client rule (2026-12-22): the bank returns the money of a disputed order, so the shop never pays it back a second
+ * time to the wallet. Once finance lifts the dispute (`releaseOrder`), refunds work again.
+ */
+function assertNotDisputed(o: OrderRow) {
+  if (o.status === 'DISPUTED' || o.holdReason === 'dispute') throw new AppError('ORDER_DISPUTED')
+}
+
 const REFUNDABLE: LineStatus[] = ['queued', 'in_progress', 'failed', 'delivered']
 
 /** Staff ask for a line refund; the line pauses (refund_pending) until finance decides. */
 export async function requestRefund(db: Db, ref: string, lineNo: number, a: Actor, reason: string) {
   return db.transaction(async (tx) => {
     const { o, l } = await lockRow(tx, ref, lineNo)
+    assertNotDisputed(o)
     if (!REFUNDABLE.includes(l.status)) throw new AppError('CONFLICT', { details: { reason: 'LINE_STATE', status: l.status } })
     if (l.status === 'delivered' && !(await refundPolicy(tx)).deliveredRefundable) throw new AppError('CONFLICT', { details: { reason: 'REFUND_NOT_ELIGIBLE' } })
     const [r] = await tx.insert(refunds).values({ orderId: o.id, lineId: l.id, amountIrr: l.lineTotalIrr, reason, previousLineStatus: l.status, requestedBy: a.id }).onConflictDoNothing().returning()
@@ -149,13 +158,14 @@ export async function requestRefund(db: Db, ref: string, lineNo: number, a: Acto
 }
 
 /** Appends a wallet transaction under a per-customer lock; the balance never goes below zero (CHECK). */
-export async function walletPost(tx: DbLike, userId: string, amountIrr: bigint, row: { kind: string; refundId?: string; orderId?: string; reason?: string; actorUserId?: string | null }) {
+export async function walletPost(tx: DbLike, userId: string, amountIrr: bigint, row: { kind: string; refundId?: string; paymentId?: string; orderId?: string; reason?: string; actorUserId?: string | null }) {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'bixyshop:wallet:' + userId}))`)
   const balance = await walletBalance(tx, userId)
+  if (balance + amountIrr < 0n) throw new AppError('WALLET_INSUFFICIENT')
   const [t] = await tx
     .insert(walletTransactions)
     // clock_timestamp (not the transaction start) so the listing order follows the lock order.
-    .values({ userId, amountIrr, balanceAfterIrr: balance + amountIrr, kind: row.kind, refundId: row.refundId ?? null, orderId: row.orderId ?? null, reason: row.reason ?? null, actorUserId: row.actorUserId ?? null, createdAt: sql`clock_timestamp()` })
+    .values({ userId, amountIrr, balanceAfterIrr: balance + amountIrr, kind: row.kind, refundId: row.refundId ?? null, paymentId: row.paymentId ?? null, orderId: row.orderId ?? null, reason: row.reason ?? null, actorUserId: row.actorUserId ?? null, createdAt: sql`clock_timestamp()` })
     .returning()
   return t!
 }
@@ -166,6 +176,25 @@ export async function walletBalance(db: DbLike, userId: string) {
     .from(walletTransactions)
     .where(and(eq(walletTransactions.userId, userId), eq(walletTransactions.status, 'done')))
   return BigInt(r?.b ?? '0')
+}
+
+export interface WalletPolicy {
+  topupMinIrr: string
+  topupMaxIrr: string | null
+  updatedAt: string | null
+}
+/** DECISIONS item 9: the minimum (and an optional maximum) top-up are admin settings. Default: the design's 50,000 toman. */
+export async function walletPolicy(db: DbLike): Promise<WalletPolicy> {
+  const [r] = await db.select().from(appSettings).where(eq(appSettings.key, 'wallet_policy'))
+  return r ? { ...(r.value as { topupMinIrr: string; topupMaxIrr: string | null }), updatedAt: r.updatedAt.toISOString() } : { topupMinIrr: '500000', topupMaxIrr: null, updatedAt: null }
+}
+export async function setWalletPolicy(db: Db, a: Actor, value: { topupMinIrr: string; topupMaxIrr: string | null }) {
+  return db.transaction(async (tx) => {
+    const before = await walletPolicy(tx)
+    await tx.insert(appSettings).values({ key: 'wallet_policy', value, updatedBy: a.id }).onConflictDoUpdate({ target: appSettings.key, set: { value, updatedBy: a.id, updatedAt: new Date() } })
+    await writeAudit(tx, { actorUserId: a.id, ipHash: a.ipHash, action: 'wallet.policy.change', targetType: 'setting', targetId: 'wallet_policy', metadata: { before: { min: before.topupMinIrr, max: before.topupMaxIrr }, after: { min: value.topupMinIrr, max: value.topupMaxIrr } } })
+    return walletPolicy(tx)
+  })
 }
 
 /** A refunded code line that never went out: its still-reserved vault rows go back on sale (delivered rows stay delivered). */
@@ -193,6 +222,7 @@ export async function decideRefund(db: Db, refundId: string, a: Actor, decision:
     if (r.requestedBy === a.id) throw new AppError('SEPARATION_OF_DUTIES')
     if (decision === 'reject' && !note) throw new AppError('VALIDATION_FAILED', { details: [{ path: 'reason', code: 'required', message: 'a rejection needs a reason' }] })
     const o = (await lockOrder(tx, r.orderId)) as OrderRow
+    if (decision === 'approve') assertNotDisputed(o) // a rejection stays possible, so an older request can be closed
     const now = new Date()
     const [u] = await tx.update(refunds).set({ status: decision === 'approve' ? 'approved' : 'rejected', decidedBy: a.id, decisionNote: note, decidedAt: now }).where(eq(refunds.id, r.id)).returning()
     const [l] = r.lineId ? await tx.select().from(orderLines).where(eq(orderLines.id, r.lineId)).for('update') : []

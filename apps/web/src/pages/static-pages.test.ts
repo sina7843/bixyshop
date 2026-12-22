@@ -47,9 +47,24 @@ describe('static pages with fixtures off (C1)', () => {
     const html = await render((await import('./admin/NoAccessView.vue')).default, '/admin/rates')
     expect(html).toContain('به «نرخ و سود» دسترسی ندارید')
     expect(html).toContain('دسترسی هر نقش را مدیر فروشگاه')
-    expect(html).toContain('رفتن به صف مشترک')
+    expect(html).toContain('رفتن به سفارش‌ها')
     expect(html).not.toContain('undefined')
     expect(html).not.toContain('aria-busy')
+  })
+
+  it.each([
+    ['fulfillment_operator', 'رفتن به صف مشترک'],
+    ['support_agent', 'رفتن به تیکت‌ها'],
+    ['finance_admin', 'رفتن به کیف پول و تراکنش‌ها'],
+  ] as const)('no-access offers %s a page the role can open (QA-27)', async (role, label) => {
+    const { permissionsFor } = await import('@bixyshop/shared')
+    const { setSession } = await import('@/lib/session')
+    setSession({ id: '1', phone: '+989121234567', displayName: null, roles: [role], permissions: permissionsFor([role]), isStaff: true, mfaVerified: true, mfaEnrolled: true }, 'tok')
+    try {
+      expect(await render((await import('./admin/NoAccessView.vue')).default, '/admin/settings/staff')).toContain(label)
+    } finally {
+      setSession(null, null)
+    }
   })
 })
 
@@ -73,6 +88,15 @@ describe('static pages with fixtures off (ST-02)', () => {
     expect(html).toContain(title)
     expect(html).not.toContain('#1042')
     expect(html).not.toContain('aria-busy')
+  })
+})
+
+describe('a real payment before the server answers', () => {
+  it.each(['/payment/result', '/account/wallet/result'])('%s?payment= never starts as a success', async (path) => {
+    const html = await render((await import('./store/PaymentResultPage.vue')).default, `${path}?payment=00000000-0000-4000-8000-000000000000`)
+    expect(html).not.toContain('پرداخت تأیید شد')
+    expect(html).not.toContain('کیف پول شارژ شد')
+    expect(html).toContain('پاسخ بانک هنوز نرسیده است')
   })
 })
 
@@ -109,6 +133,26 @@ describe('screens without an API in this build (ST-01)', () => {
     expect(html).toContain('این بخش هنوز آماده نیست')
     expect(html).toContain('داشبورد')
     expect(html).not.toContain('aria-busy')
+  })
+})
+
+describe('PageState errors (QA-07)', () => {
+  const page = async (e: unknown, path: string) => {
+    const { h, provide, ref } = await import('vue')
+    const { screenErrorKey } = await import('@/fixtures')
+    const PageState = (await import('@/components/PageState.vue')).default
+    return render({ setup: () => (provide(screenErrorKey, ref(e)), () => h(PageState, { state: 'error' })) }, path)
+  }
+  it('says «connection» only when no answer came', async () => {
+    const { ApiError } = await import('@/lib/api')
+    expect(await page(new Error('timeout'), '/games/x')).toContain('اتصال را بررسی کنید')
+    expect(await page(new ApiError(0, 'NETWORK', ''), '/games/x')).toContain('اتصال را بررسی کنید')
+    const missing = await page(new ApiError(404, 'NOT_FOUND', 'x'), '/account/support/999999')
+    expect(missing).toContain('پیدا نشد')
+    expect(missing).not.toContain('تلاش دوباره')
+    const conflict = await page(new ApiError(409, 'NOT_PURCHASABLE', 'این بسته الان قابل خرید نیست.'), '/checkout/verify')
+    expect(conflict).toContain('این بسته الان قابل خرید نیست.')
+    expect(conflict).toContain('بازگشت به سبد')
   })
 })
 

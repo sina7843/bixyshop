@@ -56,7 +56,7 @@ const startChat = () => openChat()
   <main class="contact">
     <div class="contact__title">
       <h1>تماس با ما</h1>
-      <p>سؤال یا مشکلی دارید؟ سریع‌ترین راه، گفت‌وگوی آنلاین است.</p>
+      <p>سؤال یا مشکلی دارید؟ گفت‌وگوی آنلاین را شروع کنید. اگر همکاری آنلاین نبود، پیامتان به‌صورت تیکت ثبت می‌شود.</p>
     </div>
 
     <div class="contact__cols">
@@ -65,7 +65,7 @@ const startChat = () => openChat()
           <BxPicture class="contact__chat-icon" :src="asset('Icons/icon-support.png')" alt="" />
           <div class="contact__chat-text">
             <b>گفت‌وگوی آنلاین</b>
-            <span>{{ isDesktop ? 'برای مهمان و عضو، بدون نیاز به ورود.' : 'برای مهمان و عضو، بدون نیاز به ورود' }}</span>
+            <span>{{ isDesktop ? 'بدون نیاز به ورود. اگر آنلاین نبودیم، پیامتان تیکت می‌شود.' : 'اگر آنلاین نبودیم، تیکت ثبت می‌شود' }}</span>
           </div>
           <Button variant="secondary" icon="chat" @click="startChat">{{ isDesktop ? 'شروع گفت‌وگو' : 'شروع' }}</Button>
         </section>
@@ -89,14 +89,11 @@ const startChat = () => openChat()
           </div>
           <TextField v-model:value="message" label="پیام" placeholder="پیامتان را بنویسید" multiline :rows="isDesktop ? 5 : 4" required :error="err(message)" :input-props="{ name: 'message' }" />
           <div class="contact__submit">
-            <span v-if="isDesktop" class="contact__note">شماره، ساعت پاسخ‌گویی و متن این صفحه از پنل مدیر تنظیم می‌شوند. مقادیر فعلی نمونه‌اند.</span>
             <Button variant="primary" size="lg" icon="send" :block="!isDesktop" :loading="sending" @click="send">ارسال پیام</Button>
           </div>
         </form>
       </section>
     </div>
-
-    <p v-if="!isDesktop" class="contact__note contact__note--center">شماره، ساعت پاسخ‌گویی و متن این صفحه از پنل مدیر تنظیم می‌شوند. مقادیر فعلی نمونه‌اند.</p>
   </main>
 </template>
 
@@ -196,6 +193,11 @@ h2 {
   color: var(--brand-fg);
   font-weight: 700;
 }
+@media (hover: hover) {
+  .contact__link:hover {
+    text-decoration-thickness: 2px;
+  }
+}
 .contact__pair {
   display: contents;
 }
@@ -204,9 +206,6 @@ h2 {
   font-size: 12px;
   line-height: 20px;
   color: var(--fg-3);
-}
-.contact__note--center {
-  text-align: center;
 }
 
 @media (min-width: 1200px) {
@@ -284,7 +283,7 @@ h2 {
   .contact__submit {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: 16px;
     flex-wrap: wrap;
   }

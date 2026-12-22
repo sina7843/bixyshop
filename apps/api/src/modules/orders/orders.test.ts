@@ -8,10 +8,11 @@ import type { FastifyInstance } from 'fastify'
 import { and, eq, sql } from 'drizzle-orm'
 import { DEFAULT_LEVELS, DEFAULT_LIMITS } from '@bixyshop/shared'
 import { buildApp } from '../../app'
-import { auditEvents, categories, deliveries, inventoryUnits, kycExposures, notifications, orders, riskFlags, smsOutbox, supplierBatches, suppliers } from '../../db/schema'
+import { auditEvents, categories, deliveries, inventoryUnits, kycExposures, notifications, opsAlerts, orders, refunds, riskFlags, smsOutbox, supplierBatches, suppliers, walletTransactions } from '../../db/schema'
 import { loginAs, testConfig, testDb } from '../../../test/helpers'
 import { MockPaymentProvider, paymentCallbackSignature } from '../payments/provider'
 import { reconcilePayments } from '../payments/service'
+import { walletBalance, walletPost } from '../fulfillment/service'
 import { sweepOrders } from './service'
 import { seedMockSale } from '../../cli/seed-mock-sale'
 
@@ -158,7 +159,9 @@ describe('payment proof', () => {
     const pay3 = await start(c.headers, o.id)
     await ok(call('POST', `/api/payments/mock/${authorityOf(pay3.redirectUrl)}/complete`, c.headers, { outcome: 'unknown' }))
     expect((await getOrder(c.headers, o.id)).status).toBe('PAYMENT_PENDING')
-    expect(await reconcilePayments(testDb, psp, new Date(Date.now() + 120_000))).toBe(1)
+    // As in server.ts: the sweep takes the provider from the root instance (QA-01), not from this test.
+    expect(app.payments).toBe(psp)
+    expect(await reconcilePayments(testDb, app.payments, new Date(Date.now() + 120_000))).toBe(1)
     const after = await getOrder(c.headers, o.id)
     expect(after.status).toBe('FULFILLMENT_PENDING')
     expect(after.payments.map((x: { status: string }) => x.status)).toEqual(['failed', 'failed', 'paid'])
@@ -407,6 +410,10 @@ describe('manual fulfilment, failures, disputes and refunds', () => {
     expect(await ok(call('GET', '/api/account/wallet', c.headers))).toMatchObject({ balanceIrr: '3000000', transactions: [{ kind: 'refund', kindFa: 'برگشت وجه', amountIrr: '3000000' }] })
     expect(JSON.stringify((await ok(call('GET', '/api/account/wallet', c.headers))).transactions)).not.toContain('منصرف') // internal reason is staff-only
     expect((await getOrder(c.headers, o.id)).status).toBe('REFUNDED')
+    // QA-10: the customers list shows the balance to finance only.
+    const listed = async (h: H) => (await ok(call('GET', '/api/admin/customers', h))).customers.find((x: { id: string }) => x.id === c.user.id)
+    expect((await listed(fin.headers)).walletBalanceIrr).toBe('3000000')
+    expect((await listed((await loginAs(['support_agent'])).headers)).walletBalanceIrr).toBeNull()
     const audits = (await testDb.select().from(auditEvents).where(sql`${auditEvents.action} like 'refund.%'`)).map((a) => a.action)
     expect(audits.sort()).toEqual(['refund.approve', 'refund.request'])
     // Refund policy: only `settings` changes it; delivered lines then become ineligible.
@@ -519,6 +526,193 @@ describe('review fixes: grace, vault failures, holds, wallet concurrency', () =>
     const after = wallet.transactions.map((t: { balanceAfterIrr: string }) => BigInt(t.balanceAfterIrr)).sort((x: bigint, y: bigint) => (x < y ? -1 : 1))
     expect(new Set(after.map(String)).size).toBe(3)
     expect(after[2]).toBe(6000000n)
+  })
+})
+
+// Owner and client answers of 2026-12-22: the wallet pays orders (alone or with the gateway) and can be topped up; a
+// disputed order is paid back by the bank only.
+describe('wallet payment', () => {
+  const fund = (userId: string, irr: bigint) => testDb.transaction((tx) => walletPost(tx, userId, irr, { kind: 'adjust', reason: 'test' }))
+  const balance = async (userId: string) => (await walletBalance(testDb, userId)).toString()
+  const debits = (userId: string) => testDb.select().from(walletTransactions).where(and(eq(walletTransactions.userId, userId), eq(walletTransactions.kind, 'payment')))
+  const pay = (h: H, orderId: string, method?: string) => call('POST', '/api/payments/start', h, { orderId, ...(method ? { method } : {}) })
+  const bank = (h: H, redirect: string, outcome: string) => ok(call('POST', `/api/payments/mock/${authorityOf(redirect)}/complete`, h, { outcome }))
+
+  it('wallet only: settled at once without the bank, debited once under parallel starts; too little money changes nothing', async () => {
+    const w = await world()
+    const p = await w.pkg({ type: 'code', priceIrr: '2500000', units: 3 })
+    const c = await loginAs(['customer'])
+    const o = await order(c.headers, [{ packageId: p.id }])
+    await fund(c.user.id, 2_400_000n)
+    const short = await pay(c.headers, o.id, 'wallet')
+    expect([short.statusCode, short.json().errorCode]).toEqual([409, 'WALLET_INSUFFICIENT'])
+    expect((await getOrder(c.headers, o.id))).toMatchObject({ status: 'PAYMENT_PENDING', payments: [] })
+    await fund(c.user.id, 1_100_000n)
+
+    const race = await Promise.all([pay(c.headers, o.id, 'wallet'), pay(c.headers, o.id, 'wallet')])
+    expect(race.map((r) => r.statusCode).sort()).toEqual([201, 409])
+    const won = race.find((r) => r.statusCode === 201)!.json()
+    expect(won.redirectUrl).toBe(`/payment/result?payment=${won.paymentId}`)
+    expect((await ok(call('GET', `/api/payments/${won.paymentId}`, c.headers))).payment).toMatchObject({ status: 'paid', amountIrr: '0', walletIrr: '2500000' })
+    expect(await getOrder(c.headers, o.id)).toMatchObject({ status: 'DELIVERED', lines: [{ status: 'delivered', codeAvailable: true }] })
+    expect(await debits(c.user.id)).toMatchObject([{ amountIrr: -2_500_000n, balanceAfterIrr: 1_000_000n, paymentId: won.paymentId, orderId: o.id }])
+    expect(await balance(c.user.id)).toBe('1000000')
+    const other = await loginAs(['customer'])
+    expect((await pay(other.headers, o.id, 'wallet')).statusCode).toBe(404)
+  })
+
+  it('mixed: the bank gets the rest, a failed attempt takes nothing, the retry keeps the split, success debits once', async () => {
+    const w = await world()
+    const p = await w.pkg({ priceIrr: '3000000' })
+    const c = await loginAs(['customer'])
+    const o = await order(c.headers, [{ packageId: p.id, fields: PLAYER }])
+    await fund(c.user.id, 1_000_000n)
+    const first = await ok(pay(c.headers, o.id, 'mixed'), 201)
+    expect(await ok(call('GET', `/api/payments/mock/${authorityOf(first.redirectUrl)}`, c.headers))).toMatchObject({ amountIrr: '2000000' })
+    // While the bank may still answer, another method is refused; the same one continues the same attempt.
+    const switched = await pay(c.headers, o.id, 'gateway')
+    expect(switched.json().details).toEqual({ reason: 'PAYMENT_IN_PROGRESS', orderId: o.id })
+    expect((await ok(pay(c.headers, o.id, 'mixed'), 201)).paymentId).toBe(first.paymentId)
+    await bank(c.headers, first.redirectUrl, 'failed')
+    expect((await getOrder(c.headers, o.id)).status).toBe('PAYMENT_FAILED')
+    expect(await balance(c.user.id)).toBe('1000000')
+
+    await fund(c.user.id, 5_000_000n) // more money must not turn a plain retry into a bigger wallet share
+    const second = await ok(pay(c.headers, o.id), 201)
+    const authority = authorityOf(second.redirectUrl)
+    expect(psp.peek(authority)!.amountIrr).toBe(2_000_000n)
+    await bank(c.headers, second.redirectUrl, 'success')
+    await Promise.all([1, 2, 3].map((i) => signed({ eventId: `evt-dup-mixed-${i}`, authority, status: 'OK' })))
+    expect(await debits(c.user.id)).toMatchObject([{ amountIrr: -1_000_000n, paymentId: second.paymentId }])
+    expect(await balance(c.user.id)).toBe('5000000')
+    expect(await getOrder(c.headers, o.id)).toMatchObject({ status: 'FULFILLMENT_PENDING', payments: [{ status: 'failed', walletIrr: '1000000' }, { status: 'paid', amountIrr: '2000000', walletIrr: '1000000' }] })
+  })
+
+  it('mixed paid too late, or with the wallet emptied meanwhile: only the bank part comes back, the share is never taken', async () => {
+    const w = await world()
+    const p = await w.pkg({ priceIrr: '3000000' })
+    const c = await loginAs(['customer'])
+    const o = await order(c.headers, [{ packageId: p.id, fields: PLAYER }])
+    await fund(c.user.id, 1_000_000n)
+    const late = await ok(pay(c.headers, o.id, 'mixed'), 201)
+    psp.complete(authorityOf(late.redirectUrl), 'unknown') // paid at the bank, callback lost
+    await sweepOrders(testDb, app.sms, new Date(Date.now() + 60 * 60_000))
+    expect((await getOrder(c.headers, o.id)).status).toBe('QUOTE_EXPIRED')
+    await reconcilePayments(testDb, psp, new Date(Date.now() + 61 * 60_000))
+    expect(await testDb.select().from(refunds).where(eq(refunds.orderId, o.id))).toMatchObject([{ amountIrr: 2_000_000n, reason: 'late_or_duplicate_payment' }])
+    expect(await balance(c.user.id)).toBe('1000000')
+
+    // The expired order left its row in the cart, so this one has two rows.
+    const o2 = await order(c.headers, [{ packageId: p.id, fields: PLAYER }])
+    expect(o2.totalIrr).toBe('6000000')
+    const second = await ok(pay(c.headers, o2.id, 'mixed'), 201)
+    await fund(c.user.id, -600_000n)
+    await bank(c.headers, second.redirectUrl, 'success')
+    expect((await getOrder(c.headers, o2.id)).status).toBe('PAYMENT_PENDING')
+    expect(await testDb.select().from(refunds).where(eq(refunds.orderId, o2.id))).toMatchObject([{ amountIrr: 5_000_000n }])
+    expect(await balance(c.user.id)).toBe('400000')
+  })
+
+  it('mixed with an empty wallet is a gateway payment; with enough money it is a wallet payment', async () => {
+    const w = await world()
+    const p = await w.pkg({ priceIrr: '1000000' })
+    const c = await loginAs(['customer'])
+    const o = await order(c.headers, [{ packageId: p.id, fields: PLAYER }])
+    const r = await ok(pay(c.headers, o.id, 'mixed'), 201)
+    expect(psp.peek(authorityOf(r.redirectUrl))!.amountIrr).toBe(1_000_000n)
+    await bank(c.headers, r.redirectUrl, 'cancel')
+    await fund(c.user.id, 1_000_000n)
+    expect((await ok(pay(c.headers, o.id, 'mixed'), 201)).redirectUrl).toMatch(/^\/payment\/result/)
+    expect(await balance(c.user.id)).toBe('0')
+  })
+})
+
+describe('wallet top-up', () => {
+  const topup = (h: H, amountIrr: string) => call('POST', '/api/account/wallet/topups', h, { amountIrr })
+  const state = (h: H, id: string) => ok(call('GET', `/api/account/wallet/topups/${id}`, h))
+  const bank = (h: H, redirect: string, outcome: string) => ok(call('POST', `/api/payments/mock/${authorityOf(redirect)}/complete`, h, { outcome }))
+
+  it('credits the wallet once, only after a verified payment; the minimum is an admin setting', async () => {
+    const c = await loginAs(['customer'])
+    expect((await topup(c.headers, '499990')).statusCode).toBe(422)
+    expect((await topup(c.headers, '500005')).statusCode).toBe(422) // not a whole toman
+    const t = await ok(topup(c.headers, '2000000'), 201)
+    expect(await state(c.headers, t.paymentId)).toMatchObject({ payment: { status: 'created', amountIrr: '2000000' }, balanceIrr: '0' })
+    expect((await call('GET', `/api/account/wallet/topups/${t.paymentId}`, (await loginAs(['customer'])).headers)).statusCode).toBe(404)
+    expect((await call('GET', `/api/payments/${t.paymentId}`, c.headers)).statusCode).toBe(404)
+    expect((await bank(c.headers, t.redirectUrl, 'success')).redirect).toBe(`/account/wallet/result?payment=${t.paymentId}`)
+    await Promise.all([1, 2].map((i) => signed({ eventId: `evt-topup-dup-${i}`, authority: authorityOf(t.redirectUrl), status: 'OK' })))
+    expect(await state(c.headers, t.paymentId)).toMatchObject({ payment: { status: 'paid' }, balanceIrr: '2000000' })
+    expect(await ok(call('GET', '/api/account/wallet', c.headers))).toMatchObject({ balanceIrr: '2000000', topup: { minIrr: '500000', maxIrr: null }, transactions: [{ kind: 'topup', kindFa: 'شارژ کیف پول', amountIrr: '2000000' }] })
+
+    const boss = await loginAs(['super_admin'])
+    const fin = await loginAs(['finance_admin'])
+    expect((await call('PUT', '/api/admin/settings/wallet', fin.headers, { topupMinIrr: '1000000', topupMaxIrr: null })).statusCode).toBe(403)
+    expect((await call('PUT', '/api/admin/settings/wallet', boss.headers, { topupMinIrr: '1000000', topupMaxIrr: '500000' })).statusCode).toBe(422)
+    await ok(call('PUT', '/api/admin/settings/wallet', boss.headers, { topupMinIrr: '1000000', topupMaxIrr: '3000000' }))
+    expect((await topup(c.headers, '900000')).statusCode).toBe(422)
+    expect((await topup(c.headers, '3000010')).statusCode).toBe(422)
+  })
+
+  it('failed, pending, lost and wrong-amount answers: nothing is credited without proof, a lost callback is reconciled', async () => {
+    const c = await loginAs(['customer'])
+    const failed = await ok(topup(c.headers, '1000000'), 201)
+    await bank(c.headers, failed.redirectUrl, 'failed')
+    expect(await state(c.headers, failed.paymentId)).toMatchObject({ payment: { status: 'failed' }, balanceIrr: '0' })
+    const wrong = await ok(topup(c.headers, '1000000'), 201)
+    await bank(c.headers, wrong.redirectUrl, 'wrong_amount')
+    expect(await state(c.headers, wrong.paymentId)).toMatchObject({ payment: { status: 'failed' }, balanceIrr: '0' })
+    expect((await testDb.select().from(opsAlerts)).map((a) => a.dedupeKey)).toEqual([`topup_mismatch:${wrong.paymentId}`])
+    const pending = await ok(topup(c.headers, '1000000'), 201)
+    await bank(c.headers, pending.redirectUrl, 'pending')
+    expect((await state(c.headers, pending.paymentId)).payment.status).toBe('pending')
+    expect(await ok(call('POST', `/api/account/wallet/topups/${pending.paymentId}/recheck`, c.headers))).toMatchObject({ payment: { status: 'paid' }, balanceIrr: '1000000' })
+    const lost = await ok(topup(c.headers, '1000000'), 201)
+    await bank(c.headers, lost.redirectUrl, 'unknown')
+    await reconcilePayments(testDb, psp, new Date(Date.now() + 2 * 60_000))
+    expect(await state(c.headers, lost.paymentId)).toMatchObject({ payment: { status: 'paid' }, balanceIrr: '2000000' })
+  })
+
+  it("a top-up with someone else's card, or charged back, holds later wallet orders until a reviewer releases them", async () => {
+    const w = await world()
+    const p = await w.pkg({ type: 'code', priceIrr: '1000000' })
+    const c = await loginAs(['customer'])
+    const t = await ok(topup(c.headers, '2000000'), 201)
+    await bank(c.headers, t.redirectUrl, 'payer_mismatch')
+    const o = await order(c.headers, [{ packageId: p.id }])
+    await ok(call('POST', '/api/payments/start', c.headers, { orderId: o.id, method: 'wallet' }), 201)
+    expect(await getOrder(c.headers, o.id)).toMatchObject({ status: 'FULFILLMENT_PENDING', held: true, lines: [{ status: 'queued' }] })
+    const risk = await loginAs(['risk_reviewer'])
+    await ok(call('POST', `/api/admin/orders/${o.number}/release`, risk.headers, { note: 'بررسی شد' }))
+    expect((await getOrder(c.headers, o.id)).status).toBe('DELIVERED')
+
+    expect((await ok(signed({ eventId: 'evt-topup-chargeback', authority: authorityOf(t.redirectUrl), kind: 'chargeback' }))).disputed).toBe(true)
+    expect((await testDb.select().from(riskFlags).where(eq(riskFlags.userId, c.user.id))).map((f) => f.kind).sort()).toEqual(['chargeback', 'payer_mismatch'])
+    expect((await testDb.select().from(opsAlerts)).map((a) => a.dedupeKey)).toContain(`topup_chargeback:${t.paymentId}`)
+  })
+})
+
+describe('bank dispute: the bank pays back, the wallet does not', () => {
+  it('no refund request or approval while disputed, an older request can be rejected, refunds work after the release', async () => {
+    const w = await world()
+    const p = await w.pkg({ priceIrr: '1000000' })
+    const c = await loginAs(['customer'])
+    const o = await order(c.headers, [{ packageId: p.id, fields: PLAYER }, { packageId: p.id, fields: PLAYER }])
+    const s = await start(c.headers, o.id)
+    await ok(call('POST', `/api/payments/mock/${authorityOf(s.redirectUrl)}/complete`, c.headers, { outcome: 'success' }))
+    const [fin, fin2] = [await loginAs(['finance_admin']), await loginAs(['finance_admin'])]
+    const ask = (row: number) => call('POST', `/api/admin/orders/${o.number}/rows/${row}/refund`, fin.headers, { reason: 'مشتری منصرف شد' })
+    const before = (await ok(ask(1), 201)).refund
+    await ok(signed({ eventId: 'evt-dispute-refund', authority: authorityOf(s.redirectUrl), kind: 'chargeback' }))
+    expect((await ask(2)).json().errorCode).toBe('ORDER_DISPUTED')
+    expect((await call('POST', `/api/admin/refunds/${before.id}/approve`, fin2.headers, {})).json().errorCode).toBe('ORDER_DISPUTED')
+    expect((await ok(call('GET', '/api/account/wallet', c.headers))).balanceIrr).toBe('0')
+    await ok(call('POST', `/api/admin/refunds/${before.id}/reject`, fin2.headers, { reason: 'بانک برمی‌گرداند' }))
+    expect((await getOrder(c.headers, o.id)).status).toBe('DISPUTED')
+    await ok(call('POST', `/api/admin/orders/${o.number}/release`, fin.headers, { note: 'اعتراض رد شد' }))
+    const again = (await ok(ask(1), 201)).refund
+    await ok(call('POST', `/api/admin/refunds/${again.id}/approve`, fin2.headers, {}))
+    expect((await ok(call('GET', '/api/account/wallet', c.headers))).balanceIrr).toBe('1000000')
   })
 })
 

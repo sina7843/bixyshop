@@ -19,7 +19,7 @@ is refused by config in every environment. Decisions and client-voice conflicts:
 | `refunds` | line refunds (staff) and late/duplicate payment refunds (system); one open-or-approved per line and per payment (partial unique indexes); method `wallet` |
 | `wallet_transactions` | append-only ledger; `balance_after_irr` ≥ 0 (CHECK); `refund_id` unique (credited once); internal `reason` staff-only |
 | `notifications` | in-app notifications and the SMS outbox (`sms_sent_at`) |
-| `app_settings` | `refund_policy` `{ deliveredRefundable, note }` |
+| `app_settings` | `refund_policy` `{ deliveredRefundable, note }`; `wallet_policy` `{ topupMinIrr, topupMaxIrr }` (default 500,000 IRR, no maximum) |
 
 ## Order lifecycle (shared `orders.ts`)
 
@@ -47,7 +47,7 @@ exception grant (`recheckHeldOrders`).
 
 | Route | Notes |
 | --- | --- |
-| `POST /api/payments/start { orderId }` | owner; order PAYMENT_PENDING/PAYMENT_FAILED within its deadline (else `QUOTE_EXPIRED`); a held order → `KYC_REQUIRED`/`KYC_REVIEW_REQUIRED`; the stored gate decision must be READY; returns the live attempt if one exists. 201 `{ paymentId, redirectUrl }`. Production: `PAYMENT_UNAVAILABLE` 503 |
+| `POST /api/payments/start { orderId, method? }` | owner; order PAYMENT_PENDING/PAYMENT_FAILED within its deadline (else `QUOTE_EXPIRED`); a held order → `KYC_REQUIRED`/`KYC_REVIEW_REQUIRED`; the stored gate decision must be READY; returns the live attempt if one exists. 201 `{ paymentId, redirectUrl }`. Production: `PAYMENT_UNAVAILABLE` 503 |
 | `GET /api/payments/:id`, `POST /api/payments/:id/recheck` | owner; status from the database; recheck verifies with the provider |
 | `POST /api/webhooks/payment-provider` | no session. `x-payment-timestamp` (±300 s) + `x-payment-signature` = hex HMAC-SHA256(key, `${ts}.${rawBody}`); body `{ eventId, authority, kind: payment|chargeback, status? }`. Duplicate event → `{ duplicate: true }`. A payment callback is only a hint: the server verifies with the provider |
 | `GET /api/payments/mock/:authority`, `POST …/complete { outcome }` | non-production and mock provider only; outcomes `success`, `failed`, `cancel`, `pending`, `unknown` (no callback), `payer_mismatch`, `wrong_amount` |
@@ -88,12 +88,39 @@ stray holds, raises `incident.overdue` 30 min past a line's ETA (`tab=overdue`) 
 | Route | Permission |
 | --- | --- |
 | `GET /api/admin/refunds?status=requested|decided` | `finance` |
-| `POST /api/admin/refunds/:id/approve { note? }`, `/reject { reason }` | `finance`, never the requester (`SEPARATION_OF_DUTIES`); a second decision 409 |
+| `POST /api/admin/refunds/:id/approve { note? }`, `/reject { reason }` | `finance`, never the requester (`SEPARATION_OF_DUTIES`); a second decision 409; approval of a disputed order 409 `ORDER_DISPUTED` |
+| `GET /api/admin/settings/wallet`, `PUT { topupMinIrr, topupMaxIrr }` | read `finance`/`settings`, change `settings` (API only, no screen yet) |
 | `GET /api/admin/settings/refund-policy`, `PUT { deliveredRefundable, note }` | read `finance`/`settings`, change `settings` |
 | `GET /api/account/wallet` | the customer: balance + history (no internal reason) |
 | `GET /api/admin/wallet/transactions` | `finance` |
 
 Approval credits the wallet once (unique refund id, per-customer advisory lock) and marks the line refunded.
+
+## Wallet payment, top-up and disputes (2026-12-22, migration 0012)
+
+One payment row = one attempt: `amount_irr` goes through the provider, `wallet_irr` is the wallet share, and the row
+belongs to an order (`order_id`) or to a top-up (`topup_user_id`), never both (CHECK `payments_target`).
+`wallet_transactions.payment_id` is unique: a payment debits or credits the wallet at most once.
+
+- `method` on `POST /api/payments/start`: `gateway` | `wallet` | `mixed`. Without it, a live attempt continues; else the
+  retry keeps the last attempt's split (never a bigger share). `mixed` with an empty wallet = gateway; `mixed` with
+  enough money = wallet.
+- `wallet`: stock, debit, PAID and delivery in one transaction (`provider` `wallet`, `amount_irr` 0), no bank; the
+  redirect is `/payment/result?payment=`. Too little money: 409 `WALLET_INSUFFICIENT`, nothing changes.
+- `mixed`: the share is only written on the attempt. It is taken in the transaction that applies the verified bank
+  payment (`settleOrder`), so a failed, expired or unanswered attempt has nothing to give back. A payment that can no
+  longer be settled (order expired, stock gone, wallet emptied) refunds the bank part only.
+- Another method while an attempt is live: 409 `CONFLICT` `PAYMENT_IN_PROGRESS` (the bank may still answer).
+- The KYC gate, the checkout pause and the production lock (`PAYMENT_UNAVAILABLE`) cover the wallet too.
+- Top-up: `POST /api/account/wallet/topups { amountIrr }` (whole tomans, within `wallet_policy`) → `{ paymentId,
+  redirectUrl }`; `GET /api/account/wallet/topups/:id` and `POST …/recheck` (own top-ups). Same callback, verification
+  and reconciliation as an order payment; credited once, only when verified.
+- Risk: a top-up paid with someone else's card raises `payer_mismatch`; a charged-back top-up raises `chargeback` and a
+  critical finance alert (the balance is not changed automatically). While either flag is open, an order paid with
+  wallet money is held (`hold_reason` `wallet_risk`) until `verification` releases it.
+- Dispute (client rule: the bank returns the money, the shop does nothing): while an order is DISPUTED, a refund request
+  or approval is refused with `ORDER_DISPUTED`; a rejection still works; after `finance` releases the order, refunds
+  work again.
 
 ## Review fixes (acceptance pass, 2026-12-17)
 
@@ -130,5 +157,5 @@ Approval credits the wallet once (unique refund id, per-customer advisory lock) 
 - Real loaders (fixtures off): `/cart`, `/account/orders`, `/account/orders/:id` (+ one-time code, pay, timeline),
   `/account/wallet`, `/payment/result?payment=` (polls), `/admin/orders`, `/admin/orders/:id`, `/admin/queue`,
   `/admin/wallet` (refund decisions). `GamePage` «افزودن به سبد», `CheckoutVerifyPage` «پرداخت».
-- Still «not connected» (not built): coupons, wallet payment and top-up, manual wallet adjustment (D8), export,
+- Still «not connected» (not built): coupons, manual wallet adjustment (D8), export,
   bulk assign, internal notes, «رمز» reveal (V-04, PRD-01).

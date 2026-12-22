@@ -1,4 +1,4 @@
-import { computed, shallowRef, toValue, watch, type ComputedRef, type MaybeRefOrGetter, type Ref } from 'vue'
+import { computed, getCurrentInstance, provide, shallowRef, toValue, watch, type ComputedRef, type InjectionKey, type MaybeRefOrGetter, type Ref } from 'vue'
 
 // Design fixtures: the exact sample data of each approved design board (design handoff, pages/source),
 // one file per screen id in ./screens. Dev and staging builds only: with __DESIGN_TOOLS__ false the
@@ -36,6 +36,9 @@ export type ScreenState = 'loading' | 'ready' | 'empty' | 'error' | 'unavailable
 /** A request that has not answered by then counts as failed. */
 export const SCREEN_TIMEOUT_MS = 15_000
 
+/** QA-07: why the page's last load failed; useScreen provides it, PageState words it. */
+export const screenErrorKey: InjectionKey<Ref<unknown>> = Symbol('screenError')
+
 /**
  * ST-01: data + state of one screen. `load` is the screen's real API loader; a screen without one is
  * `unavailable` (fixtures off) until its stage adds it (docs/stage-notes/README.md). `?fixture=error` fails
@@ -44,9 +47,11 @@ export const SCREEN_TIMEOUT_MS = 15_000
 export function useScreen<T>(
   screenId: MaybeRefOrGetter<string>,
   opts: { load?: () => Promise<T>; isEmpty?: (data: T) => boolean } = {},
-): { data: Ref<T | null>; state: Ref<ScreenState>; retry: () => Promise<void> } {
+): { data: Ref<T | null>; state: Ref<ScreenState>; error: Ref<unknown>; retry: () => Promise<void> } {
   const data = shallowRef<T | null>(null)
   const state = shallowRef<ScreenState>('loading')
+  const error = shallowRef<unknown>(null)
+  if (getCurrentInstance()) provide(screenErrorKey, error)
   let failedOnce = false
   let run = 0
 
@@ -62,8 +67,10 @@ export function useScreen<T>(
       if (mine !== run) return
       data.value = d
       state.value = opts.isEmpty?.(d) ? 'empty' : 'ready'
-    } catch {
-      if (mine === run) state.value = 'error'
+    } catch (e) {
+      if (mine !== run) return
+      error.value = e
+      state.value = 'error'
     } finally {
       clearTimeout(timer)
     }
@@ -98,5 +105,5 @@ export function useScreen<T>(
   }
 
   watch(() => toValue(screenId), () => void retry(), { immediate: true })
-  return { data, state, retry }
+  return { data, state, error, retry }
 }

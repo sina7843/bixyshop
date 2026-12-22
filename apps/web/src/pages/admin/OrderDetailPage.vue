@@ -9,7 +9,7 @@ export interface DeliveryRowItem {
   price?: number
   account: DeliveryAccountItem[]
   payment: DeliveryPaymentStatus
-  fulfillment: DeliveryFulfillmentStatus
+  fulfillment: DeliveryFulfillmentStatus | null
   updated: string
   /** V-04: the signed-in staff is the row's assignee (server-computed). */
   mine?: boolean
@@ -30,12 +30,14 @@ import { faDigits, formatToman } from '@/lib/format'
 import { isDesktop } from '@/lib/viewport'
 import { copied, notConnected, toast } from '@/lib/toast'
 import { can } from '@/lib/session'
+import { DEFAULT_LEVELS, levelName } from '@bixyshop/shared'
 import { api, errorMessage } from '@/lib/api'
 import { accountOf, adminOrder, faWhen, lineChip, orderChip, paymentChip, rowAction, toman, LINE_STATUS_FA, ORDER_STATUS_FA } from '@/lib/orders'
 
 type Fixture = typeof import('@/fixtures/screens/s5-admin-order-detail').default
 type Screen = Omit<Fixture, 'loginRow' | 'split'> & { loginRow?: DeliveryRowItem; split?: Fixture['split']; live?: { ref: string; staff: { id: string; name: string }[]; status: string; held: string | null } }
 
+const HOLD_FA: Record<string, string> = { dispute: 'اعتراض بانکی', payer_mismatch: 'کارت پرداخت‌کننده‌ی دیگر', wallet_risk: 'بررسی کیف پول مشتری' }
 const route = useRoute()
 // BIXY-05 loader: the order with its rows (= fulfilment jobs), payments and history; identifiers only with `fulfil`.
 async function load(): Promise<Screen> {
@@ -51,9 +53,9 @@ async function load(): Promise<Screen> {
     placedAt: faWhen(o.createdAt),
     customer: [
       { label: 'موبایل', value: d.customer.phone, ltr: true, copy: true },
-      { label: 'سطح احراز', value: `سطح ${faDigits(d.customer.level)} (لازم برای این سفارش: ${faDigits(o.requiredLevel)})` },
+      { label: 'سطح احراز', value: `${levelName(DEFAULT_LEVELS, d.customer.level)} (لازم برای این سفارش: ${levelName(DEFAULT_LEVELS, o.requiredLevel)})` },
       { label: 'سفارش‌های پرداخت‌شده', value: `${faDigits(d.customer.paidOrders)} سفارش` },
-      { label: 'وضعیت سفارش', value: ORDER_STATUS_FA[o.status] + (o.holdReason ? ` (توقف: ${o.holdReason === 'dispute' ? 'اعتراض بانکی' : 'کارت پرداخت‌کننده‌ی دیگر'})` : '') },
+      { label: 'وضعیت سفارش', value: ORDER_STATUS_FA[o.status] + (o.holdReason ? ` (توقف: ${HOLD_FA[o.holdReason] ?? o.holdReason})` : '') },
     ],
     rows: o.lines.map((l) => ({
       index: l.lineNo,
@@ -89,6 +91,8 @@ const busy = ref<string | null>(null)
 // C2: the customer's phone (the «موبایل» row) carries the context to tickets and the customer file.
 const customerPhone = computed(() => String(fx.value?.customer.find((i) => i.label === 'موبایل')?.value ?? ''))
 
+// A disputed order is paid back by the bank: no wallet refund (the server refuses it too).
+const canRefund = computed(() => live.value?.held !== 'dispute')
 // DS-12: a row refund runs only after the confirm dialog.
 const refundRow = ref<DeliveryRowItem | null>(null)
 function confirmRefund() {
@@ -154,7 +158,7 @@ async function act(action: 'done' | 'followup' | 'refund' | 'assign' | 'reassign
         <h1>سفارش <bdi class="bx-id">{{ fx.number }}</bdi></h1>
         <template v-if="isDesktop">
           <PaymentChip :status="fx.payment" />
-          <FulfillmentChip :status="fx.fulfillment" />
+          <FulfillmentChip v-if="fx.fulfillment" :status="fx.fulfillment" />
           <span class="od-date">ثبت: {{ fx.placedAt }}</span>
         </template>
         <IconButton @click="menuOpen = true" v-else icon="dots" label="اقدام‌های بیشتر" variant="ghost" />
@@ -168,7 +172,7 @@ async function act(action: 'done' | 'followup' | 'refund' | 'assign' | 'reassign
 
     <div v-if="!isDesktop" class="od-chips">
       <PaymentChip :status="fx.payment" size="sm" />
-      <FulfillmentChip :status="fx.fulfillment" size="sm" />
+      <FulfillmentChip v-if="fx.fulfillment" :status="fx.fulfillment" size="sm" />
       <span class="od-date">{{ fx.placedAt }}</span>
     </div>
 
@@ -181,7 +185,7 @@ async function act(action: 'done' | 'followup' | 'refund' | 'assign' | 'reassign
           <div v-if="r.fulfillment === 'progress'" class="od-actions">
             <Button class="od-actions__wide" variant="primary" :size="isDesktop ? 'sm' : 'md'" :block="!isDesktop" icon="check" :loading="busy === `done-${r.index}`" @click="act('done', r.index)">ثبت انجام ردیف {{ faDigits(r.index) }}</Button>
             <Button variant="ghost" :size="isDesktop ? 'sm' : 'md'" icon="alert" :loading="busy === `followup-${r.index}`" @click="act('followup', r.index)">نیازمند پیگیری</Button>
-            <Button variant="ghost" :size="isDesktop ? 'sm' : 'md'" icon="refresh" :loading="busy === `refund-${r.index}`" @click="refundRow = r">{{ isDesktop ? 'برگشت وجه این ردیف' : 'برگشت وجه' }}</Button>
+            <Button v-if="canRefund" variant="ghost" :size="isDesktop ? 'sm' : 'md'" icon="refresh" :loading="busy === `refund-${r.index}`" @click="refundRow = r">{{ isDesktop ? 'برگشت وجه این ردیف' : 'برگشت وجه' }}</Button>
             <template v-if="canAssign">
               <Button variant="ghost" :size="isDesktop ? 'sm' : 'md'" icon="user" :loading="busy === `reassign-${r.index}`" @click="moveRow = { kind: 'reassign', row: r }">تغییر مسئول</Button>
               <Button variant="ghost" :size="isDesktop ? 'sm' : 'md'" icon="layers" :loading="busy === `unassign-${r.index}`" @click="moveRow = { kind: 'unassign', row: r }">برگشت به صف</Button>
@@ -190,7 +194,7 @@ async function act(action: 'done' | 'followup' | 'refund' | 'assign' | 'reassign
           </div>
           <div v-else-if="r.fulfillment === 'queue'" class="od-actions">
             <Button variant="secondary" :size="isDesktop ? 'sm' : 'md'" icon="user" :loading="busy === `assign-${r.index}`" @click="act('assign', r.index)">{{ isDesktop ? 'تخصیص به همکار' : 'تخصیص' }}</Button>
-            <Button variant="ghost" :size="isDesktop ? 'sm' : 'md'" icon="refresh" :loading="busy === `refund-${r.index}`" @click="refundRow = r">{{ isDesktop ? 'برگشت وجه این ردیف' : 'برگشت وجه' }}</Button>
+            <Button v-if="canRefund" variant="ghost" :size="isDesktop ? 'sm' : 'md'" icon="refresh" :loading="busy === `refund-${r.index}`" @click="refundRow = r">{{ isDesktop ? 'برگشت وجه این ردیف' : 'برگشت وجه' }}</Button>
           </div>
         </div>
 
@@ -235,7 +239,7 @@ async function act(action: 'done' | 'followup' | 'refund' | 'assign' | 'reassign
             <Button v-if="r.secret && r.mine" variant="ghost" block icon="eye" @click="fromMenu(() => revealSecret(r.index))">نمایش رمز</Button>
           </template>
           <Button v-else variant="ghost" block icon="user" @click="fromMenu(() => act('assign', r.index))">تخصیص به همکار</Button>
-          <Button variant="ghost" block icon="refresh" @click="fromMenu(() => (refundRow = r))">برگشت وجه این ردیف</Button>
+          <Button v-if="canRefund" variant="ghost" block icon="refresh" @click="fromMenu(() => (refundRow = r))">برگشت وجه این ردیف</Button>
         </section>
       </div>
     </FormDialog>

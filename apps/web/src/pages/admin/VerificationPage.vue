@@ -184,10 +184,10 @@ if (fixturesOn && route.query.open) {
             <b class="vf-dhead__title">{{ v.title }}</b>
             <span class="vf-dhead__meta">{{ v.meta }}</span>
           </div>
-          <VerificationChip :status="fx.status" />
+          <VerificationChip v-if="!live || live.detail" :status="fx.status" />
         </div>
 
-        <Notice tone="info" title="چرا احراز لازم شد">{{ v.notice }}</Notice>
+        <Notice v-if="!live || live.detail" tone="info" title="چرا احراز لازم شد">{{ v.notice }}</Notice>
 
         <div v-if="!live || live.detail" class="vf-cols">
           <section class="vf-card">
@@ -231,7 +231,7 @@ if (fixturesOn && route.query.open) {
         </section>
       </component>
     </div>
-"    <!-- DESIGN REVIEW NEEDED: F-UI-13 -->
+    <!-- DESIGN REVIEW NEEDED: F-UI-13 -->
     <FormDialog v-if="reviseOpen" title="درخواست اصلاح مدارک" submit-label="فرستادن درخواست اصلاح" @submit="sendRevise" @close="reviseOpen = false">
       <Select v-model:value="sheet.reason" label="علت اصلاح" placeholder="انتخاب کنید" :options="fx.reasons" :error="sheet.error || undefined" @change="sheet.error = ''" />
       <TextField v-model:value="sheet.message" label="توضیح برای مشتری" multiline :rows="3" :placeholder="fx.messagePlaceholder" help="مشتری این متن را در صفحه احراز و پیامک می‌بیند." />

@@ -21,6 +21,7 @@ const router = useRouter()
 async function load(): Promise<Screen> {
   const { order: o } = await orderGet(String(route.params.orderId ?? ''))
   const delivered = o.lines.filter((l) => l.status === 'delivered').length
+  const paid = o.payments.find((p) => p.status === 'paid')
   return {
     user: 'حساب من',
     cartCount: 0,
@@ -28,7 +29,7 @@ async function load(): Promise<Screen> {
     payment: paymentChip(o.status, o.payments),
     meta: `${faWhen(o.createdAt)}، ${faDigits(o.lines.length)} ردیف، ${faDigits(delivered)} ردیف واریز شد`,
     rows: o.lines.map((l) => ({ index: l.lineNo, of: o.lines.length, pkg: l.label, game: l.gameName, account: accountOf(l), payment: paymentChip(o.status, o.payments), fulfillment: lineChip(l.status), updated: lineUpdated(l) })),
-    pay: { total: toman(o.totalIrr), fromWallet: 0, fromGateway: toman(o.totalIrr), coupon: '', gatewayRef: o.payments.find((p) => p.status === 'paid')?.refId ?? '' },
+    pay: { total: toman(o.totalIrr), fromWallet: toman(paid?.walletIrr), fromGateway: toman(paid?.amountIrr), coupon: '', gatewayRef: paid?.refId ?? '' },
     live: o,
   } as unknown as Screen
 }
@@ -51,6 +52,8 @@ const pay = computed(() => {
   if (live.value)
     return [
       { label: 'مبلغ کل', value: tomanText(p.total) },
+      ...(p.fromWallet ? [{ label: 'از کیف پول', value: tomanText(p.fromWallet) }] : []),
+      ...(p.fromWallet && p.fromGateway ? [{ label: 'از درگاه', value: tomanText(p.fromGateway) }] : []),
       { label: 'وضعیت', value: ORDER_STATUS_FA[live.value.status] },
       ...(p.gatewayRef ? [{ label: 'کد پیگیری درگاه', value: p.gatewayRef, ltr: true, copy: true }] : []),
     ]

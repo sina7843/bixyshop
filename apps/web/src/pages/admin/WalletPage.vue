@@ -10,15 +10,15 @@ import { formatToman } from '@/lib/format'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected, toast } from '@/lib/toast'
 import { errorMessage } from '@/lib/api'
-import { adminRefunds, adminWalletTx, faWhen, refundDecide, toman } from '@/lib/orders'
+import { adminRefunds, adminWalletTx, faWhen, refundDecide, refundReasonFa, toman } from '@/lib/orders'
 import { faDigits } from '@/lib/format'
 
 type Fixture = typeof import('@/fixtures/screens/s5-admin-wallet').default
 type Pending = Fixture['pending'][number] & { id?: string; mine?: boolean }
 const KIND_TONE: Record<string, string> = { refund: 'info', adjust: 'warn', topup: 'ok', payment: 'neutral' }
 
-// BIXY-05 loader (finance): refunds waiting for a second person, and the wallet ledger. Manual adjustment (D8) and
-// top-ups are not built; their form stays and answers «not connected».
+// BIXY-05 loader (finance): refunds waiting for a second person, and the wallet ledger. Manual adjustment (D8)
+// is not built; its form stays and answers «not connected».
 async function load(): Promise<Fixture> {
   const [{ refunds }, { transactions }] = [await adminRefunds('requested'), await adminWalletTx()]
   const pending = refunds.map((r) => ({
@@ -26,7 +26,7 @@ async function load(): Promise<Fixture> {
     mine: r.mine,
     title: r.lineNo ? `سفارش ${r.number}، ردیف ${faDigits(r.lineNo)} (${r.label})` : `سفارش ${r.number}، پرداخت دیرهنگام یا تکراری`,
     order: String(r.number),
-    meta: `${r.reason}، ${faWhen(r.createdAt)}${r.mine ? '، درخواست شما (تأیید با همکار دیگر)' : ''}`,
+    meta: `${refundReasonFa(r.reason)}، ${faWhen(r.createdAt)}${r.mine ? '، درخواست شما (تأیید با همکار دیگر)' : ''}`,
     amount: toman(r.amountIrr),
   }))
   const total = (n: number) => `${formatToman(n)}`
@@ -37,7 +37,7 @@ async function load(): Promise<Fixture> {
     pending,
     tx: transactions.map((t) => {
       const a = toman(t.amountIrr)
-      return { ref: t.id.slice(0, 8).toUpperCase(), date: faWhen(t.createdAt), phone: t.phone ?? '', note: t.reason ?? '', kind: t.kindFa, tone: KIND_TONE[t.kind] ?? 'neutral', amount: (a < 0 ? '−' : '+') + total(Math.abs(a)), credit: a >= 0, by: 'سیستم', status: t.status }
+      return { ref: t.id.slice(0, 8).toUpperCase(), date: faWhen(t.createdAt), phone: t.phone ?? '', note: refundReasonFa(t.reason ?? ''), kind: t.kindFa, tone: KIND_TONE[t.kind] ?? 'neutral', amount: (a < 0 ? '−' : '+') + total(Math.abs(a)), credit: a >= 0, by: 'سیستم', status: t.status }
     }),
     pages: 1,
     adjust: { kinds: [{ value: 'add', label: 'افزایش' }, { value: 'sub', label: 'کاهش' }], kind: 'add', phone: '', customer: '', balance: 0, amount: '', reasonPlaceholder: 'اصلاح دستی هنوز فعال نیست' },
@@ -130,7 +130,7 @@ const adjustWrap = computed(() =>
     <div class="wal-head">
       <div class="wal-head__text">
         <h1>کیف پول و تراکنش‌ها</h1>
-        <p v-if="isDesktop" class="wal-head__lead">همه حرکت‌های کیف پول مشتریان. هر اصلاح دستی با دلیل و نام ثبت‌کننده می‌ماند. ارقام نمونه‌اند.</p>
+        <p v-if="isDesktop" class="wal-head__lead">همه حرکت‌های کیف پول مشتریان. هر اصلاح دستی با دلیل و نام ثبت‌کننده می‌ماند.</p>
       </div>
       <IconButton v-if="!isDesktop && canWallet" icon="edit" label="اصلاح دستی کیف پول" @click="sheet = true" />
     </div>

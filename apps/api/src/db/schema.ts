@@ -790,7 +790,7 @@ export const orders = pgTable(
     taxIrr: bigint('tax_irr', { mode: 'bigint' }).notNull(),
     totalIrr: bigint('total_irr', { mode: 'bigint' }).notNull(),
     quoteSnapshot: jsonb('quote_snapshot').$type<Record<string, unknown>>().notNull(),
-    /** Fulfilment paused: payer_mismatch (verification releases) or dispute (finance releases). */
+    /** Fulfilment paused: payer_mismatch or wallet_risk (verification releases) or dispute (finance releases). */
     holdReason: text('hold_reason'),
     /** Payment deadline: the stock hold (or, for a KYC-held order, the quote) expires then. */
     expiresAt: tz('expires_at'),
@@ -871,17 +871,21 @@ export const orderEvents = pgTable(
   (t) => [index('order_events_order_idx').on(t.orderId, t.createdAt)],
 )
 
-/** PRD payments (attempts): one live attempt per order; merchant ref and provider refs are unique. */
+/**
+ * PRD payments (attempts): one live attempt per order; merchant ref and provider refs are unique. `amount_irr` goes
+ * through the provider, `wallet_irr` is the wallet share, taken only when the payment settles. A row pays either an
+ * order or a wallet top-up (`topup_user_id`).
+ */
 export const payments = pgTable(
   'payments',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    orderId: uuid('order_id')
-      .notNull()
-      .references(() => orders.id, { onDelete: 'restrict' }),
+    orderId: uuid('order_id').references(() => orders.id, { onDelete: 'restrict' }),
+    topupUserId: uuid('topup_user_id').references(() => users.id, { onDelete: 'restrict' }),
     provider: text('provider').notNull(),
     status: paymentStatus('status').notNull().default('created'),
     amountIrr: bigint('amount_irr', { mode: 'bigint' }).notNull(),
+    walletIrr: bigint('wallet_irr', { mode: 'bigint' }).notNull().default(sql`0`),
     currency: text('currency').notNull().default('IRR'),
     merchantRef: text('merchant_ref').notNull().unique(),
     authority: text('authority').unique(),
@@ -897,7 +901,8 @@ export const payments = pgTable(
     index('payments_order_idx').on(t.orderId),
     index('payments_status_idx').on(t.status, t.updatedAt),
     uniqueIndex('payments_live_uq').on(t.orderId).where(sql`${t.status} in ('created', 'pending', 'unknown')`),
-    check('payments_amount', sql`${t.amountIrr} > 0`),
+    check('payments_amount', sql`${t.amountIrr} >= 0 and ${t.walletIrr} >= 0 and ${t.amountIrr} + ${t.walletIrr} > 0`),
+    check('payments_target', sql`(${t.orderId} is null) <> (${t.topupUserId} is null)`),
   ],
 )
 
@@ -977,6 +982,8 @@ export const walletTransactions = pgTable(
     amountIrr: bigint('amount_irr', { mode: 'bigint' }).notNull(),
     balanceAfterIrr: bigint('balance_after_irr', { mode: 'bigint' }).notNull(),
     refundId: uuid('refund_id').unique(),
+    /** The payment that took this wallet share or topped the wallet up: at most one row per payment. */
+    paymentId: uuid('payment_id').unique(),
     orderId: uuid('order_id'),
     /** Internal reason (staff only); the customer sees the kind and the amount. */
     reason: text('reason'),

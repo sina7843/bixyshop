@@ -91,7 +91,7 @@ useShell(() => {
   const p = fx.value?.desktop.panel
   return {
     header: false,
-    tab: 0,
+    tab: fx.value?.mobile.tabBar ? 0 : -1, // QA-18: with the layout's own tabs the route decides
     tabs: fx.value?.mobile.tabBar ? fx.value.mobile.tabBar.map((t) => ({ ...t })) : null,
     panel: p && isDesktop.value ? { ...p, sections: p.sections.map((s) => ({ ...s, items: s.items.map((i) => ({ ...i })) })), flush: true } : null,
   }

@@ -63,6 +63,10 @@ export const PAYMENT_STATUSES = ['created', 'pending', 'unknown', 'paid', 'faile
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number]
 export const LIVE_PAYMENT: readonly PaymentStatus[] = ['created', 'pending', 'unknown']
 
+/** How an order is paid: the bank gateway, the wallet, or the wallet first and the rest at the gateway. */
+export const PAYMENT_METHODS = ['gateway', 'wallet', 'mixed'] as const
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
+
 /** Mock gateway outcomes (deterministic; development and tests only). */
 export const MOCK_OUTCOMES = ['success', 'failed', 'cancel', 'pending', 'unknown', 'payer_mismatch', 'wrong_amount'] as const
 export type MockOutcome = (typeof MOCK_OUTCOMES)[number]
@@ -132,7 +136,9 @@ export interface OrderLineDto {
 export interface PaymentDto {
   id: string
   status: PaymentStatus
+  /** Paid at the gateway; the wallet share of the same attempt is separate. */
   amountIrr: string
+  walletIrr: string
   refId: string | null
   createdAt: string
   verifiedAt: string | null

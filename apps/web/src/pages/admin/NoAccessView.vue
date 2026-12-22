@@ -7,7 +7,8 @@ import { useRoute } from 'vue-router'
 import { Button, EmptyState } from '@/ds'
 import { useScreenData } from '@/fixtures'
 import { asset } from '@/lib/assets'
-import { staff } from '@/lib/session'
+import { isSupportDesk } from '@bixyshop/shared'
+import { can, me, staff, type AdminPermission } from '@/lib/session'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
 
@@ -41,6 +42,20 @@ const description = computed(
   () => `${role.value ? `نقش شما «${role.value}» است. ` : ''}دسترسی هر نقش را مدیر فروشگاه ${isDesktop.value ? 'در «همکاران و دسترسی» ' : ''}تعیین می‌کند.`,
 )
 
+// QA-27: the first page this role works on; `view` (every colleague) closes the list.
+const homes: [boolean | AdminPermission, string, string, string][] = [
+  ['fulfil', 'layers', 'رفتن به صف مشترک', '/admin/queue'],
+  [isSupportDesk(me.value?.roles ?? []), 'chat', 'رفتن به تیکت‌ها', '/admin/tickets'],
+  ['verification', 'shield', 'رفتن به بررسی احراز', '/admin/verification'],
+  ['finance', 'wallet', 'رفتن به کیف پول و تراکنش‌ها', '/admin/wallet'],
+  ['rates', 'dollar', 'رفتن به نرخ و سود', '/admin/rates'],
+  ['edit', 'grid', 'رفتن به بازی‌ها و بسته‌ها', '/admin/products'],
+]
+const home = computed(() => {
+  const [, icon, label, to] = homes.find(([p]) => (typeof p === 'boolean' ? p : can(p))) ?? [true, 'receipt', 'رفتن به سفارش‌ها', '/admin/orders']
+  return { icon, label, to }
+})
+
 const requesting = ref(false)
 function requestAccess() {
   // API: POST access request for this page to the store manager (sent with the colleague's name and time)
@@ -61,7 +76,7 @@ function requestAccess() {
         />
       </div>
       <div class="na__actions">
-        <Button variant="secondary" :size="isDesktop ? 'md' : 'lg'" :block="!isDesktop" icon="layers" to="/admin/queue">رفتن به صف مشترک</Button>
+        <Button variant="secondary" :size="isDesktop ? 'md' : 'lg'" :block="!isDesktop" :icon="home.icon" :to="home.to">{{ home.label }}</Button>
         <Button variant="ghost" :block="!isDesktop" icon="send" :loading="requesting" @click="requestAccess">درخواست دسترسی از مدیر</Button>
       </div>
       <span v-if="isDesktop" class="na__note">درخواست شما با نام و زمان برای مدیر فرستاده می‌شود.</span>

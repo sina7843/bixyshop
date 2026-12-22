@@ -51,6 +51,14 @@ describe('api()', () => {
     expect(postInit.body).toBe('{"a":1}')
   })
 
+  it('a write before the session is loaded waits for it and carries its token (QA-02)', async () => {
+    const fetch = mockFetch(json(200, { user: staffUser, csrfToken: 'late-token' }), json(200, { ok: 1 }))
+    await lib.api('/api/cart/quote', { method: 'POST' })
+    expect(fetch.mock.calls.map((c) => c[0])).toEqual(['/api/auth/me', '/api/cart/quote'])
+    expect(fetch.mock.calls[1][1].headers['x-csrf-token']).toBe('late-token')
+    session.setSession(null, null)
+  })
+
   it('maps the error body to ApiError with the server message and retryAfter', async () => {
     mockFetch(json(429, { errorCode: 'RATE_LIMITED', messageFa: 'پیام سرور', requestId: 'r1', retryAfter: 42 }))
     const e: any = await lib.api('/x', { method: 'POST' }).catch((x: any) => x)
@@ -79,10 +87,10 @@ describe('api()', () => {
 describe('session', () => {
   it('loads /auth/me once, keeps the CSRF token, and maps staff only after MFA', async () => {
     const fetch = mockFetch(json(200, { user: staffUser, csrfToken: 'tok' }), json(200, { ok: true }))
-    expect(await session.loadSession()).toEqual(staffUser)
+    expect(await session.loadSession(true)).toEqual(staffUser)
     await session.loadSession()
     expect(fetch).toHaveBeenCalledTimes(1)
-    expect(session.customer.value).toEqual({ phone: '0912 123 4567', verification: 'unverified' })
+    expect(session.customer.value).toEqual({ phone: '0912 123 4567', verification: 'none' }) // unknown until the level is loaded
     expect(session.staff.value).toBeNull() // MFA not passed: panels stay closed
     expect(session.can('view')).toBe(false)
 
@@ -95,6 +103,17 @@ describe('session', () => {
     expect(fetch.mock.calls[1][1].headers['x-csrf-token']).toBe('tok')
     expect(session.me.value).toBeNull()
     expect(session.customer.value).toBeNull()
+  })
+
+  it('takes the level chip and the navigation counts from the server (QA-06, QA-23)', async () => {
+    session.setSession({ ...staffUser, mfaVerified: true }, 'tok')
+    mockFetch(json(200, { level: 2, request: null, levels: [] }), json(200, { queue: { open: 4 }, alerts: [{}] }))
+    await session.loadVerification()
+    expect(session.customer.value?.verification).toBe('l1')
+    await session.loadAdminBadges()
+    expect(session.adminBadges).toEqual({ queue: 4, verification: 0, tickets: 0, notifications: 1 })
+    session.setSession(null, null)
+    expect(session.adminBadges.queue).toBe(0)
   })
 
   it('treats a failed load as signed out and retries next time', async () => {
@@ -178,6 +197,15 @@ describe('customer-data gate (F-11)', () => {
     expect(session.canCustomer('view')).toBe(true) // super_admin, last in ROLES
     session.setSession(null, null)
     expect(session.canCustomer('view')).toBe(false)
+  })
+})
+
+describe('order chips', () => {
+  it('an unpaid row has no fulfilment chip (QA-28)', async () => {
+    const { lineChip, orderChip } = await import('./orders')
+    expect(lineChip('awaiting_payment')).toBeNull()
+    expect(orderChip([{ status: 'awaiting_payment' }])).toBeNull()
+    expect(lineChip('queued')).toBe('queue')
   })
 })
 

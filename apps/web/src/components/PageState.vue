@@ -2,10 +2,11 @@
 // ST-01: what a screen shows while it has no data to draw: the DS Skeleton only while a request is in flight
 // (`loading`), otherwise an EmptyState for `empty` (ST-03 copy per list), `error` (with «تلاش دوباره») or
 // `unavailable` (no API in this build yet). Store and account pages go back home, admin pages to the dashboard.
-import { computed } from 'vue'
+import { computed, inject } from 'vue'
 import { useRoute, type RouteLocationRaw } from 'vue-router'
 import { Button, EmptyState, Skeleton } from '@/ds'
-import type { ScreenState } from '@/fixtures'
+import { screenErrorKey, type ScreenState } from '@/fixtures'
+import { ApiError } from '@/lib/api'
 
 export interface EmptyCopy {
   title: string
@@ -20,6 +21,17 @@ const route = useRoute()
 const isAdmin = computed(() => route.path.startsWith('/admin'))
 // ST-03: «هنوز موردی ثبت نشده» is the admin default; store screens without their own copy say the same.
 const emptyCopy = computed<EmptyCopy>(() => props.empty ?? { title: 'هنوز موردی ثبت نشده' })
+
+// QA-07: only a network failure or a timeout is a connection problem. A missing item (404) gets its own state, any
+// other answer shows the server's own Persian message; both offer a way out, since a retry alone may never succeed.
+const screenError = inject(screenErrorKey, null)
+const answer = computed(() => {
+  const e = screenError?.value
+  return e instanceof ApiError && e.errorCode !== 'NETWORK' ? e : null
+})
+const wayOut = computed(() =>
+  isAdmin.value ? { label: 'داشبورد', to: '/admin' } : route.path.startsWith('/account') ? { label: 'سفارش‌های من', to: '/account/orders' } : route.path.startsWith('/checkout') ? { label: 'بازگشت به سبد', to: '/cart' } : { label: 'دیدن بازی‌ها', to: '/games' },
+)
 </script>
 
 <template>
@@ -32,7 +44,21 @@ const emptyCopy = computed<EmptyCopy>(() => props.empty ?? { title: 'هنوز م
     <Skeleton width="70%" :height="20" />
   </main>
   <main v-else class="pg-state pg-state--msg">
-    <EmptyState v-if="state === 'error'" description="اتصال را بررسی کنید و دوباره امتحان کنید.">
+    <!-- DESIGN REVIEW NEEDED: QA-07 -->
+    <EmptyState v-if="state === 'error' && answer?.status === 404" description="شاید نشانی عوض شده یا اشتباه وارد شده باشد.">
+      <template #title><h1 class="pg-state__title">پیدا نشد</h1></template>
+      <template #action><Button variant="secondary" :to="wayOut.to">{{ wayOut.label }}</Button></template>
+    </EmptyState>
+    <EmptyState v-else-if="state === 'error' && answer" :description="answer.messageFa">
+      <template #title><h1 class="pg-state__title">بارگذاری نشد</h1></template>
+      <template #action>
+        <div class="pg-state__acts">
+          <Button variant="secondary" icon="refresh" @click="$emit('retry')">تلاش دوباره</Button>
+          <Button variant="ghost" :to="wayOut.to">{{ wayOut.label }}</Button>
+        </div>
+      </template>
+    </EmptyState>
+    <EmptyState v-else-if="state === 'error'" description="اتصال را بررسی کنید و دوباره امتحان کنید.">
       <template #title><h1 class="pg-state__title">بارگذاری نشد</h1></template>
       <template #action><Button variant="secondary" icon="refresh" @click="$emit('retry')">تلاش دوباره</Button></template>
     </EmptyState>
@@ -69,5 +95,6 @@ const emptyCopy = computed<EmptyCopy>(() => props.empty ?? { title: 'هنوز م
   box-sizing: border-box;
 }
 .pg-state--msg { justify-content: center; padding-block: var(--space-8); }
+.pg-state__acts { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
 .pg-state__title { margin: 0; font: inherit; }
 </style>

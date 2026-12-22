@@ -35,9 +35,9 @@ test('Persian RTL catalog: home, directory, category, game page with browse-only
   await expect(page.getByRole('button', { name: 'افزودن به سبد' }).first()).toBeDisabled()
   await expectAxeClean(page)
 
-  // Unknown or unpublished slug: the error state, not a crash.
+  // Unknown or unpublished slug: the not-found state with a way out (QA-07), not a crash.
   await page.goto('/games/no-such-game?fixture=off')
-  await expect(page.getByRole('heading', { name: 'بارگذاری نشد' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'پیدا نشد' })).toBeVisible()
 })
 
 test('server search folds Persian/Arabic letters and finds the demo games', async ({ page }) => {
