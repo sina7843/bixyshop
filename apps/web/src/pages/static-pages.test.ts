@@ -91,6 +91,15 @@ describe('static pages with fixtures off (ST-02)', () => {
   })
 })
 
+describe('a real payment before the server answers', () => {
+  it.each(['/payment/result', '/account/wallet/result'])('%s?payment= never starts as a success', async (path) => {
+    const html = await render((await import('./store/PaymentResultPage.vue')).default, `${path}?payment=00000000-0000-4000-8000-000000000000`)
+    expect(html).not.toContain('پرداخت تأیید شد')
+    expect(html).not.toContain('کیف پول شارژ شد')
+    expect(html).toContain('پاسخ بانک هنوز نرسیده است')
+  })
+})
+
 describe('wallet top-up result with fixtures off (F-UI-09)', () => {
   it.each([
     ['success', 'کیف پول شارژ شد'],

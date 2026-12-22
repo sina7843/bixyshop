@@ -12,7 +12,7 @@ import { isDesktop } from '@/lib/viewport'
 import { notConnected } from '@/lib/toast'
 import { errorMessage } from '@/lib/api'
 import { irrToToman, kycGate, kycStart, kycStatus, levelLabel, type GateEvaluation } from '@/lib/kyc'
-import { REQUEST_STATUS_FA, type KycStatusDto } from '@bixyshop/shared'
+import { PAYMENT_METHODS, REQUEST_STATUS_FA, type KycStatusDto } from '@bixyshop/shared'
 import type { AccountTotal } from '@/fixtures/screens/s3-checkout-verify-cart-cap'
 
 type Screen = typeof import('@/fixtures/screens/s3-checkout-verify-cart-cap').default & { live?: { evaluation: GateEvaluation; status: KycStatusDto } }
@@ -84,6 +84,8 @@ const live = computed(() => fx.value?.live ?? null)
 const router = useRouter()
 const orderId = computed(() => (typeof route.query.order === 'string' ? route.query.order : ''))
 const canPay = computed(() => !!orderId.value && !!live.value?.evaluation.paymentAllowed)
+/** The method chosen in the cart (`?pay=`). */
+const method = computed(() => PAYMENT_METHODS.find((m) => m === route.query.pay))
 const paying = ref(false)
 async function payNow() {
   paying.value = true
@@ -98,7 +100,7 @@ async function payNow() {
       formError.value = 'احراز این خرید هنوز کامل نیست.'
       return
     }
-    await router.push((await paymentStart(order.id)).redirectUrl)
+    await router.push((await paymentStart(order.id, method.value)).redirectUrl)
   } catch (e) {
     formError.value = errorMessage(e)
   } finally {

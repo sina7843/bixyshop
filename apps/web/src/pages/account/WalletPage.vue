@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // s4-account-wallet (C04): balance, top-up through the gateway, wallet transactions. No bank withdrawal.
 import { computed, ref, watchEffect } from 'vue'
+import { useRouter } from 'vue-router'
 import PageState from '@/components/PageState.vue'
 import NoResults from '@/components/NoResults.vue'
 import { Button, DataTable, Icon, Notice, Pagination, SegmentedControl, Select, Tabs, TextField } from '@/ds'
@@ -8,27 +9,33 @@ import { useScreen } from '@/fixtures'
 import { formatToman } from '@/lib/format'
 import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
-import { notConnected } from '@/lib/toast'
-import { faWhen, toman, walletGet } from '@/lib/orders'
+import { errorMessage } from '@/lib/api'
+import { notConnected, toast } from '@/lib/toast'
+import { faWhen, isOwnPage, toman, topupStart, walletGet } from '@/lib/orders'
 
-type Fixture = typeof import('@/fixtures/screens/s4-account-wallet').default
+type Sample = typeof import('@/fixtures/screens/s4-account-wallet').default
+type Fixture = Omit<Sample, 'topUp'> & { topUp: { amount: string; min: number; max?: number; help: string }; live?: true }
 const AMOUNTS = [
   { value: '200000', label: '۲۰۰ هزار' },
   { value: '500000', label: '۵۰۰ هزار' },
   { value: '1000000', label: '۱ میلیون' },
   { value: '2000000', label: '۲ میلیون' },
 ]
-// BIXY-05 loader: balance and history from the wallet ledger (refunds credit it, DECISIONS item 9). Top-up through
-// the gateway is not built yet (stage notes F-UI-09); its form stays, «شارژ» answers «not connected».
+// BIXY-05 loader: balance and history from the wallet ledger (refunds and top-ups credit it, orders debit it). The
+// smallest and largest top-up are admin settings and come with the balance.
 async function load(): Promise<Fixture> {
   const w = await walletGet()
+  const [min, max] = [toman(w.topup.minIrr), w.topup.maxIrr ? toman(w.topup.maxIrr) : undefined]
+  const fits = (a: { value: string }) => Number(a.value) >= min && (!max || Number(a.value) <= max)
+  const amounts = AMOUNTS.filter(fits)
   return {
     cartCount: 0,
     user: 'حساب من',
     balance: toman(w.balanceIrr),
-    topUp: { amount: '500000', min: 50000, help: 'شارژ کیف پول هنوز فعال نیست.' },
-    mobile: { amounts: AMOUNTS.slice(0, 3) },
-    desktop: { amounts: AMOUNTS },
+    topUp: { amount: amounts.find((a) => a.value === '500000')?.value ?? amounts[0]?.value ?? String(min), min, max, help: max ? `از ${formatToman(min)} تا ${formatToman(max)} تومان` : `کمینه ${formatToman(min)} تومان` },
+    mobile: { amounts: amounts.slice(0, 3) },
+    desktop: { amounts },
+    live: true,
     kinds: [
       { value: 'all', label: 'همه' },
       { value: 'in', label: 'شارژ و برگشت وجه' },
@@ -73,12 +80,24 @@ function onAmount(v: string | undefined) {
   amount.value = formatToman(d)
   preset.value = amounts.value.some((a) => a.value === d) ? d : ''
 }
-const tooLow = computed(() => !!fx.value && Number(digitsOf(amount.value) || 0) < fx.value.topUp.min)
+const asked = computed(() => Number(digitsOf(amount.value) || 0))
+const badAmount = computed(() => !!fx.value && (asked.value < fx.value.topUp.min || asked.value > (fx.value.topUp.max ?? Infinity)))
 
-function pay() {
-  if (tooLow.value) return
-  // API: POST /wallet/top-ups { amount } -> redirect to the payment gateway; the server validates the minimum.
-  notConnected('WalletPage:pay')
+const router = useRouter()
+async function pay() {
+  if (badAmount.value || paying.value) return
+  if (!fx.value?.live) return notConnected('WalletPage:pay')
+  paying.value = true
+  try {
+    // The server checks the amount again; the wallet is credited only after it verifies the bank payment.
+    const { redirectUrl } = await topupStart(asked.value)
+    if (isOwnPage(redirectUrl)) await router.push(redirectUrl)
+    else location.assign(redirectUrl)
+  } catch (e) {
+    toast(errorMessage(e), 'err')
+  } finally {
+    paying.value = false
+  }
 }
 
 // API: GET /wallet/transactions?kind=&page= — filter and paging are server-side; until then the loaded page is narrowed locally.
@@ -121,12 +140,12 @@ const cols = [
           :value="amount"
           label="مبلغ دلخواه"
           suffix="تومان"
-          :help="tooLow ? undefined : fx.topUp.help"
-          :error="tooLow ? fx.topUp.help : undefined"
+          :help="badAmount ? undefined : fx.topUp.help"
+          :error="badAmount ? fx.topUp.help : undefined"
           :input-props="{ inputmode: 'numeric' }"
           @update:value="onAmount"
         />
-        <Button variant="primary" size="lg" block icon="wallet" :loading="paying" :disabled="tooLow" @click="pay">پرداخت و شارژ</Button>
+        <Button variant="primary" size="lg" block icon="wallet" :loading="paying" :disabled="badAmount" @click="pay">پرداخت و شارژ</Button>
       </section>
     </div>
 

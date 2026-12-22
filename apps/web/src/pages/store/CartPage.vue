@@ -8,7 +8,7 @@ import { useScreen } from '@/fixtures'
 import { ApiError, errorMessage } from '@/lib/api'
 import { asset } from '@/lib/assets'
 import { kycGate, kycStatus, levelLabel } from '@/lib/kyc'
-import { cartGet, cartQuote, cartRemove, checkoutCart, faWhen, toman, walletGet, type CartLineDto } from '@/lib/orders'
+import { cartGet, cartQuote, cartRemove, checkoutCart, faWhen, isOwnPage, toman, walletGet, type CartLineDto } from '@/lib/orders'
 import { useShell } from '@/lib/shell'
 import { theme } from '@/lib/theme'
 import { isDesktop } from '@/lib/viewport'
@@ -110,7 +110,8 @@ async function load(): Promise<Screen> {
       status: ev.paymentAllowed ? (status.level >= 3 ? 'l2' : status.level === 2 ? 'l1' : 'unverified') : 'pending',
       text: ev.paymentAllowed ? `لازم: ${levelLabel(status.levels, ev.requiredLevel)}، سطح شما کافی است` : `لازم: ${levelLabel(status.levels, ev.requiredLevel)}؛ پیش از پرداخت احراز می‌کنید`,
     },
-    payment: { value: 'gateway', wallet: toman(wallet.balanceIrr) },
+    // The choice survives a new quote, unless the wallet no longer covers the whole total.
+    payment: { value: method.value === 'wallet' && BigInt(wallet.balanceIrr) < BigInt(quote.totalIrr) ? 'gateway' : method.value, wallet: toman(wallet.balanceIrr) },
     total: toman(quote.totalIrr),
     lines: [{ label: `جمع ${faDigits(lines.length)} ردیف`, value: toman(quote.subtotalIrr) }],
     mobile: { ...base.mobile, priceNote: until },
@@ -174,12 +175,15 @@ function removeCoupon() {
   notConnected('CartPage:removeCoupon')
 }
 function changeMethod(value: PaymentMethodValue) {
-  // ponytail: wallet / mixed payment is not built in BIXY-05 (refunds credit the wallet; spending it comes later).
-  if (value === 'gateway') return
-  if (!fx.value?.live) return notConnected('CartPage:changeMethod')
-  toast('پرداخت از کیف پول هنوز فعال نیست؛ از درگاه پرداخت کنید.', 'err')
-  method.value = 'gateway'
+  if (value !== 'gateway' && !fx.value?.live) notConnected('CartPage:changeMethod')
 }
+/** What leaves the wallet and what the bank asks for; the server computes the same split when the payment starts. */
+const split = computed(() => {
+  if (!fx.value?.live) return fx.value?.split
+  const { wallet } = fx.value.payment
+  const fromWallet = method.value === 'gateway' ? 0 : Math.min(wallet, fx.value.total)
+  return fromWallet ? { wallet: fromWallet, gateway: fx.value.total - fromWallet } : undefined
+})
 async function pay() {
   if (!fx.value?.live) return notConnected('CartPage:pay')
   if (fx.value.live.blocked) return toast(fx.value.live.blocked, 'err')
@@ -187,8 +191,8 @@ async function pay() {
   payError.value = ''
   openOrder.value = ''
   try {
-    const next = await checkoutCart(fx.value.live.quoteId)
-    if (next.to.startsWith('/payment/gateway') || next.to.startsWith('/checkout')) await router.push(next.to)
+    const next = await checkoutCart(fx.value.live.quoteId, method.value)
+    if (isOwnPage(next.to)) await router.push(next.to)
     else location.assign(next.to) // a real PSP page (none is approved)
   } catch (e) {
     const d = e instanceof ApiError ? (e.details as { reason?: string; orderId?: string } | undefined) : undefined
@@ -197,6 +201,9 @@ async function pay() {
       // Quote expiry asks for re-acceptance: a new quote, shown here, then «ادامه و پرداخت» again.
       await retry()
       payError.value = 'مهلت پیش‌فاکتور تمام شد یا سبد عوض شد. مبلغ تازه را ببینید و دوباره «ادامه و پرداخت» را بزنید.'
+    } else if (e instanceof ApiError && e.errorCode === 'WALLET_INSUFFICIENT') {
+      await retry() // shows the balance as it is now
+      payError.value = errorMessage(e)
     } else payError.value = errorMessage(e)
   } finally {
     paying.value = false
@@ -246,7 +253,7 @@ async function pay() {
           <h2>روش پرداخت</h2>
           <PaymentMethod v-model:value="method" :wallet-balance="fx.payment.wallet" :total="fx.total" @change="changeMethod" />
         </section>
-        <OrderSummary :lines="fx.lines" :total="fx.total" :split="fx.split" />
+        <OrderSummary :lines="fx.lines" :total="fx.total" :split="split" />
         <!-- DESIGN REVIEW NEEDED: QA-08 -->
         <Notice v-if="openOrder" tone="warn" title="یک سفارش دیگر منتظر پرداخت است" role="alert">
           اول پرداخت آن سفارش را تمام کنید، یا صبر کنید تا مهلتش بگذرد. سبد شما دست‌نخورده می‌ماند.

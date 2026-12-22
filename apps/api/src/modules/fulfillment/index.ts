@@ -4,13 +4,13 @@
 // release a held order.
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm'
-import { assignBody, deliverBody, failBody, noteBody, queueQuery, reasonBody, refundPolicyBody, type Permission } from '@bixyshop/shared'
+import { assignBody, deliverBody, failBody, noteBody, queueQuery, reasonBody, refundPolicyBody, walletPolicyBody, type Permission } from '@bixyshop/shared'
 import { orderLines, orders, refunds, users, walletTransactions } from '../../db/schema'
 import { AppError } from '../../core/errors'
 import { requireAuth, requirePermission, requireStaff } from '../../core/auth-hooks'
 import { adminPhone } from '../admin'
 import { customerLevel } from '../kyc/service'
-import { assignLine, claimLine, decideRefund, deliverLine, failLine, refundPolicy, releaseOrder, requestRefund, setRefundPolicy, unassignLine, walletBalance, type Actor } from './service'
+import { assignLine, claimLine, decideRefund, deliverLine, failLine, refundPolicy, releaseOrder, requestRefund, setRefundPolicy, setWalletPolicy, unassignLine, walletBalance, walletPolicy, type Actor } from './service'
 
 const anyOf = (perms: Permission[]) => async (req: FastifyRequest) => {
   await requireStaff(req)
@@ -137,6 +137,9 @@ export async function fulfillmentRoutes(app: FastifyInstance): Promise<void> {
   app.get('/api/admin/settings/refund-policy', { preHandler: anyOf(['finance', 'settings']) }, async () => ({ policy: await refundPolicy(app.db) }))
   app.put('/api/admin/settings/refund-policy', { preHandler: requirePermission('settings') }, async (req) => ({ policy: await setRefundPolicy(app.db, actor(req), refundPolicyBody.parse(req.body)) }))
 
+  app.get('/api/admin/settings/wallet', { preHandler: anyOf(['finance', 'settings']) }, async () => ({ policy: await walletPolicy(app.db) }))
+  app.put('/api/admin/settings/wallet', { preHandler: requirePermission('settings') }, async (req) => ({ policy: await setWalletPolicy(app.db, actor(req), walletPolicyBody.parse(req.body)) }))
+
   // ---- wallets ----------------------------------------------------------------------------------------------
 
   const walletRows = (userId: string) => app.db.select().from(walletTransactions).where(eq(walletTransactions.userId, userId)).orderBy(desc(walletTransactions.createdAt)).limit(100)
@@ -144,8 +147,10 @@ export async function fulfillmentRoutes(app: FastifyInstance): Promise<void> {
   /** The customer's own wallet: balance and history (the internal reason is staff-only, D8). */
   app.get('/api/account/wallet', { preHandler: requireAuth }, async (req) => {
     const me = req.session!.user.id
+    const { topupMinIrr, topupMaxIrr } = await walletPolicy(app.db)
     return {
       balanceIrr: (await walletBalance(app.db, me)).toString(),
+      topup: { minIrr: topupMinIrr, maxIrr: topupMaxIrr },
       transactions: (await walletRows(me)).map((t) => ({ id: t.id, kind: t.kind, kindFa: WALLET_KIND_FA[t.kind] ?? t.kind, status: t.status, amountIrr: t.amountIrr.toString(), balanceAfterIrr: t.balanceAfterIrr.toString(), orderId: t.orderId, createdAt: t.createdAt.toISOString() })),
     }
   })

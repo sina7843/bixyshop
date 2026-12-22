@@ -38,6 +38,8 @@ export const ERROR_CODES = [
   'PAYMENT_UNAVAILABLE',
   'CODE_ALREADY_SHOWN',
   'CHECKOUT_PAUSED',
+  'ORDER_DISPUTED',
+  'WALLET_INSUFFICIENT',
   'INTERNAL_ERROR',
 ] as const
 export type ErrorCode = (typeof ERROR_CODES)[number]
@@ -84,6 +86,8 @@ export const ERROR_MESSAGES_FA: Record<ErrorCode, string> = {
   PAYMENT_UNAVAILABLE: 'درگاه پرداخت الان در دسترس نیست. کمی بعد دوباره امتحان کنید.',
   CODE_ALREADY_SHOWN: 'کد این ردیف قبلاً یک بار نمایش داده شده است. برای کمک با پشتیبانی تماس بگیرید.',
   CHECKOUT_PAUSED: 'ثبت سفارش و پرداخت موقتاً متوقف است. کمی بعد دوباره امتحان کنید.',
+  ORDER_DISPUTED: 'این سفارش اعتراض بانکی دارد. پولش را بانک برمی‌گرداند و از کیف پول برگشتی انجام نمی‌شود.',
+  WALLET_INSUFFICIENT: 'موجودی کیف پول برای این خرید کافی نیست. روش پرداخت دیگری انتخاب کنید.',
   INTERNAL_ERROR: 'خطایی رخ داد. کمی بعد دوباره امتحان کنید.',
 }
 

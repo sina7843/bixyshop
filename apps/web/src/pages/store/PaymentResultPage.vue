@@ -16,7 +16,7 @@ import { useShell } from '@/lib/shell'
 import { isDesktop } from '@/lib/viewport'
 import { notConnected, toast } from '@/lib/toast'
 import { errorMessage } from '@/lib/api'
-import { paymentRecheck, paymentStart, paymentStatus, type PaymentStatusDto } from '@/lib/orders'
+import { paymentRecheck, paymentStart, paymentStatus, topupRecheck, topupStatus, type PaymentStatusDto } from '@/lib/orders'
 
 type Status = 'success' | 'failed' | 'pending' | 'unknown' | 'canceled'
 
@@ -57,7 +57,7 @@ async function poll() {
   clearTimeout(timer)
   if (!paymentId.value) return
   try {
-    live.value = await paymentStatus(paymentId.value)
+    live.value = await (wallet.value ? topupStatus : paymentStatus)(paymentId.value)
   } catch {
     /* keep the last state; the next poll tries again */
   }
@@ -65,7 +65,8 @@ async function poll() {
 }
 watch(paymentId, () => ((delay = 2000), void poll()), { immediate: true })
 onBeforeUnmount(() => clearTimeout(timer))
-const status = computed<Status>(() => liveStatus.value ?? statuses.value.find((s) => s === route.query.status) ?? 'success')
+// Until the server answers, a real payment shows as unknown: success is never shown before it is known.
+const status = computed<Status>(() => liveStatus.value ?? (paymentId.value ? 'unknown' : (statuses.value.find((s) => s === route.query.status) ?? 'success')))
 
 // ST-02: the static copy of each status, so the page renders without fixtures (as in production). Order number,
 // amounts and row count come with the payment API (BIXY-05); only the boards' samples (?fixture=design) have them.
@@ -94,7 +95,7 @@ const staticResult: Record<Status, ResultData> = {
     desktop: plain('پرداخت را در درگاه لغو کردید. سفارشی ثبت نشد، مبلغی کم نشد و سبد شما دست‌نخورده است.', 'پیش از پرداخت دوباره، قیمت‌ها و احراز لازم دوباره بررسی می‌شوند.'),
   },
 }
-// Copy parallel to the payment results; the amount and the reference come with the top-up API (BIXY-05).
+// Copy parallel to the payment results; the amount and the reference come from the top-up (`?payment=`).
 const walletResult: Record<Exclude<Status, 'canceled'>, ResultData> = {
   success: {
     status: 'success', image: 'States/payment-success.png', title: 'کیف پول شارژ شد', tab: 4,
@@ -110,22 +111,26 @@ const walletResult: Record<Exclude<Status, 'canceled'>, ResultData> = {
   },
   unknown: {
     status: 'unknown', image: 'States/payment-pending.png', title: 'نتیجه شارژ هنوز مشخص نیست', tab: 4,
-    ...both(plain('پاسخ بانک هنوز نرسیده است. تا روشن شدن نتیجه دوباره شارژ نکنید. این صفحه خودش به‌روز می‌شود و نتیجه را پیامک هم می‌کنیم.')),
+    ...both(plain('پاسخ بانک هنوز نرسیده است. تا روشن شدن نتیجه دوباره شارژ نکنید. این صفحه خودش به‌روز می‌شود.')),
   },
 }
 const walletSample = useScreenData<{ details: Board['details'] }>('s4-wallet-result')
 const sample = useScreenData<ResultData>(() => `s3-payment-result-${status.value}`)
 const fx = computed<ResultData>(() => {
-  if (!wallet.value && live.value) {
-    const base = staticResult[status.value]
-    const p = live.value.payment
+  if (live.value) {
+    const base = wallet.value ? walletResult[status.value as Exclude<Status, 'canceled'>] : staticResult[status.value]
+    const { payment: p, order } = live.value
+    const irr = (v: string) => Number(BigInt(v) / 10n)
+    const paid = status.value === 'success'
     const details: Board['details'] = [
-      { label: 'شماره سفارش', value: `#${live.value.order.number}`, ltr: true, copy: true },
-      { label: status.value === 'success' ? 'مبلغ پرداخت‌شده' : 'مبلغ', amount: Number(BigInt(p.amountIrr) / 10n) },
+      ...(order ? [{ label: 'شماره سفارش', value: `#${order.number}`, ltr: true, copy: true }] : []),
+      { label: wallet.value ? 'مبلغ شارژ' : paid ? 'مبلغ پرداخت‌شده' : 'مبلغ', amount: irr(p.amountIrr) + irr(p.walletIrr) },
+      ...(irr(p.walletIrr) ? [{ label: 'از کیف پول', amount: irr(p.walletIrr) }] : []),
+      ...(irr(p.walletIrr) && irr(p.amountIrr) ? [{ label: 'از درگاه', amount: irr(p.amountIrr) }] : []),
       ...(p.refId ? [{ label: 'کد پیگیری درگاه', value: p.refId, ltr: true, copy: true }] : []),
     ]
     const b = (x: Board) => ({ ...x, details })
-    return { ...base, orderId: live.value.order.id, mobile: b(base.mobile), desktop: b(base.desktop), autoCheck: status.value === 'pending' || status.value === 'unknown' ? 'بررسی خودکار تا روشن شدن نتیجه' : undefined }
+    return { ...base, orderId: order?.id, mobile: b(base.mobile), desktop: b(base.desktop), autoCheck: status.value === 'pending' || status.value === 'unknown' ? 'بررسی خودکار تا روشن شدن نتیجه' : undefined }
   }
   if (!wallet.value) return sample.value ?? staticResult[status.value]
   const base = walletResult[status.value as Exclude<Status, 'canceled'>]
@@ -148,7 +153,7 @@ useShell(() => ({
 const busy = ref(false)
 const router = useRouter()
 async function retryPayment() {
-  if (!live.value) return notConnected('PaymentResultPage:retryPayment')
+  if (!live.value?.order) return notConnected('PaymentResultPage:retryPayment')
   busy.value = true
   try {
     // The server re-checks the order deadline and the KYC decision, then opens a new attempt.
@@ -160,10 +165,10 @@ async function retryPayment() {
   }
 }
 async function recheck() {
-  if (!paymentId.value || wallet.value) return notConnected('PaymentResultPage:recheck')
+  if (!paymentId.value) return notConnected('PaymentResultPage:recheck')
   busy.value = true
   try {
-    live.value = await paymentRecheck(paymentId.value)
+    live.value = await (wallet.value ? topupRecheck : paymentRecheck)(paymentId.value)
   } catch (e) {
     toast(errorMessage(e), 'err')
   } finally {
@@ -194,7 +199,7 @@ async function recheck() {
         <template v-else-if="fx.status === 'unknown' || fx.status === 'pending'">
           <Button variant="secondary" size="lg" :block="!isDesktop" icon="refresh" :loading="busy" @click="recheck">بررسی دوباره</Button>
           <!-- QA-08: the order page has the way back to the gateway while the payment is still open -->
-          <Button v-if="live" variant="ghost" :size="isDesktop ? 'lg' : 'md'" :block="!isDesktop" icon="receipt" :to="`/account/orders/${live.order.id}`">دیدن سفارش</Button>
+          <Button v-if="live?.order" variant="ghost" :size="isDesktop ? 'lg' : 'md'" :block="!isDesktop" icon="receipt" :to="`/account/orders/${live.order.id}`">دیدن سفارش</Button>
           <Button variant="ghost" :size="isDesktop ? 'lg' : 'md'" :block="!isDesktop" icon="chat" to="/account/support">تماس با پشتیبانی</Button>
         </template>
         <template v-else>

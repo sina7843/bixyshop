@@ -17,8 +17,8 @@ type Fixture = typeof import('@/fixtures/screens/s5-admin-wallet').default
 type Pending = Fixture['pending'][number] & { id?: string; mine?: boolean }
 const KIND_TONE: Record<string, string> = { refund: 'info', adjust: 'warn', topup: 'ok', payment: 'neutral' }
 
-// BIXY-05 loader (finance): refunds waiting for a second person, and the wallet ledger. Manual adjustment (D8) and
-// top-ups are not built; their form stays and answers «not connected».
+// BIXY-05 loader (finance): refunds waiting for a second person, and the wallet ledger. Manual adjustment (D8)
+// is not built; its form stays and answers «not connected».
 async function load(): Promise<Fixture> {
   const [{ refunds }, { transactions }] = [await adminRefunds('requested'), await adminWalletTx()]
   const pending = refunds.map((r) => ({

@@ -152,11 +152,11 @@ export async function sweepOps(db: Db, now = new Date()) {
   for (const l of overdue.rows)
     alerts.push({ key: `overdue:${l.id}`, kind: 'fulfillment_overdue', permission: 'fulfil', subjectType: 'order', subjectId: String(l.number), text: `بیکسی‌شاپ: ردیف ${l.line_no} سفارش ${l.number} از زمان تحویل گذشته است.` })
 
-  const unknown = await db.execute<{ id: string; number: number }>(sql`
-    select p.id, o.number from payments p join orders o on o.id = p.order_id
+  const unknown = await db.execute<{ id: string; number: number | null; ref: string }>(sql`
+    select p.id, o.number, p.merchant_ref as ref from payments p left join orders o on o.id = p.order_id
     where p.status = 'unknown' and p.updated_at < ${new Date(now.getTime() - PAYMENT_UNKNOWN_MS).toISOString()}::timestamptz`)
   for (const p of unknown.rows)
-    alerts.push({ key: `payment_unknown:${p.id}`, kind: 'payment_incident', severity: 'critical', permission: 'finance', subjectType: 'order', subjectId: String(p.number), text: `بیکسی‌شاپ: پرداخت سفارش ${p.number} از درگاه پاسخی ندارد؛ تطبیق را بررسی کنید.` })
+    alerts.push({ key: `payment_unknown:${p.id}`, kind: 'payment_incident', severity: 'critical', permission: 'finance', subjectType: p.number ? 'order' : 'payment', subjectId: p.number ? String(p.number) : p.id, text: `بیکسی‌شاپ: ${p.number ? `پرداخت سفارش ${p.number}` : `شارژ کیف پول ${p.ref}`} از درگاه پاسخی ندارد؛ تطبیق را بررسی کنید.` })
 
   let raised = 0
   for (const a of alerts) if (await db.transaction((tx) => raiseOpsAlert(tx, a))) raised++

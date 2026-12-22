@@ -11,13 +11,11 @@ until this stage wires their API (or phase F of the fix pack opens a form for th
 - `CartPage:removeRow`
 - `CartPage:applyCoupon`
 - `CartPage:removeCoupon`
-- `CartPage:changeMethod`
 - `CartPage:pay`
 - `CheckoutVerifyPage:submit`
 - `GamePage:addToCart`
 - `PaymentResultPage:retryPayment`
 - `PaymentResultPage:recheck`
-- `WalletPage:pay (account top-up)`
 - `WalletPage:submitAdjust (admin)` (after ConfirmDialog «اصلاح کیف پول»; the customers page «اصلاح کیف پول» opens this form via `/admin/wallet?adjust=<phone>`, D8)
 - `WalletPage:خروجی فایل`
 - `OrdersPage:assign`
@@ -70,7 +68,7 @@ permission and row state for each, and the sheet should be built from the action
   `unknown` = no usable answer (timeout, callback missing). Never show `success` before verify.
 - Both pages poll `GET /api/payments/:id/status` (the «بررسی دوباره» button calls it too, `PaymentResultPage:recheck`)
   with backoff, and stop polling on a final state; the customer also gets the SMS. Reconciliation turns an old
-  `unknown` into `success` or `failed` (and refunds the wallet share on failure).
+  `unknown` into `success` or `failed` (the wallet share is taken only on success, so a failure returns nothing).
 
 ## Wallet top-up result (F-UI-09, UI built in the QA fix pack phase F)
 

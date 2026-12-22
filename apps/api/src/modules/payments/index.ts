@@ -2,15 +2,15 @@
 // (unique event ids, replay window), the mock gateway (non-production only) and finance reconciliation/disputes.
 import type { FastifyInstance } from 'fastify'
 import { eq } from 'drizzle-orm'
-import { mockCompleteBody, paymentCallbackBody, paymentStartBody, reasonBody } from '@bixyshop/shared'
+import { mockCompleteBody, paymentCallbackBody, paymentStartBody, reasonBody, walletTopupBody } from '@bixyshop/shared'
 import { orders, paymentEvents, payments } from '../../db/schema'
 import { AppError } from '../../core/errors'
 import { safeEqual } from '../../core/crypto'
 import { enforceRateLimit } from '../../core/rate-limit'
 import { requireAuth, requirePermission } from '../../core/auth-hooks'
-import { findOrder } from '../fulfillment/service'
+import { findOrder, walletBalance } from '../fulfillment/service'
 import { MockPaymentProvider, paymentCallbackSignature } from './provider'
-import { applyVerification, openDispute, startPayment } from './service'
+import { applyVerification, openDispute, startPayment, startTopup, topupChargeback } from './service'
 import { assertCheckoutOpen } from '../ops/service'
 
 const CALLBACK_SKEW_SECONDS = 300
@@ -30,17 +30,18 @@ export async function paymentRoutes(app: FastifyInstance): Promise<void> {
     if (!r || r.userId !== userId) throw new AppError('NOT_FOUND')
     return r
   }
+  const paymentOut = (p: typeof payments.$inferSelect) => ({ id: p.id, status: p.status, amountIrr: p.amountIrr.toString(), walletIrr: p.walletIrr.toString(), refId: p.providerTxnId, verifiedAt: p.verifiedAt?.toISOString() ?? null, createdAt: p.createdAt.toISOString() })
   const statusDto = (r: Awaited<ReturnType<typeof ownPayment>>) => ({
-    payment: { id: r.p.id, status: r.p.status, amountIrr: r.p.amountIrr.toString(), refId: r.p.providerTxnId, verifiedAt: r.p.verifiedAt?.toISOString() ?? null, createdAt: r.p.createdAt.toISOString() },
-    order: { id: r.p.orderId, number: r.number, status: r.orderStatus },
+    payment: paymentOut(r.p),
+    order: { id: r.p.orderId!, number: r.number, status: r.orderStatus },
   })
 
   app.post('/api/payments/start', auth, async (req, reply) => {
     const me = req.session!.user.id
     await enforceRateLimit(app.db, `pay:user:${me}`, { limit: 20, windowSeconds: 600 })
-    const { orderId } = paymentStartBody.parse(req.body)
+    const { orderId, method } = paymentStartBody.parse(req.body)
     await assertCheckoutOpen(app.db) // BIXY-07 emergency pause (callbacks and verification keep running)
-    const r = await startPayment(app.db, app.config, provider, orderId, me)
+    const r = await startPayment(app.db, app.config, provider, orderId, me, method)
     return reply.status(201).send({ paymentId: r.payment.id, redirectUrl: r.redirectUrl })
   })
 
@@ -54,6 +55,32 @@ export async function paymentRoutes(app: FastifyInstance): Promise<void> {
     const r = await ownPayment(req.params.id, me)
     await applyVerification(app.db, provider, r.p.id, 'recheck', me)
     return statusDto(await ownPayment(req.params.id, me))
+  })
+
+  // ---- wallet top-up: the same attempt, callback and reconciliation, without an order ---------------------------
+
+  const ownTopup = async (id: string, userId: string) => {
+    const [p] = await app.db.select().from(payments).where(eq(payments.id, uuidParam(id)))
+    if (!p || p.topupUserId !== userId) throw new AppError('NOT_FOUND')
+    return p
+  }
+  const topupDto = async (p: typeof payments.$inferSelect) => ({ payment: { ...paymentOut(p), merchantRef: p.merchantRef }, balanceIrr: (await walletBalance(app.db, p.topupUserId!)).toString() })
+
+  app.post('/api/account/wallet/topups', auth, async (req, reply) => {
+    const me = req.session!.user.id
+    await enforceRateLimit(app.db, `topup:user:${me}`, { limit: 10, windowSeconds: 600 })
+    const { amountIrr } = walletTopupBody.parse(req.body)
+    await assertCheckoutOpen(app.db)
+    const r = await startTopup(app.db, app.config, provider, me, BigInt(amountIrr))
+    return reply.status(201).send({ paymentId: r.payment.id, redirectUrl: r.redirectUrl })
+  })
+  app.get<{ Params: { id: string } }>('/api/account/wallet/topups/:id', auth, async (req) => topupDto(await ownTopup(req.params.id, req.session!.user.id)))
+  app.post<{ Params: { id: string } }>('/api/account/wallet/topups/:id/recheck', auth, async (req) => {
+    const me = req.session!.user.id
+    await enforceRateLimit(app.db, `pay:recheck:${me}`, { limit: 20, windowSeconds: 60 })
+    const p = await ownTopup(req.params.id, me)
+    await applyVerification(app.db, provider, p.id, 'recheck', me)
+    return topupDto(await ownTopup(p.id, me))
   })
 
   // ---- provider callback: no session; authenticity by signature, replay by event id + timestamp ----------------
@@ -87,7 +114,10 @@ export async function paymentRoutes(app: FastifyInstance): Promise<void> {
       if (!fresh.length) return { ok: true, duplicate: true }
       if (!p) return { ok: true, ignored: true }
       if (b.kind === 'chargeback') {
-        await app.db.transaction((tx) => openDispute(tx, p.orderId, null, 'chargeback reported by the provider'))
+        await app.db.transaction(async (tx) => {
+          if (p.orderId) await openDispute(tx, p.orderId, null, 'chargeback reported by the provider')
+          else await topupChargeback(tx, p)
+        })
         return { ok: true, disputed: true }
       }
       // The callback is only a hint: the server verifies with the provider before anything moves.
@@ -101,8 +131,8 @@ export async function paymentRoutes(app: FastifyInstance): Promise<void> {
   if (provider instanceof MockPaymentProvider && app.config.NODE_ENV !== 'production') {
     /** The buyer's own attempt only (the mock bank page is not a way to pay someone else's order). */
     const ownAttempt = async (authority: string, userId: string) => {
-      const [r] = await app.db.select({ id: payments.id, userId: orders.userId }).from(payments).innerJoin(orders, eq(orders.id, payments.orderId)).where(eq(payments.authority, authority))
-      if (!r || r.userId !== userId) throw new AppError('NOT_FOUND')
+      const [r] = await app.db.select({ id: payments.id, topupUserId: payments.topupUserId, buyerId: orders.userId }).from(payments).leftJoin(orders, eq(orders.id, payments.orderId)).where(eq(payments.authority, authority))
+      if (!r || (r.topupUserId ?? r.buyerId) !== userId) throw new AppError('NOT_FOUND')
       return r
     }
     app.get<{ Params: { authority: string } }>('/api/payments/mock/:authority', auth, async (req) => {
@@ -127,7 +157,7 @@ export async function paymentRoutes(app: FastifyInstance): Promise<void> {
           payload: body,
         })
       }
-      return { redirect: `/payment/result?payment=${p.id}` }
+      return { redirect: `${p.topupUserId ? '/account/wallet/result' : '/payment/result'}?payment=${p.id}` }
     })
   }
 
