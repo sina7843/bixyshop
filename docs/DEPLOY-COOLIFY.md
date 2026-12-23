@@ -9,17 +9,26 @@ with the mock).
 
 | Service | Image | Notes |
 |---|---|---|
-| `db` | postgres:16-alpine | Persistent volume `bixyshop-db`. Not reachable from outside. |
+| `db` | postgres:16-alpine | Persistent volumes `bixyshop-db` (data) and `bixyshop-backups` (dumps, §6). Not reachable from outside. |
 | `migrate` | built from `apps/api/Dockerfile` | One-shot: applies migrations on every deploy, then exits. Excluded from health checks. |
 | `api` | built from `apps/api/Dockerfile` | Fastify on 4100, internal only. Health check `/api/health/live`. |
 | `web` | built from `apps/web/Dockerfile` | nginx on 8080: the web app plus `/api` proxy. The only service with a domain. |
+
+## 0. Server
+
+- A Linux server with Coolify installed (https://coolify.io/docs). The image build needs memory: 4 GB RAM, or 2 GB plus
+  swap (estimate, not measured on a server).
+- Ports 80 and 443 open to the internet; SSH restricted. This stack publishes no ports of its own.
+- A DNS `A` record for the site's domain pointing at the server, set before the first deploy (Let's Encrypt needs it).
+- The server must reach GitHub, Docker Hub (`node`, `postgres`, `nginxinc/nginx-unprivileged`) and registry.npmjs.org.
+  If the host blocks one of them, set a registry mirror first: every deploy builds on the server.
 
 ## 1. Create the resource
 
 1. Coolify → **Projects** → your project → **New Resource** → **Private Repository (with GitHub App)**,
    or **Public/Private Repository (deploy key)**. Repository `sina7843/bixyshop`.
-2. Branch: the branch you want deployed (`main` once the work is merged).
-3. **Build Pack: Docker Compose**.
+2. Branch: `main`.
+3. **Build Pack: Docker Compose** (newer versions: General → Build pipeline → Build strategy **Compose**).
 4. **Base Directory: `/`**, **Docker Compose Location: `/docker-compose.coolify.yaml`**.
 5. Save. Coolify parses the file and lists the four services.
 
@@ -27,28 +36,34 @@ with the mock).
 
 Open the **web** service → **Domains** → set your domain with `https://` and port 8080, for example
 `https://staging.bixyshop.ir:8080` (Coolify routes the domain to the container port; the public URL
-stays `https://staging.bixyshop.ir`). Leave `db`, `migrate` and `api` without domains.
+stays `https://staging.bixyshop.ir`). Leave `db`, `migrate` and `api` without domains. Replace the generated `http://…sslip.io`
+domain before the first deploy: the api refuses to start on an `http` origin.
+
+Keep **Connect to predefined network** and **Raw** compose deployment off (Advanced → Docker compose).
 
 ## 3. Environment variables
 
 Coolify generates and keeps these automatically (no action needed):
 `SERVICE_PASSWORD_POSTGRES`, `SERVICE_PASSWORD_64_SESSION`, `SERVICE_PASSWORD_64_OTPPEPPER`,
-`SERVICE_PASSWORD_INBOXPIN`, `SERVICE_PASSWORD_APPDB`, `SERVICE_URL_WEB`.
+`SERVICE_PASSWORD_INBOXPIN`, `SERVICE_PASSWORD_APPDB`, `SERVICE_REALBASE64_32_MFA`, `SERVICE_URL_WEB`.
 `SERVICE_PASSWORD_APPDB` is the password of the non-owner database role `bixy_app` that the api connects as
 (F-07); `migrate` runs as the owner and sets it. The api cannot `TRUNCATE`, change the schema, or update or
 delete `audit_events`.
 
-You must set (Environment Variables tab):
+Copy `SERVICE_REALBASE64_32_MFA` to a password manager after the first deploy and **never change it**: staff TOTP secrets are
+encrypted with it, and a database backup is of little use without it. Deleting the Coolify resource deletes it.
+
+Set by hand (Environment Variables tab):
 
 | Variable | Value |
 |---|---|
-| `MFA_ENCRYPTION_KEY` | 32 random bytes, base64. Generate locally: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`. Mark it as a secret. **Never change it** after staff enrolled TOTP. |
+| `PUBLIC_ORIGIN` | The site URL users open, e.g. `https://staging.bixyshop.ir` (https, no port, no path). The default follows the domain of §2 through `SERVICE_URL_WEB`, but that is not proven on a real server yet, and a wrong value blocks every sign-in. |
 
 Optional:
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `PUBLIC_ORIGIN` | `SERVICE_URL_WEB` | Exact https origin of the site (no path; a trailing slash is folded away). Comma-separate several origins, e.g. the generated URL and the custom domain. Set it if the generated URL is not the domain users open. |
+| `REAL_IP_FROM` | `10.0.0.0/8` | See Notes. |
 | `WEB_BUILD_MODE` | `production` | `staging` keeps the design's sample data on screens whose API is not built yet (amounts are labelled sample). `production` compiles all sample data out. |
 | `DEV_INBOX_ENABLED` | `true` | With mock SMS this is the only way to read one-time codes. Requires header `x-mock-inbox-pin: <SERVICE_PASSWORD_INBOXPIN>`. |
 | `DEV_INBOX_ALLOW_STAFF` | `false` | `false`: the dev inbox refuses phones with a staff role (403), so a PIN holder can't sign in as staff. Set `true` only while you sign in as staff yourself, then back to `false`. |
@@ -62,6 +77,8 @@ and the API refuses to start in staging if any is true.
 
 Press **Deploy**. Order: `db` healthy → `migrate` runs and exits 0 → `api` healthy → `web` healthy.
 Check `https://<domain>/api/health` → `{"status":"ok","db":"ok",...}`.
+
+The catalog starts empty. Optional fictional, browse-only games: `api` service → Terminal → `npm run db:seed:demo`.
 
 ## 5. First admin
 
@@ -91,23 +108,44 @@ per IP per hour.
 
 ## 6. Backups
 
-Enable **Scheduled Backups** on the `db` service (Coolify → service → Backups) with an S3 target.
-Test a restore before relying on it (PRD §12).
+Coolify's database backups cover standalone databases and Services, not a database inside a Git-based Compose application.
+Use a scheduled task: **Scheduled Tasks → + Add**, container `db`, frequency `0 3 * * *`, run in a shell, command:
+
+```
+pg_dump -U bixy -Fc -f /backups/tmp.dump bixy && mv /backups/tmp.dump /backups/bixy-$(date +%u).dump
+```
+
+It keeps one dump per weekday (7 files) in the volume `bixyshop-backups`. Press **Execute now** once and check that it succeeds;
+run it by hand before every deploy that brings a new migration (migrations have no way back).
+
+That volume is on the same server. For an off-server copy: **Backups → Storage backups → Add**, target `bixyshop-backups`, with an
+S3 / SFTP destination. The dumps are not encrypted, so this is for staging with mock data only; real customer data needs
+the encrypted backup of `docs/RELEASE.md` §3. Test a restore before relying on it (PRD §12).
 
 ## Notes
 
-- Client IP (F-15): nginx takes the client address from `X-Forwarded-For` only when the peer is in
-  `REAL_IP_FROM` (default `10.0.1.0/24`, Coolify's default `coolify` proxy network). Check your server's subnet with
-  `docker network inspect coolify --format '{{(index .IPAM.Config 0).Subnet}}'` and set `REAL_IP_FROM` to it if it
-  differs; otherwise every visitor shows up as the proxy and shares one set of per-IP limits.
-- Networks: the api joins only the internal networks `app` (with `web`) and `data` (with `db`, `migrate`). Not yet
-  tried on a Coolify server: if Coolify cannot route after a deploy, check that `web` is still attached to the
-  resource network.
+- Client IP (F-15): nginx takes the client address from `X-Forwarded-For` only when the peer is in `REAL_IP_FROM`. Coolify's
+  proxy connects from the resource's own network, a /24 out of Docker's address pool; the Coolify installer sets that pool to
+  `10.0.0.0/8`, hence the default. Check after the first deploy: open the site and look at the `web` log. If the first column
+  is your public IP, it is right. If it is a private address (`172.…`, `192.168.…`), Docker was installed with another pool: set
+  `REAL_IP_FROM` to that range (e.g. `172.16.0.0/12`). Otherwise all visitors share one set of per-IP limits, and about 20
+  sign-in codes per hour lock everybody out. Behind a CDN (ArvanCloud, Cloudflare) the log shows the CDN's address until the
+  CDN's ranges are trusted in Coolify's proxy.
+- Networks: the file defines none. Coolify joins every service and its proxy to one network per resource, so the extra
+  internal networks of the local `compose.yaml` would isolate nothing here.
 - HSTS: enable it in Coolify's proxy settings once the domain is final.
 - Updates: every deploy rebuilds images and runs `migrate`; migrations are forward-only SQL in
   `apps/api/drizzle/`.
 - The repo's `compose.yaml` is for local use (publishes the web port on 127.0.0.1); Coolify uses
   `docker-compose.coolify.yaml` only.
+
+## Checked against Coolify's source (2026-12-23)
+
+Read in the `v4.x` branch and docs of Coolify: generated variables, the per-resource network, the proxy label, one-shot services,
+backups. Then this file ran locally with the already built images on a `10.77.0.0/24` network: `migrate` exits 0; `db`, `api`
+and `web` healthy with a generated `SERVICE_REALBASE64_32_MFA`; admin provisioning works; a proxied request logs the
+visitor's address (with the previous default `10.0.1.0/24` it logged the proxy's). Not checked: a real Coolify server, HTTPS, the
+backup command.
 
 ## Checked locally (2026-11-29)
 
