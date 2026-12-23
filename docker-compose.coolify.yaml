@@ -4,8 +4,9 @@
 # Base Directory "/", Docker Compose Location "/docker-compose.coolify.yaml".
 #
 # - No host ports: Coolify's proxy routes the domain to web:8080 (SERVICE_FQDN_WEB_8080 below).
-# - Secrets marked ":?" must be set in Coolify's Environment Variables tab; the deploy fails loudly otherwise.
-# - SERVICE_PASSWORD_* values are generated once by Coolify and kept across deploys.
+# - SERVICE_PASSWORD_* and SERVICE_REALBASE64_* secrets are generated once by Coolify and kept across deploys.
+# - No networks here: Coolify joins every service (and its proxy) to one network of this resource, so extra
+#   ones isolate nothing, and a second network on web can make an older Traefik pick the wrong address (504).
 # - Default APP_ENV is staging: production hardening (https, secure cookies, real secrets), mock SMS with the
 #   pin-protected dev inbox, every LIVE_* gate closed. Production stays impossible until an SMS provider exists.
 
@@ -21,9 +22,8 @@ x-api-env: &api-env
   DATABASE_URL: postgres://bixy:${SERVICE_PASSWORD_POSTGRES}@db:5432/bixy
   SESSION_SECRET: ${SERVICE_PASSWORD_64_SESSION}
   OTP_PEPPER: ${SERVICE_PASSWORD_64_OTPPEPPER}
-  # 32 random bytes, base64: node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
-  # Never change it after staff enrolled TOTP (their secrets are encrypted with it).
-  MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:?Set MFA_ENCRYPTION_KEY (32 random bytes, base64) in Coolify}
+  # 32 random bytes, base64. Never change it after staff enrolled TOTP (their secrets are encrypted with it).
+  MFA_ENCRYPTION_KEY: ${SERVICE_REALBASE64_32_MFA}
   COOKIE_SECURE: "true"
   # The site URL Coolify assigned to the web service (https). Set PUBLIC_ORIGIN explicitly to override.
   PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-${SERVICE_URL_WEB}}
@@ -52,12 +52,13 @@ services:
       TZ: Asia/Tehran
     volumes:
       - bixyshop-db:/var/lib/postgresql/data
+      # Target of the scheduled pg_dump (docs/DEPLOY-COOLIFY.md §6).
+      - bixyshop-backups:/backups
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U bixy -d bixy"]
       interval: 5s
       timeout: 3s
       retries: 20
-    networks: [data]
     restart: unless-stopped
 
   # One-shot: applies pending migrations, then exits. Coolify must not treat its exit as unhealthy.
@@ -70,7 +71,6 @@ services:
       APP_DB_PASSWORD: ${SERVICE_PASSWORD_APPDB}
     depends_on:
       db: { condition: service_healthy }
-    networks: [data]
     restart: "no"
     exclude_from_hc: true
 
@@ -88,8 +88,6 @@ services:
       timeout: 3s
       retries: 6
       start_period: 15s
-    # Internal networks only: web is the only other member of `app` (F-15).
-    networks: [app, data]
     restart: unless-stopped
 
   web:
@@ -103,9 +101,9 @@ services:
     environment:
       # Coolify: attach the domain set in the UI to port 8080 of this service.
       - SERVICE_FQDN_WEB_8080
-      # The only peer whose X-Forwarded-For nginx believes: Coolify's proxy network (F-15). Check it with
-      # `docker network inspect coolify --format '{{(index .IPAM.Config 0).Subnet}}'` on the server.
-      - REAL_IP_FROM=${REAL_IP_FROM:-10.0.1.0/24}
+      # Peers whose X-Forwarded-For nginx believes (F-15). Coolify's proxy connects from this resource's own
+      # network, a /24 that Coolify's Docker setup takes from 10.0.0.0/8 (not the `coolify` network's).
+      - REAL_IP_FROM=${REAL_IP_FROM:-10.0.0.0/8}
     depends_on:
       api: { condition: service_healthy }
     healthcheck:
@@ -113,13 +111,8 @@ services:
       interval: 10s
       timeout: 3s
       retries: 6
-    networks: [default, app]
     restart: unless-stopped
-
-networks:
-  # Coolify attaches its proxy to `default` (web only). `app`/`data` are internal (no egress).
-  app: { internal: true }
-  data: { internal: true }
 
 volumes:
   bixyshop-db:
+  bixyshop-backups:
